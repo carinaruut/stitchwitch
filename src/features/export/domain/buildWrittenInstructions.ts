@@ -3,6 +3,7 @@ import type { TrackerDirection, TrackerStartRow } from '../../../types/tracker'
 import { colorSymbolMap, describeColor, hexToRgb } from '../../../utils/colors'
 import type { RenderedGrid } from '../../../utils/grid'
 import { orderedColorCounts, paletteDetails, paletteMap } from '../../../utils/palette'
+import { calculateMaterialRequirements } from '../../materials/domain/materialCalculations'
 
 export interface WrittenInstructionOrder {
   startRow: TrackerStartRow
@@ -17,6 +18,14 @@ export interface WrittenInstructionLegendEntry {
   customName: string
   details: string
   description: ReturnType<typeof describeColor>
+  material?: {
+    name: string
+    dyeLot: string
+    wastePercentage: number
+    requiredLengthMeters?: number
+    requiredUnits?: number
+    incompleteReason?: string
+  }
 }
 
 export interface WrittenInstructionRun {
@@ -140,6 +149,8 @@ export function buildWrittenInstructions(
   const entries = paletteMap(project.palette)
   const counts = orderedColorCounts(cells, project.palette)
   const symbols = colorSymbolMap(counts.map(({ color }) => color), project.palette)
+  const materialRequirements = new Map(calculateMaterialRequirements({ renderedCells: cells, assignments: project.materials })
+    .map(requirement => [requirement.color, requirement]))
   const rowIndices = Array.from({ length: rows }, (_, index) => order.startRow === 'top' ? index : rows - index - 1)
 
   return {
@@ -154,6 +165,8 @@ export function buildWrittenInstructions(
     repeatBoxCount: project.repeatBoxes.filter(box => box.enabled).length,
     legend: counts.map(({ color, count }) => {
       const entry: PaletteEntry | undefined = entries.get(color)
+      const requirement = materialRequirements.get(color)
+      const specification = requirement?.assignment.specification
       return {
         color,
         count,
@@ -161,6 +174,16 @@ export function buildWrittenInstructions(
         customName: entry?.name.trim() ?? '',
         details: paletteDetails(entry),
         description: describeColor(color),
+        ...(requirement && specification ? {
+          material: {
+            name: [specification.brand, specification.productLine, specification.productName, specification.colorName, specification.colorCode].filter(Boolean).join(' · '),
+            dyeLot: specification.dyeLot,
+            wastePercentage: requirement.assignment.calibration.wastePercentage,
+            ...(requirement.requiredLengthMeters === undefined ? {} : { requiredLengthMeters: requirement.requiredLengthMeters }),
+            ...(requirement.requiredUnits === undefined ? {} : { requiredUnits: requirement.requiredUnits }),
+            ...(requirement.incompleteReason === undefined ? {} : { incompleteReason: requirement.incompleteReason }),
+          },
+        } : {}),
       }
     }),
     instructionRows: rowIndices.map((rowIndex, logicalRow) => {
@@ -179,6 +202,7 @@ export function formatWrittenInstructionsText(
   document: WrittenInstructionDocument,
   t: InstructionTranslate,
   formatNumber: (value: number) => string,
+  formatDecimal: (value: number) => string = value => String(Math.round(value * 100) / 100),
 ) {
   const legend = new Map(document.legend.map(entry => [entry.color, entry]))
   const colorNames = writtenInstructionColorNames(document.legend, t)
@@ -203,7 +227,20 @@ export function formatWrittenInstructionsText(
     t('print.instructions.legendTitle'),
     ...document.legend.map(entry => {
       const symbol = entry.symbol || t('print.instructions.noSymbol')
-      const details = [entry.color.toUpperCase(), entry.details].filter(Boolean).join(' · ')
+      const material = entry.material
+        ? entry.material.requiredLengthMeters === undefined
+          ? t('print.materialIncomplete', { name: entry.material.name })
+          : t('print.materialRequirement', {
+              name: entry.material.name,
+              length: formatDecimal(entry.material.requiredLengthMeters),
+              units: entry.material.requiredUnits === undefined
+                ? t('materials.common.notAvailable')
+                : t(entry.material.requiredUnits === 1 ? 'materials.requirements.oneUnit' : 'materials.requirements.units', { count: formatNumber(entry.material.requiredUnits) }),
+              dyeLot: entry.material.dyeLot ? t('print.materialDyeLot', { lot: entry.material.dyeLot }) : '',
+              waste: formatDecimal(entry.material.wastePercentage),
+            })
+        : ''
+      const details = [entry.color.toUpperCase(), entry.details, material].filter(Boolean).join(' · ')
       return t('print.instructions.legendEntry', {
         symbol,
         name: colorNames.get(entry.color)!,

@@ -48,8 +48,13 @@ export function createPaletteCommands({ pattern }: TrackerCommandContext) {
         notes: [...new Set([targetEntry.notes.trim(), sourceEntry.notes.trim(), sourceDetails].filter(Boolean))].join('\n'),
       }
       pattern.value.palette = entries.filter((entry) => entry.color !== source).map((entry) => entry.color === target ? merged : entry)
+      const targetHasMaterial = pattern.value.materials.some((assignment) => assignment.color === target)
+      pattern.value.materials = targetHasMaterial
+        ? pattern.value.materials.filter((assignment) => assignment.color !== source)
+        : pattern.value.materials.map((assignment) => assignment.color === source ? { ...assignment, color: target } : assignment)
     } else {
       pattern.value.palette = entries.map((entry) => entry.color === source ? { ...entry, color: target } : entry)
+      pattern.value.materials = pattern.value.materials.map((assignment) => assignment.color === source ? { ...assignment, color: target } : assignment)
     }
     pattern.value.cells = pattern.value.cells.map((row) => row.map((color) => color === source ? target : color))
     if (pattern.value.backgroundColor === source) pattern.value.backgroundColor = target

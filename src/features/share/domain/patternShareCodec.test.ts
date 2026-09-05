@@ -42,6 +42,15 @@ function base64Url(bytes: Uint8Array) {
 describe('pattern share codec', () => {
   it('round trips pattern and Tracker data through a Base64URL token', async () => {
     const source = project()
+    source.pattern.materials = [{
+      color: '#ffffff',
+      specification: {
+        kind: 'yarn', brand: 'Wool Co', productLine: 'Soft', productName: 'DK', colorName: 'Snow', colorCode: '01', dyeLot: 'LOT-2', fiberComposition: 'Wool', unitLengthMeters: 100, unitWeightGrams: 50, recommendedToolType: 'Needles', recommendedToolSizeMm: 4, notes: '',
+      },
+      calibration: { method: 'direct', lengthPerStitchMeters: 0.2, wastePercentage: 10 },
+      fullUnits: 2,
+      partialLengthMeters: 25,
+    }]
     const encoded = await encodeSharedProject(source)
     const decoded = await decodeSharedProject(encoded.token)
 
@@ -52,6 +61,8 @@ describe('pattern share codec', () => {
     expect(decoded.tracker?.counters.map(({ name, value }) => ({ name, value }))).toEqual(
       source.tracker?.counters.map(({ name, value }) => ({ name, value })),
     )
+    expect(decoded.pattern.materials[0]?.specification).toMatchObject({ brand: 'Wool Co', dyeLot: 'LOT-2' })
+    expect(decoded.pattern.materials[0]).toMatchObject({ fullUnits: 2, partialLengthMeters: 25 })
   })
 
   it('rejects unsupported, malformed, and truncated tokens', async () => {

@@ -191,6 +191,9 @@ print:
   colorLegendDescription: Stitch counts include the complete rendered pattern and all repeats.
   oneStitch: '{count} stitch'
   stitches: '{count} stitches'
+  materialRequirement: '{name} · {length} m with {waste}% waste · {units}{dyeLot}'
+  materialIncomplete: '{name} · material estimate incomplete'
+  materialDyeLot: ' · dye lot {lot}'
   repeatChartsTitle: "Repeat source charts · Page {page} of {total}"
   instructions:
     title: "{name} · Written row instructions"

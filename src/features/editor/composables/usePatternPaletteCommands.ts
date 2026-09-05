@@ -77,8 +77,13 @@ export function usePatternPaletteCommands(context: PatternCommandContext) {
         notes: [...new Set(notes)].join('\n'),
       }
       context.project.value.palette = entries.filter((entry) => entry.color !== source).map((entry) => entry.color === target ? merged : entry)
+      const targetHasMaterial = context.project.value.materials.some((assignment) => assignment.color === target)
+      context.project.value.materials = targetHasMaterial
+        ? context.project.value.materials.filter((assignment) => assignment.color !== source)
+        : context.project.value.materials.map((assignment) => assignment.color === source ? { ...assignment, color: target } : assignment)
     } else {
       context.project.value.palette = entries.map((entry) => entry.color === source ? { ...entry, color: target } : entry)
+      context.project.value.materials = context.project.value.materials.map((assignment) => assignment.color === source ? { ...assignment, color: target } : assignment)
     }
     let cells = context.project.value.cells.map((row) => row.map((color) => color === source ? target : color))
     for (const box of context.project.value.repeatBoxes) if (box.enabled) cells = synchronizeRepeatBox(cells, box)

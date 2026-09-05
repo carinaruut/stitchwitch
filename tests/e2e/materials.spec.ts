@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test'
+
+test('color material and calibration are saved with the project and appear in Editor and Tracker', async ({ page }) => {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Edit #FFFFFF details and material' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Switch color' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Color name' }).fill('Snow')
+  await page.getByRole('textbox', { name: 'Color name' }).press('Tab')
+  await page.getByRole('textbox', { name: 'Yarn or thread brand' }).fill('Cascade')
+  await page.getByRole('textbox', { name: 'Yarn or thread brand' }).press('Tab')
+  await page.getByRole('textbox', { name: 'Product code' }).fill('8505')
+  await page.getByRole('textbox', { name: 'Product code' }).press('Tab')
+  await page.getByRole('textbox', { name: 'Product line' }).fill('220')
+  await page.getByRole('spinbutton', { name: 'Unit length (m)' }).fill('100')
+  await page.getByRole('spinbutton', { name: 'Complete units' }).fill('2')
+  await page.getByRole('spinbutton', { name: 'Partial length (m)' }).fill('50')
+  await page.getByRole('spinbutton', { name: 'Length per stitch (m)' }).fill('0.1')
+  await page.getByRole('spinbutton', { name: 'Length per stitch (m)' }).press('Tab')
+  await page.getByRole('spinbutton', { name: 'Waste allowance (%)' }).fill('10')
+  await page.getByRole('spinbutton', { name: 'Waste allowance (%)' }).press('Tab')
+
+  await expect(page.getByText('44 m', { exact: true })).toBeVisible()
+  await expect(page.getByText('250 m', { exact: true }).last()).toBeVisible()
+  await page.getByRole('button', { name: 'yd' }).click()
+  await expect(page.getByText('48.12 yd', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Close materials' }).first().click()
+  await expect(page.getByText(/48\.12 yd · 1 unit/)).toBeVisible()
+  await page.getByRole('button', { name: 'Tracker', exact: true }).click()
+  await expect(page.getByText(/48\.12 yd · 1 unit/)).toBeVisible()
+  await page.getByRole('button', { name: 'Edit Snow details and material' }).last().click()
+  await expect(page.getByRole('heading', { name: 'Snow details' })).toBeVisible()
+})
+
+test('color swap keeps the source material when the target color has none', async ({ page }) => {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Color controls' }).click()
+  await page.getByRole('textbox', { name: 'Hex color' }).fill('#ff0000')
+  await page.getByRole('textbox', { name: 'Hex color' }).press('Enter')
+  await page.getByRole('button', { name: 'Color controls' }).click()
+  await page.getByRole('gridcell').first().click()
+  await expect(page.getByRole('button', { name: 'Edit #FF0000 details and material' }).first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit #FFFFFF details and material' }).first().click()
+  await page.getByRole('textbox', { name: 'Product line' }).fill('Source material')
+  await page.getByRole('textbox', { name: 'Product line' }).press('Tab')
+  await page.getByRole('button', { name: 'Switch to #FF0000' }).click()
+  await page.getByRole('button', { name: 'Switch color', exact: true }).click()
+
+  await expect(page.getByRole('button', { name: 'Edit #FFFFFF details and material' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Edit #FF0000 details and material' }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Product line' })).toHaveValue('Source material')
+})

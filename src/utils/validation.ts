@@ -2,6 +2,7 @@ import { MAX_ANNOTATIONS, MAX_PALETTE_ENTRIES, MAX_PROJECT_SWATCHES, MAX_REPEAT_
 import { boxesOverlap } from './grid'
 import { isHexColor } from './colors'
 import { appError, type AppError } from './appError'
+import { normalizePatternMaterialAssignments } from '../features/materials/domain/materialValidation'
 
 export interface ValidationResult {
   valid: boolean
@@ -82,6 +83,20 @@ export function validateProject(value: unknown): ValidationResult {
       }
       colors.add(color)
       if (typeof entry.symbol === 'string') symbols.add(entry.symbol)
+    }
+  }
+  if (project.materials !== undefined) {
+    try {
+      const materials = normalizePatternMaterialAssignments(project.materials)
+      const colors = new Set([
+        project.backgroundColor as string,
+        ...((project.swatches as string[] | undefined) ?? []),
+        ...((project.cells as PatternGrid).flat()),
+        ...(((project.palette as PaletteEntry[] | undefined) ?? []).map(entry => entry.color)),
+      ].map(color => color.toLowerCase()))
+      if (materials.some(material => !colors.has(material.color))) throw new Error('Unknown material color')
+    } catch {
+      return { valid: false, error: appError('validation.materials') }
     }
   }
 
@@ -171,19 +186,24 @@ export function asPatternProject(value: unknown): PatternProject {
     code: entry.code,
     notes: entry.notes,
   })) : []
+  const materials = Array.isArray(source.materials) ? normalizePatternMaterialAssignments(source.materials) : []
   return {
-    ...(source as unknown as PatternProject),
+    format: 'stitch-pattern',
+    version: 1,
+    name: source.name as string,
     rows: cells.length,
     columns: cells[0].length,
     rowIds: Array.isArray(source.rowIds) && source.rowIds.length === cells.length ? [...source.rowIds as string[]] : Array.from({ length: cells.length }, createStableId),
     columnIds: Array.isArray(source.columnIds) && source.columnIds.length === cells[0].length ? [...source.columnIds as string[]] : Array.from({ length: cells[0].length }, createStableId),
+    cellSize: source.cellSize as number,
+    backgroundColor: (source.backgroundColor as string).toLowerCase(),
     horizontalRepeats: source.repeatBoxes === undefined && Array.isArray(source.repeatRanges) && source.repeatRanges.length > 0 ? 1 : source.horizontalRepeats as number,
     verticalRepeats: source.repeatBoxes === undefined && Array.isArray(source.repeatRanges) && source.repeatRanges.length > 0 ? 1 : source.verticalRepeats as number,
     previewStitch: source.previewStitch === 'cross-stitch' || source.previewStitch === 'single-crochet' ? source.previewStitch : 'knit',
-    backgroundColor: (source.backgroundColor as string).toLowerCase(),
     recentColors: Array.isArray(source.recentColors) ? (source.recentColors as string[]).map((color) => color.toLowerCase()) : [],
     swatches: Array.isArray(source.swatches) ? (source.swatches as string[]).map((color) => color.toLowerCase()) : [],
     palette,
+    materials,
     repeatBoxes: Array.isArray(source.repeatBoxes) ? (source.repeatBoxes as RepeatBox[]).map((box) => ({ ...box })) : [],
     annotations: Array.isArray(source.annotations) ? (source.annotations as PatternAnnotation[]).map((annotation) => ({ ...annotation, color: annotation.color.toLowerCase() })) : [],
     cells,

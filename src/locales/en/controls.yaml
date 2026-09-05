@@ -93,7 +93,7 @@ controls:
     triadic: Triadic
     selectHarmony: Select harmony color {color}
   palette:
-    description: Name colors, record yarn or thread details, reorder the legend, or switch a stitch color.
+    description: Open a color to edit its name, notes, yarn or thread, calibration, and usage estimate.
     metadataDescription: Add yarn or thread details and reorder the legend.
     name: Color name
     brand: Yarn or thread brand

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NotificationToast from '../../../shared/ui/NotificationToast.vue'
 import ColorLegend from '../../palette/components/ColorLegend.vue'
@@ -21,6 +21,10 @@ import TrackerResetModal from './modals/TrackerResetModal.vue'
 import TrackerSessionsModal from './modals/TrackerSessionsModal.vue'
 import TrackerToolsModal from './modals/TrackerToolsModal.vue'
 import TrackerToolbar from './toolbar/TrackerToolbar.vue'
+import { calculateMaterialRequirements } from '../../materials/domain/materialCalculations'
+import { useMaterialUnitPreference } from '../../materials/composables/useMaterialUnitPreference'
+
+const ColorDetailsModal = defineAsyncComponent(() => import('../../materials/components/ColorDetailsModal.vue'))
 
 const props = defineProps<{ includeAnnotations: boolean; pattern: PatternState; state: TrackerController; preferenceStorage?: Storage }>()
 const emit = defineEmits<{
@@ -38,6 +42,7 @@ state.ensureTracker()
 
 const activeTracker = computed(() => state.tracker.value!)
 const { t } = useI18n({ useScope: 'global' })
+const { unit: materialUnit } = useMaterialUnitPreference()
 const { notifications, notify, dismiss } = useNotifications()
 const trackerCanvas = ref<InstanceType<typeof TrackerCanvasPanel> | null>(null)
 const resetModalOpen = ref(false)
@@ -48,6 +53,7 @@ const sessionsModalOpen = ref(false)
 const selectedCommentId = ref<string | null>(null)
 const trackerFullscreen = ref(false)
 const focusedColor = ref<string | null>(null)
+const materialsColor = ref<string | null>(null)
 const fullscreenSupported = typeof document !== 'undefined' && document.fullscreenEnabled
 const {
   autoScroll,
@@ -91,6 +97,10 @@ const completedColorCounts = computed(() => {
   }))
   return counts
 })
+const materialRequirements = computed(() => calculateMaterialRequirements({
+  renderedCells: renderedPattern.value?.cells ?? pattern.project.value.cells,
+  assignments: pattern.project.value.materials,
+}))
 const percentage = computed(() => state.totalCount.value === 0 ? 0 : Math.round((state.completedCount.value / state.totalCount.value) * 100))
 
 watch(preferences, (value) => state.setPreferences(value))
@@ -120,6 +130,17 @@ function toggleFocusedColor(color: string) {
   focusedColor.value = focusedColor.value === color ? null : color
 }
 
+function switchPaletteColor(source: string, target: string) {
+  const entries = new Map(state.paletteEntries.value.map(entry => [entry.color, entry]))
+  const sourceMaterial = pattern.project.value.materials.find(assignment => assignment.color === source)
+  const targetMaterial = pattern.project.value.materials.find(assignment => assignment.color === target)
+  if (sourceMaterial && targetMaterial && !window.confirm(t('materials.confirm.mergeAssignments', {
+    source: entries.get(source)?.name || source.toUpperCase(),
+    target: entries.get(target)?.name || target.toUpperCase(),
+  }))) return
+  pattern.switchPaletteColor(source, target)
+}
+
 function addTrackerComment(row: number, column: number) {
   selectedCommentId.value = state.addComment(row, column, t('tracker.comments.defaultText'))
   showAnnotations.value = true
@@ -138,7 +159,7 @@ function handleKeyboardShortcuts(event: KeyboardEvent) {
     addingComment.value = false
     return
   }
-  if (resetModalOpen.value || event.altKey || (!event.metaKey && !event.ctrlKey)) return
+  if (resetModalOpen.value || materialsColor.value || event.altKey || (!event.metaKey && !event.ctrlKey)) return
   const key = event.key.toLowerCase()
   if (key === 'z') {
     event.preventDefault()
@@ -235,15 +256,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeyboardShortc
         :completed-counts="completedColorCounts"
         :symbols="trackerSymbolMap"
         :palette="state.paletteEntries.value"
+        :material-requirements="materialRequirements"
+        :material-unit="materialUnit"
+        manage-materials
         editable
-        allow-color-switch
         selectable
         :selected-color="focusedColor"
-        @update="state.updatePaletteEntry"
-        @move="state.movePaletteEntry"
-        @switch-color="state.switchPaletteColor"
-        @reorder="state.reorderPaletteEntry"
+        @move="pattern.movePaletteEntry"
+        @reorder="pattern.reorderPaletteEntry"
         @select-color="toggleFocusedColor"
+        @edit-color="materialsColor = $event"
       />
     </div>
   </div>
@@ -252,6 +274,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeyboardShortc
     v-model:open="toolsModalOpen"
     :row-ids="pattern.project.value.rowIds"
     :state="state"
+  />
+  <ColorDetailsModal
+    v-if="materialsColor && renderedPattern"
+    :open="Boolean(materialsColor)"
+    :color="materialsColor"
+    :pattern="pattern"
+    :rendered-cells="renderedPattern.cells"
+    @close="materialsColor = null"
+    @switch-color="switchPaletteColor"
+    @notify="notify"
   />
   <TrackerSessionsModal
     v-model:open="sessionsModalOpen"

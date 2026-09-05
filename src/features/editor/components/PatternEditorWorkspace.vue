@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PatternState } from '../composables/usePattern'
 import type { NotificationKind } from '../../../shared/composables/useNotifications'
@@ -13,6 +13,10 @@ import PatternPreview from './PatternPreview.vue'
 import EditorCanvasPanel from './EditorCanvasPanel.vue'
 import EditorProjectHeader from './EditorProjectHeader.vue'
 import EditorToolbar from './EditorToolbar.vue'
+import { calculateMaterialRequirements } from '../../materials/domain/materialCalculations'
+import { useMaterialUnitPreference } from '../../materials/composables/useMaterialUnitPreference'
+
+const ColorDetailsModal = defineAsyncComponent(() => import('../../materials/components/ColorDetailsModal.vue'))
 
 const props = defineProps<{
   pattern: PatternState
@@ -35,17 +39,23 @@ const emit = defineEmits<{
   'update:includeAnnotations': [value: boolean]
 }>()
 const { t } = useI18n({ useScope: 'global' })
+const { unit: materialUnit } = useMaterialUnitPreference()
 const pattern = props.pattern
 const projectHeader = ref<InstanceType<typeof EditorProjectHeader> | null>(null)
 const editorCanvas = ref<InstanceType<typeof EditorCanvasPanel> | null>(null)
 const placingSelection = ref(false)
 const referenceOpen = ref(false)
+const materialsColor = ref<string | null>(null)
 const toolShortcuts: Record<string, DrawingTool> = {
   p: 'pencil', e: 'eraser', f: 'fill', i: 'eyedropper', s: 'select', w: 'wand', h: 'move', t: 'text', m: 'marker', a: 'arrow',
 }
 const canvasSymbolMap = computed(() => props.canvasSymbols
   ? colorSymbolMap(orderedColorCounts(props.renderedPattern.cells, pattern.paletteEntries.value).map(entry => entry.color), pattern.paletteEntries.value)
   : undefined)
+const materialRequirements = computed(() => calculateMaterialRequirements({
+  renderedCells: props.renderedPattern.cells,
+  assignments: pattern.project.value.materials,
+}))
 
 async function selectTool(tool: DrawingTool) {
   if (tool === 'eyedropper') {
@@ -66,10 +76,14 @@ function switchPaletteColor(source: string, target: string) {
   const entries = new Map(pattern.paletteEntries.value.map(entry => [entry.color, entry]))
   const sourceLabel = entries.get(source)?.name || source.toUpperCase()
   const targetLabel = entries.get(target)?.name || target.toUpperCase()
+  const sourceMaterial = pattern.project.value.materials.find(assignment => assignment.color === source)
+  const targetMaterial = pattern.project.value.materials.find(assignment => assignment.color === target)
+  if (sourceMaterial && targetMaterial && !window.confirm(t('materials.confirm.mergeAssignments', { source: sourceLabel, target: targetLabel }))) return
   if (pattern.switchPaletteColor(source, target)) emit('notify', t('editor.notifications.colorSwitched', { source: sourceLabel, target: targetLabel }), 'success')
 }
 
 function handleKeyboardShortcut(event: KeyboardEvent) {
+  if (materialsColor.value) return
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
   if (event.key === 'Escape' && pattern.selectedAnnotationId.value) {
@@ -185,12 +199,24 @@ defineExpose({
     :cells="renderedPattern.cells"
     :symbols="canvasSymbolMap"
     :palette="pattern.paletteEntries.value"
+    :material-requirements="materialRequirements"
+    :material-unit="materialUnit"
+    manage-materials
     editable
-    allow-color-switch
-    @update="pattern.updatePaletteEntry"
     @move="pattern.movePaletteEntry"
-    @switch-color="switchPaletteColor"
     @reorder="pattern.reorderPaletteEntry"
+    @edit-color="materialsColor = $event"
+  />
+
+  <ColorDetailsModal
+    v-if="materialsColor"
+    :open="Boolean(materialsColor)"
+    :color="materialsColor"
+    :pattern="pattern"
+    :rendered-cells="renderedPattern.cells"
+    @close="materialsColor = null"
+    @switch-color="switchPaletteColor"
+    @notify="(message, kind) => $emit('notify', message, kind)"
   />
 
   <PatternPreview

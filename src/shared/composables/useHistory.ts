@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import type { PaletteEntry, PatternAnnotation, PatternGrid, RepeatBox } from '../../types/pattern'
+import type { PatternMaterialAssignment } from '../../types/materials'
 import { cloneGrid } from '../../utils/grid'
 
 export interface PatternSnapshot {
@@ -9,6 +10,7 @@ export interface PatternSnapshot {
   repeatBoxes: RepeatBox[]
   annotations: PatternAnnotation[]
   palette: PaletteEntry[]
+  materials: PatternMaterialAssignment[]
   backgroundColor: string
   swatches: string[]
   recentColors: string[]
@@ -22,6 +24,11 @@ function cloneSnapshot(snapshot: PatternSnapshot): PatternSnapshot {
     repeatBoxes: snapshot.repeatBoxes.map((box) => ({ ...box })),
     annotations: snapshot.annotations.map((annotation) => ({ ...annotation })),
     palette: snapshot.palette.map((entry) => ({ ...entry })),
+    materials: snapshot.materials.map(assignment => ({
+      ...assignment,
+      specification: { ...assignment.specification },
+      calibration: { ...assignment.calibration },
+    })),
     backgroundColor: snapshot.backgroundColor,
     swatches: [...snapshot.swatches],
     recentColors: [...snapshot.recentColors],

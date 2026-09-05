@@ -1,6 +1,7 @@
 import type { StitchProject } from '../../../types/tracker'
 import { asStitchProject } from '../../../utils/project'
 import { appError } from '../../../utils/appError'
+import { portablePatternMaterialAssignments } from '../../materials/domain/materialValidation'
 
 export function safeFilename(name: string): string {
   const safe = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -9,7 +10,14 @@ export function safeFilename(name: string): string {
 
 export function createProjectFile(project: StitchProject) {
   const validated = asStitchProject(project)
-  return new File([JSON.stringify(validated, null, 2)], safeFilename(project.pattern.name), { type: 'application/json' })
+  const portable: StitchProject = {
+    ...validated,
+    pattern: {
+      ...validated.pattern,
+      materials: portablePatternMaterialAssignments(validated.pattern.materials),
+    },
+  }
+  return new File([JSON.stringify(portable, null, 2)], safeFilename(project.pattern.name), { type: 'application/json' })
 }
 
 export function downloadFile(file: File) {
@@ -35,5 +43,7 @@ export async function readProjectFile(file: File): Promise<StitchProject> {
   } catch {
     throw appError('files.invalidJson')
   }
-  return asStitchProject(value)
+  const project = asStitchProject(value)
+  project.pattern.materials = portablePatternMaterialAssignments(project.pattern.materials)
+  return project
 }

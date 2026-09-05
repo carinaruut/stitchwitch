@@ -191,6 +191,9 @@ print:
   colorLegendDescription: Pistete arv sisaldab tervet kuvatavat mustrit ja kõiki kordusi.
   oneStitch: '{count} piste'
   stitches: '{count} pistet'
+  materialRequirement: '{name} · {length} m koos {waste}% varuga · {units}{dyeLot}'
+  materialIncomplete: '{name} · materjalihinnang on puudulik'
+  materialDyeLot: ' · värvipartii {lot}'
   repeatChartsTitle: "Korduste lähteosade skeemid · Lehekülg {page}/{total}"
   instructions:
     title: "{name} · Kirjalikud reajuhised"

@@ -16,6 +16,7 @@ validation:
   recentColors: The recent colors are invalid.
   swatches: The project swatches are invalid.
   palette: The project palette metadata is invalid.
+  materials: The project material requirements are invalid.
   repeatBoxes: The repeat boxes are invalid.
   repeatBoxId: Each repeat box must have a unique ID.
   repeatBoxSettings: A repeat box has invalid settings.

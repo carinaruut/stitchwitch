@@ -3,6 +3,7 @@ import { appError } from '../../../utils/appError'
 import { renderGrid } from '../../../utils/grid'
 import { asStitchProject } from '../../../utils/project'
 import { createStableId, validateProject } from '../../../utils/validation'
+import { portablePatternMaterialAssignments } from '../../materials/domain/materialValidation'
 
 export const MAX_SHARE_URL_LENGTH = 8_000
 export const MAX_SHARE_TOKEN_LENGTH = 7_500
@@ -189,6 +190,7 @@ function compactSharedProject(project: StitchProject): CompactShareProject {
     cells,
     repeatBoxes,
     annotations,
+    materials,
     ...pattern
   } = project.pattern
   const compact: CompactShareProject = {
@@ -200,6 +202,7 @@ function compactSharedProject(project: StitchProject): CompactShareProject {
       cells: cells.map(row => row.map(color => colorIndexes.get(color)!)),
       repeatBoxes: repeatBoxes.map(withoutId),
       annotations: annotations.map(withoutId),
+      materials: portablePatternMaterialAssignments(materials),
     },
   }
   if (!project.tracker) return compact
@@ -253,6 +256,7 @@ function expandSharedProject(value: unknown): StitchProject {
     cells: _cells,
     repeatBoxes: _repeatBoxes,
     annotations: _annotations,
+    materials: compactMaterials,
     ...patternValues
   } = compactPattern
   const pattern = {
@@ -272,6 +276,7 @@ function expandSharedProject(value: unknown): StitchProject {
       if (!annotation || typeof annotation !== 'object') throw appError('share.invalidProject')
       return expandId(annotation)
     }),
+    materials: portablePatternMaterialAssignments(compactMaterials ?? []),
   }
   const base: StitchProject = { format: 'stitch-project', version: 1, pattern: pattern as StitchProject['pattern'] }
   if (!source.tracker || typeof source.tracker !== 'object') return validateSharedProject(base)

@@ -1,11 +1,13 @@
 import { computed, ref, watch } from 'vue'
 import type { DrawingTool, GridSelection, PatternGrid, PatternProject } from '../../../types/pattern'
 import type { StitchProject, TrackerState } from '../../../types/tracker'
+import type { PatternMaterialAssignment } from '../../../types/materials'
 import { normalizeColor } from '../../../utils/colors'
 import { parseAxisSelection } from '../../../utils/axisSelection'
 import { cloneGrid, createGrid, synchronizeRepeatBox } from '../../../utils/grid'
 import { paletteEntries as completePaletteEntries } from '../../../utils/palette'
 import { createStableId } from '../../../utils/validation'
+import { normalizePatternMaterialAssignments } from '../../materials/domain/materialValidation'
 import { useHistory } from '../../../shared/composables/useHistory'
 import { usePatternAnnotationCommands } from './usePatternAnnotationCommands'
 import { usePatternAutosave } from './usePatternAutosave'
@@ -35,6 +37,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     recentColors: [...initialProject.recentColors],
     swatches: [...initialProject.swatches],
     palette: initialProject.palette.map((entry) => ({ ...entry })),
+    materials: initialProject.materials.map(assignment => ({ ...assignment, specification: { ...assignment.specification }, calibration: { ...assignment.calibration } })),
     repeatBoxes: initialProject.repeatBoxes.map((box) => ({ ...box })),
     annotations: initialProject.annotations.map((annotation) => ({ ...annotation })),
     cells: cloneGrid(initialProject.cells),
@@ -136,6 +139,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
       repeatBoxes: project.value.repeatBoxes,
       annotations: project.value.annotations,
       palette: project.value.palette,
+      materials: project.value.materials,
       backgroundColor: project.value.backgroundColor,
       swatches: project.value.swatches,
       recentColors: recentColors.value,
@@ -207,7 +211,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
   }
 
   function currentSnapshot() {
-    return { cells: project.value.cells, rowIds: project.value.rowIds, columnIds: project.value.columnIds, repeatBoxes: project.value.repeatBoxes, annotations: project.value.annotations, palette: project.value.palette, backgroundColor: project.value.backgroundColor, swatches: project.value.swatches, recentColors: recentColors.value }
+    return { cells: project.value.cells, rowIds: project.value.rowIds, columnIds: project.value.columnIds, repeatBoxes: project.value.repeatBoxes, annotations: project.value.annotations, palette: project.value.palette, materials: project.value.materials, backgroundColor: project.value.backgroundColor, swatches: project.value.swatches, recentColors: recentColors.value }
   }
 
   function restoreSnapshot(snapshot: ReturnType<typeof currentSnapshot>) {
@@ -217,6 +221,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     project.value.repeatBoxes = snapshot.repeatBoxes
     project.value.annotations = snapshot.annotations
     project.value.palette = snapshot.palette
+    project.value.materials = snapshot.materials
     project.value.backgroundColor = snapshot.backgroundColor
     project.value.swatches = snapshot.swatches
     recentColors.value = snapshot.recentColors
@@ -235,6 +240,21 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     if (snapshot) restoreSnapshot(snapshot)
     selectRow(Math.min(selectedRow.value, project.value.cells.length - 1))
     selectColumn(Math.min(selectedColumn.value, project.value.cells[0].length - 1))
+  }
+
+  function setMaterialAssignment(assignment: PatternMaterialAssignment) {
+    const normalized = normalizePatternMaterialAssignments([assignment])[0]
+    if (!project.value.palette.some(entry => entry.color === normalized.color)) return false
+    beginGridChange()
+    project.value.materials = [...project.value.materials.filter(item => item.color !== normalized.color), normalized]
+    return true
+  }
+
+  function removeMaterialAssignment(color: string) {
+    if (!project.value.materials.some(item => item.color === color)) return false
+    beginGridChange()
+    project.value.materials = project.value.materials.filter(item => item.color !== color)
+    return true
   }
 
   return {
@@ -261,6 +281,8 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     ...history,
     chooseColor,
     ...paletteCommands,
+    setMaterialAssignment,
+    removeMaterialAssignment,
     paletteEntries: computed(() => completePaletteEntries(project.value)),
     ...factoryCommands,
     beginGridChange,

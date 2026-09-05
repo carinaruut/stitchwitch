@@ -1,0 +1,94 @@
+materials:
+  title: Color and material
+  description: Keep one material and its available quantity with each pattern color.
+  close: Close materials
+  open: Materials
+  editColor: Edit {color} details and material
+  colorTitle: '{color} details'
+  colorDescription: '{count} rendered stitches use this color, including repeats.'
+  colorDetails: Color information
+  materialDetails: Material information
+  materialDescription: This material and its available quantity are saved with this color and project.
+  switchDescription: Replace this color everywhere in the pattern, or merge it into an existing pattern color.
+  removeMaterial: Remove material information
+  common:
+    notAvailable: Not available
+  units:
+    label: Length display unit
+    meters: m
+    yards: yd
+  kinds:
+    yarn: Yarn
+    thread: Thread
+    floss: Floss
+    other: Other
+  fields:
+    kind: Material type
+    brand: Brand
+    productLine: Product line
+    productName: Product name
+    colorName: Color name
+    colorCode: Color code
+    dyeLot: Dye lot
+    fiberComposition: Fiber composition
+    unitLength: Unit length ({unit})
+    unitWeight: Unit weight (g)
+    fullUnits: Complete units
+    partialLength: Partial length
+    partialLengthWithUnit: Partial length ({unit})
+    gaugeStitches: Label gauge stitches
+    gaugeRows: Label gauge rows
+    gaugeWidth: Label gauge width (cm)
+    gaugeHeight: Label gauge height (cm)
+    toolType: Recommended tool
+    toolSize: Recommended tool size (mm)
+    notes: Private inventory notes
+  usage:
+    label: Used length ({unit})
+    record: Record usage
+    prompt: How much material was used ({unit})?
+  calibration:
+    title: Calibration
+    method: Calibration method
+    direct: Length per stitch
+    swatch: Measured swatch
+    lengthPerStitch: Length per stitch ({unit})
+    swatchStitches: Swatch stitches
+    swatchRows: Swatch rows
+    consumedLength: Swatch length used ({unit})
+    consumedWeight: Swatch weight used (g)
+    gaugeStitches: Measured gauge stitches
+    gaugeRows: Measured gauge rows
+    gaugeWidth: Measured width (cm)
+    gaugeHeight: Measured height (cm)
+    measuredToolType: Tool used
+    measuredToolSize: Tool size used (mm)
+    strandCount: Strand count
+    waste: Waste allowance (%)
+  requirements:
+    title: Calibrated estimate
+    stitches: '{count} stitches'
+    incomplete: Calibration incomplete
+    complete: Estimate ready
+    shortage: Shortage
+    requiredLength: Required with waste
+    requiredUnits: Required units
+    availability: Available
+    shortageLength: Shortage
+    legend: '{length} {unit} · {units}'
+    oneUnit: '{count} unit'
+    units: '{count} units'
+    reasons:
+      missing-calibration: Enter a direct length per stitch or measured swatch consumption.
+      missing-weight-conversion: Add both unit length and unit weight to calculate from swatch weight.
+      missing-unit-length: Add a unit or skein length to calculate required units.
+  confirm:
+    usage: Record {amount} of usage for {name}? Available material will change from {before} to {after}. This is not inferred from Tracker progress.
+    mergeAssignments: Both {source} and {target} have material assignments. Merge the colors and keep the {target} assignment?
+  notifications:
+    usageRecorded: Material usage recorded.
+  errors:
+    invalidMaterial: Check the material values and try again.
+    invalidCalibration: Check the calibration values and try again.
+    invalidUsage: Enter a positive usage length.
+    overuse: Usage cannot exceed the available inventory.

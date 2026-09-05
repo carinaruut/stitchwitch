@@ -215,7 +215,9 @@ useEditorShortcuts({
 })
 
 function flushHiddenProject() {
-  if (document.visibilityState === 'hidden') projects.flushAll()
+  if (document.visibilityState === 'hidden') {
+    projects.flushAll()
+  }
 }
 
 function warnBeforeUnload(event: BeforeUnloadEvent) {

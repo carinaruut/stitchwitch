@@ -47,7 +47,12 @@ export function usePatternExport(options: PatternExportOptions) {
   function downloadWrittenInstructions() {
     try {
       const project = toValue(options.project)
-      const text = formatWrittenInstructionsText(toValue(options.writtenInstructions), t, value => n(value, 'integer'))
+      const text = formatWrittenInstructionsText(
+        toValue(options.writtenInstructions),
+        t,
+        value => n(value, 'integer'),
+        value => n(value, { maximumFractionDigits: 2 }),
+      )
       downloadBlob(
         new Blob([text], { type: 'text/plain;charset=utf-8' }),
         safeFilename(project.name).replace(/\.stitch-project$/, '-instructions.txt'),

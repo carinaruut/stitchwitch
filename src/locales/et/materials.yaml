@@ -1,0 +1,94 @@
+materials:
+  title: Värv ja materjal
+  description: Hoia iga mustri värviga koos üks materjal ja selle saadaolev kogus.
+  close: Sulge materjalid
+  open: Materjalid
+  editColor: Muuda värvi {color} andmeid ja materjali
+  colorTitle: 'Värvi {color} andmed'
+  colorDescription: 'Seda värvi kasutab {count} kuvatud pistet koos kordustega.'
+  colorDetails: Värvi andmed
+  materialDetails: Materjali andmed
+  materialDescription: See materjal ja selle saadaolev kogus salvestatakse koos värvi ja projektiga.
+  switchDescription: Asenda see värv kogu mustris või ühenda see olemasoleva mustri värviga.
+  removeMaterial: Eemalda materjali andmed
+  common:
+    notAvailable: Pole saadaval
+  units:
+    label: Pikkuse kuvamise ühik
+    meters: m
+    yards: jardi
+  kinds:
+    yarn: Lõng
+    thread: Niit
+    floss: Tikkimislõng
+    other: Muu
+  fields:
+    kind: Materjali liik
+    brand: Tootja
+    productLine: Tootesari
+    productName: Toote nimi
+    colorName: Värvi nimi
+    colorCode: Värvikood
+    dyeLot: Värvipartii
+    fiberComposition: Kiukoostis
+    unitLength: Ühiku pikkus ({unit})
+    unitWeight: Ühiku kaal (g)
+    fullUnits: Täisühikud
+    partialLength: Pooliku ühiku pikkus
+    partialLengthWithUnit: Pooliku ühiku pikkus ({unit})
+    gaugeStitches: Etiketi koetiheduse pisted
+    gaugeRows: Etiketi koetiheduse read
+    gaugeWidth: Etiketi proovi laius (cm)
+    gaugeHeight: Etiketi proovi kõrgus (cm)
+    toolType: Soovitatud töövahend
+    toolSize: Soovitatud töövahendi suurus (mm)
+    notes: Isiklikud varumärkmed
+  usage:
+    label: Kasutatud pikkus ({unit})
+    record: Märgi kasutus
+    prompt: Kui palju materjali kasutati ({unit})?
+  calibration:
+    title: Kalibreerimine
+    method: Kalibreerimisviis
+    direct: Pikkus piste kohta
+    swatch: Mõõdetud proov
+    lengthPerStitch: Pikkus piste kohta ({unit})
+    swatchStitches: Proovi pisted
+    swatchRows: Proovi read
+    consumedLength: Proovile kulunud pikkus ({unit})
+    consumedWeight: Proovile kulunud kaal (g)
+    gaugeStitches: Mõõdetud koetiheduse pisted
+    gaugeRows: Mõõdetud koetiheduse read
+    gaugeWidth: Mõõdetud laius (cm)
+    gaugeHeight: Mõõdetud kõrgus (cm)
+    measuredToolType: Kasutatud töövahend
+    measuredToolSize: Kasutatud töövahendi suurus (mm)
+    strandCount: Niidikiudude arv
+    waste: Varu (%)
+  requirements:
+    title: Kalibreeritud hinnang
+    stitches: '{count} pistet'
+    incomplete: Kalibratsioon puudulik
+    complete: Hinnang valmis
+    shortage: Puudujääk
+    requiredLength: Vajalik koos varuga
+    requiredUnits: Vajalikud ühikud
+    availability: Saadaval
+    shortageLength: Puudujääk
+    legend: '{length} {unit} · {units}'
+    oneUnit: '{count} ühik'
+    units: '{count} ühikut'
+    reasons:
+      missing-calibration: Sisesta pikkus piste kohta või mõõdetud proovile kulunud materjal.
+      missing-weight-conversion: Kaalust arvutamiseks lisa ühiku pikkus ja kaal.
+      missing-unit-length: Vajalike ühikute arvutamiseks lisa toki või ühiku pikkus.
+  confirm:
+    usage: Kas märkida materjali {name} kasutuseks {amount}? Varu muutub koguselt {before} kogusele {after}. Seda ei tuletata tööjärje edenemisest.
+    mergeAssignments: Värvidel {source} ja {target} on mõlemal materjal määratud. Kas ühendada värvid ja säilitada värvi {target} materjal?
+  notifications:
+    usageRecorded: Materjali kasutus märgiti.
+  errors:
+    invalidMaterial: Kontrolli materjali väärtusi ja proovi uuesti.
+    invalidCalibration: Kontrolli kalibratsiooni väärtusi ja proovi uuesti.
+    invalidUsage: Sisesta positiivne kasutatud pikkus.
+    overuse: Kasutus ei tohi ületada varudes olevat kogust.

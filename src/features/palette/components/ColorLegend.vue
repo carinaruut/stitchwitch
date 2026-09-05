@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PaletteEntry, PatternGrid } from '../../../types/pattern'
+import type { MaterialLengthUnit, MaterialRequirement } from '../../../types/materials'
 import { orderedColorCounts } from '../../../utils/palette'
 import ColorLegendEntry from './ColorLegendEntry.vue'
 
@@ -11,16 +12,16 @@ const props = defineProps<{
   symbols?: Record<string, string>
   palette?: PaletteEntry[]
   editable?: boolean
-  allowColorSwitch?: boolean
   selectable?: boolean
   selectedColor?: string | null
+  materialRequirements?: MaterialRequirement[]
+  materialUnit?: MaterialLengthUnit
 }>()
 const emit = defineEmits<{
-  update: [color: string, updates: Partial<Pick<PaletteEntry, 'name' | 'brand' | 'code' | 'notes'>>]
   move: [color: string, direction: -1 | 1]
-  switchColor: [source: string, target: string]
   reorder: [source: string, target: string, after: boolean]
   selectColor: [color: string]
+  editColor: [color: string]
 }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const entries = computed(() => orderedColorCounts(props.cells, props.palette ?? []))
@@ -34,6 +35,7 @@ const completedTotal = computed(() => Object.values(props.completedCounts ?? {})
 const draggedColor = ref<string | null>(null)
 const dropTarget = ref<{ color: string; after: boolean } | null>(null)
 const openColor = ref<string | null>(null)
+const requirementsByColor = computed(() => new Map((props.materialRequirements ?? []).map(requirement => [requirement.color, requirement])))
 
 function totalCount(count: number) {
   return t(count === 1 ? 'editor.legend.oneTotal' : 'editor.legend.total', { count: n(count, 'integer') })
@@ -106,7 +108,7 @@ function endDrag() {
             v-if="editable"
             class="text-sm text-base-content/65"
           >
-            {{ t(allowColorSwitch ? 'controls.palette.description' : 'controls.palette.metadataDescription') }}
+            {{ t('controls.palette.description') }}
           </p>
         </div>
         <span class="badge badge-outline">{{ completedCounts ? progressCount(completedTotal, total) : totalCount(total) }}</span>
@@ -119,22 +121,21 @@ function endDrag() {
           v-for="entry in entries"
           :key="entry.color"
           :entry="entry"
-          :entries="entries"
           :palette="palette ?? []"
           :symbol="symbols?.[entry.color]"
           :completed-count="completedCounts?.[entry.color] ?? 0"
           :tracks-progress="completedCounts !== undefined"
           :editable="editable ?? false"
-          :allow-color-switch="allowColorSwitch ?? false"
           :selectable="selectable ?? false"
           :selected="selectedColor === entry.color"
           :open="openColor === entry.color"
           :dragging="draggedColor === entry.color"
           :drop-indicator="dropTarget?.color === entry.color ? dropTarget.after ? 'after' : 'before' : null"
+          :material-requirement="requirementsByColor.get(entry.color)"
+          :material-unit="materialUnit ?? 'meters'"
           @update:open="setEntryOpen(entry.color, $event)"
-          @update="emit('update', entry.color, $event)"
+          @edit="emit('editColor', entry.color)"
           @move="emit('move', entry.color, $event)"
-          @switch-color="emit('switchColor', entry.color, $event)"
           @select="emit('selectColor', entry.color)"
           @drag-start="startDrag(entry.color, $event)"
           @drag-over="dragOver(entry.color, $event)"

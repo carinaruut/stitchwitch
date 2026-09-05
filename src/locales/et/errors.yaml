@@ -16,6 +16,7 @@ validation:
   recentColors: Hiljuti kasutatud värvid ei sobi.
   swatches: Projekti värvid ei sobi.
   palette: Projekti värvipaleti andmed ei sobi.
+  materials: Projekti materjalivajaduse andmed ei sobi.
   repeatBoxes: Kordusalad ei sobi.
   repeatBoxId: Igal kordusalal peab olema kordumatu ID.
   repeatBoxSettings: Kordusala seaded ei sobi.

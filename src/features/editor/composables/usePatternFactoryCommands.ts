@@ -7,7 +7,7 @@ import type { PatternCommandContext } from '../domain/patternCommandContext'
 
 export function usePatternFactoryCommands(context: PatternCommandContext) {
   function replaceProject(next: PatternProject, nextTracker?: TrackerState) {
-    context.project.value = { ...next, recentColors: [...next.recentColors], swatches: [...next.swatches], palette: next.palette.map((entry) => ({ ...entry })), repeatBoxes: next.repeatBoxes.map((box) => ({ ...box })), annotations: next.annotations.map((annotation) => ({ ...annotation })), cells: cloneGrid(next.cells) }
+    context.project.value = { ...next, recentColors: [...next.recentColors], swatches: [...next.swatches], palette: next.palette.map((entry) => ({ ...entry })), materials: next.materials.map(assignment => ({ ...assignment, specification: { ...assignment.specification }, calibration: { ...assignment.calibration } })), repeatBoxes: next.repeatBoxes.map((box) => ({ ...box })), annotations: next.annotations.map((annotation) => ({ ...annotation })), cells: cloneGrid(next.cells) }
     context.project.value.palette = paletteEntries(context.project.value)
     context.tracker.value = nextTracker ? structuredClone(nextTracker) : undefined
     context.recentColors.value = [...next.recentColors]
@@ -22,7 +22,7 @@ export function usePatternFactoryCommands(context: PatternCommandContext) {
   }
 
   function createProject(input: NewPatternProject) {
-    replaceProject({ ...input, format: 'stitch-pattern', version: 1, rowIds: Array.from({ length: input.rows }, createStableId), columnIds: Array.from({ length: input.columns }, createStableId), previewStitch: 'knit', recentColors: [...context.recentColors.value], swatches: [], palette: [], repeatBoxes: [], annotations: [], cells: createGrid(input.rows, input.columns, input.backgroundColor) })
+    replaceProject({ ...input, format: 'stitch-pattern', version: 1, rowIds: Array.from({ length: input.rows }, createStableId), columnIds: Array.from({ length: input.columns }, createStableId), previewStitch: 'knit', recentColors: [...context.recentColors.value], swatches: [], palette: [], materials: [], repeatBoxes: [], annotations: [], cells: createGrid(input.rows, input.columns, input.backgroundColor) })
   }
 
   return { replaceProject, createProject }

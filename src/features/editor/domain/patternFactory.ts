@@ -20,6 +20,7 @@ export function createDefaultProject(): PatternProject {
     recentColors: [],
     swatches: [],
     palette: [],
+    materials: [],
     repeatBoxes: [],
     annotations: [],
     cells: createGrid(20, 20, '#ffffff'),

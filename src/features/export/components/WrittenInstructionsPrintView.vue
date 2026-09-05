@@ -21,6 +21,20 @@ function runLabel(color: string, count: number) {
     symbol: entry?.symbol ? t('print.instructions.runSymbol', { symbol: entry.symbol }) : '',
   }).trim()
 }
+
+function materialLabel(entry: WrittenInstructionDocument['legend'][number]) {
+  if (!entry.material) return ''
+  if (entry.material.requiredLengthMeters === undefined) return t('print.materialIncomplete', { name: entry.material.name })
+  return t('print.materialRequirement', {
+    name: entry.material.name,
+    length: n(entry.material.requiredLengthMeters, { maximumFractionDigits: 2 }),
+    units: entry.material.requiredUnits === undefined
+      ? t('materials.common.notAvailable')
+      : t(entry.material.requiredUnits === 1 ? 'materials.requirements.oneUnit' : 'materials.requirements.units', { count: n(entry.material.requiredUnits, 'integer') }),
+    dyeLot: entry.material.dyeLot ? t('print.materialDyeLot', { lot: entry.material.dyeLot }) : '',
+    waste: n(entry.material.wastePercentage, { maximumFractionDigits: 2 }),
+  })
+}
 </script>
 
 <template>
@@ -55,7 +69,7 @@ function runLabel(color: string, count: number) {
           class="print-instructions-legend-entry"
         >
           <strong class="print-instructions-symbol">{{ entry.symbol || t('print.instructions.noSymbol') }}</strong>
-          <span><strong>{{ colorNames.get(entry.color) }}</strong><br>{{ [entry.color.toUpperCase(), entry.details].filter(Boolean).join(' · ') }}</span>
+          <span><strong>{{ colorNames.get(entry.color) }}</strong><br>{{ [entry.color.toUpperCase(), entry.details].filter(Boolean).join(' · ') }}<small v-if="materialLabel(entry)"><br>{{ materialLabel(entry) }}</small></span>
           <span class="print-instructions-count">{{ stitchCount(entry.count) }}</span>
         </div>
       </div>

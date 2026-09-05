@@ -93,7 +93,7 @@ controls:
     triadic: Kolmkõla
     selectHarmony: Vali harmooniavärv {color}
   palette:
-    description: Anna värvidele nimed, lisa lõnga või niidi andmed, muuda legendi järjekorda või vaheta pistevärvi.
+    description: Ava värv, et muuta selle nime, märkmeid, lõnga või niiti, kalibratsiooni ja kuluhinnangut.
     metadataDescription: Lisa lõnga või niidi andmed ja muuda legendi järjekorda.
     name: Värvi nimi
     brand: Lõnga või niidi tootja

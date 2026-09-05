@@ -71,6 +71,7 @@ function documentFromInput(input: NewPatternProject): StitchProject {
       recentColors: [],
       swatches: [],
       palette: [],
+      materials: [],
       repeatBoxes: [],
       annotations: [],
       cells: createGrid(input.rows, input.columns, input.backgroundColor),

@@ -84,9 +84,11 @@ export interface PatternProject {
   recentColors: string[]
   swatches: string[]
   palette: PaletteEntry[]
+  materials: PatternMaterialAssignment[]
   repeatBoxes: RepeatBox[]
   annotations: PatternAnnotation[]
   cells: PatternGrid
 }
 
-export type NewPatternProject = Omit<PatternProject, 'format' | 'version' | 'rowIds' | 'columnIds' | 'previewStitch' | 'cells' | 'recentColors' | 'swatches' | 'palette' | 'repeatBoxes' | 'annotations'>
+export type NewPatternProject = Omit<PatternProject, 'format' | 'version' | 'rowIds' | 'columnIds' | 'previewStitch' | 'cells' | 'recentColors' | 'swatches' | 'palette' | 'materials' | 'repeatBoxes' | 'annotations'>
+import type { PatternMaterialAssignment } from './materials'

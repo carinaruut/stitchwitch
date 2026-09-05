@@ -6,6 +6,7 @@ import { renderGrid } from '../../../utils/grid'
 import { colorSymbolMap, describeColor } from '../../../utils/colors'
 import { orderedColorCounts, paletteDetails, paletteMap } from '../../../utils/palette'
 import { writtenInstructionColorNames } from '../domain/buildWrittenInstructions'
+import { calculateMaterialRequirements } from '../../materials/domain/materialCalculations'
 import PrintChart from './PrintChart.vue'
 
 const CHART_WIDTH_MM = 238
@@ -57,6 +58,8 @@ const chartStyle = computed(() => ({
 }))
 const printPalette = computed(() => paletteMap(props.project.palette))
 const legendEntries = computed(() => orderedColorCounts(pattern.value, props.project.palette))
+const materialRequirements = computed(() => new Map(calculateMaterialRequirements({ renderedCells: pattern.value, assignments: props.project.materials })
+  .map(requirement => [requirement.color, requirement])))
 const printColorNames = computed(() => writtenInstructionColorNames(legendEntries.value.map(({ color }) => ({
   color,
   customName: printPalette.value.get(color)?.name.trim() ?? '',
@@ -109,6 +112,23 @@ function colorDetails(color: string) {
 function colorNotes(color: string) {
   const notes = printPalette.value.get(color)?.notes.trim() ?? ''
   return notes.length > 80 ? `${notes.slice(0, 77)}...` : notes
+}
+
+function materialSummary(color: string) {
+  const requirement = materialRequirements.value.get(color)
+  if (!requirement) return ''
+  const specification = requirement.assignment.specification
+  const name = [specification.brand, specification.productLine, specification.productName, specification.colorName, specification.colorCode].filter(Boolean).join(' · ')
+  if (requirement.requiredLengthMeters === undefined) return t('print.materialIncomplete', { name })
+  return t('print.materialRequirement', {
+    name,
+    length: n(requirement.requiredLengthMeters, { maximumFractionDigits: 2 }),
+    units: requirement.requiredUnits === undefined
+      ? t('materials.common.notAvailable')
+      : t(requirement.requiredUnits === 1 ? 'materials.requirements.oneUnit' : 'materials.requirements.units', { count: n(requirement.requiredUnits, 'integer') }),
+    dyeLot: specification.dyeLot ? t('print.materialDyeLot', { lot: specification.dyeLot }) : '',
+    waste: n(requirement.assignment.calibration.wastePercentage, { maximumFractionDigits: 2 }),
+  })
 }
 
 function makeChart(
@@ -321,6 +341,7 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
               <strong>{{ colorName(entry.color) }}</strong>
               <span>{{ colorDetails(entry.color) }}</span>
               <small v-if="colorNotes(entry.color)">{{ colorNotes(entry.color) }}</small>
+              <small v-if="materialSummary(entry.color)">{{ materialSummary(entry.color) }}</small>
             </span>
             <strong class="print-key-count">{{ stitchCount(entry.count) }}</strong>
           </div>
@@ -355,6 +376,7 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
               <strong>{{ colorName(entry.color) }}</strong>
               <span>{{ colorDetails(entry.color) }}</span>
               <small v-if="colorNotes(entry.color)">{{ colorNotes(entry.color) }}</small>
+              <small v-if="materialSummary(entry.color)">{{ materialSummary(entry.color) }}</small>
             </span>
             <strong class="print-key-count">{{ stitchCount(entry.count) }}</strong>
           </div>
