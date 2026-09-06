@@ -2,6 +2,7 @@ import type { MaterialRequirement, PatternMaterialAssignment } from '../../../ty
 import { normalizeMaterialColor, normalizePatternMaterialAssignments } from './materialValidation'
 
 export const METERS_PER_YARD = 0.9144
+export const GRAMS_PER_OUNCE = 28.349523125
 
 export function yardsToMeters(yards: number): number {
   return yards * METERS_PER_YARD
@@ -11,12 +12,27 @@ export function metersToYards(meters: number): number {
   return meters / METERS_PER_YARD
 }
 
+export function ouncesToGrams(ounces: number): number {
+  return ounces * GRAMS_PER_OUNCE
+}
+
+export function gramsToOunces(grams: number): number {
+  return grams / GRAMS_PER_OUNCE
+}
+
 export type MaterialColorCounts = Readonly<Record<string, number>> | ReadonlyMap<string, number>
 
 export interface CalculateMaterialRequirementsInput {
   renderedCells?: readonly (readonly string[])[]
   colorCounts?: MaterialColorCounts
   assignments: readonly PatternMaterialAssignment[]
+}
+
+function estimatedMetersPerStitch(widthCm: number, heightCm: number, stitches: number, rows: number) {
+  const stitchWidthCm = widthCm / stitches
+  const rowHeightCm = heightCm / rows
+  // A loop is approximated as one stitch width plus two row heights.
+  return (stitchWidthCm + 2 * rowHeightCm) / 100
 }
 
 function normalizedCounts(input: CalculateMaterialRequirementsInput): Map<string, number> {
@@ -41,41 +57,52 @@ function normalizedCounts(input: CalculateMaterialRequirementsInput): Map<string
   return counts
 }
 
-function metersPerStitch(assignment: PatternMaterialAssignment): number | undefined {
-  const calibration = assignment.calibration
-  if (calibration.method === 'direct') return calibration.lengthPerStitchMeters
-  const stitchCount = calibration.stitches * calibration.rows
-  if (calibration.consumedLengthMeters !== undefined) return calibration.consumedLengthMeters / stitchCount
-  if (calibration.consumedWeightGrams !== undefined && assignment.specification.unitLengthMeters !== undefined && assignment.specification.unitWeightGrams !== undefined) {
-    return (calibration.consumedWeightGrams * assignment.specification.unitLengthMeters / assignment.specification.unitWeightGrams) / stitchCount
-  }
-  return undefined
-}
-
 export function calculateMaterialRequirements(input: CalculateMaterialRequirementsInput): MaterialRequirement[] {
   const counts = normalizedCounts(input)
   const assignments = normalizePatternMaterialAssignments(input.assignments)
   return assignments.map((assignment) => {
     const stitchCount = counts.get(assignment.color) ?? 0
-    const lengthPerStitchMeters = metersPerStitch(assignment)
-    if (lengthPerStitchMeters === undefined) {
-      const missingWeightConversion = assignment.calibration.method === 'swatch'
-        && assignment.calibration.consumedWeightGrams !== undefined
-        && (assignment.specification.unitLengthMeters === undefined || assignment.specification.unitWeightGrams === undefined)
-      return {
-        color: assignment.color,
-        stitchCount,
-        assignment,
-        complete: false,
-        incompleteReason: missingWeightConversion ? 'missing-weight-conversion' : 'missing-calibration',
-      }
+    const specification = assignment.specification
+    const calibration = assignment.calibration
+    const unitLengthMeters = specification.unitLengthMeters
+    const factoryTension = specification.labelTensionStitches !== undefined
+      && specification.labelTensionRows !== undefined
+      && specification.labelTensionWidthCm !== undefined
+      && specification.labelTensionHeightCm !== undefined
+    if (!factoryTension) {
+      return { color: assignment.color, stitchCount, assignment, complete: false, incompleteReason: 'missing-factory-tension' }
     }
-    const baseLengthMeters = stitchCount * lengthPerStitchMeters
-    const wasteLengthMeters = baseLengthMeters * assignment.calibration.wastePercentage / 100
-    const requiredLengthMeters = baseLengthMeters + wasteLengthMeters
-    const unitLengthMeters = assignment.specification.unitLengthMeters
-    const availableLengthMeters = assignment.fullUnits * (unitLengthMeters ?? 0) + assignment.partialLengthMeters
-    const shortageLengthMeters = Math.max(0, requiredLengthMeters - availableLengthMeters)
+    const wasteFactor = 1 + calibration.wastePercentage / 100
+    const labelMetersPerStitch = estimatedMetersPerStitch(
+      specification.labelTensionWidthCm!,
+      specification.labelTensionHeightCm!,
+      specification.labelTensionStitches!,
+      specification.labelTensionRows!,
+    )
+    const labelRequiredLengthMeters = stitchCount * labelMetersPerStitch * wasteFactor
+    const labelRequiredWeightGrams = unitLengthMeters === undefined || specification.unitWeightGrams === undefined
+      ? undefined
+      : labelRequiredLengthMeters / unitLengthMeters * specification.unitWeightGrams
+    const labelRequiredUnits = unitLengthMeters === undefined ? undefined : Math.ceil(labelRequiredLengthMeters / unitLengthMeters)
+    const userTension = calibration.stitches !== undefined
+      && calibration.rows !== undefined
+      && calibration.widthCm !== undefined
+      && calibration.heightCm !== undefined
+    const personalIncompleteReason = userTension ? undefined : 'missing-calibration'
+    const personalMetersPerStitch = userTension
+      ? estimatedMetersPerStitch(calibration.widthCm!, calibration.heightCm!, calibration.stitches!, calibration.rows!)
+      : undefined
+    const gaugeAdjustmentFactor = personalMetersPerStitch === undefined ? undefined : personalMetersPerStitch / labelMetersPerStitch
+    const personalRequiredLengthMeters = personalMetersPerStitch === undefined ? undefined : stitchCount * personalMetersPerStitch * wasteFactor
+    const personalRequiredWeightGrams = personalRequiredLengthMeters === undefined || unitLengthMeters === undefined || specification.unitWeightGrams === undefined
+      ? undefined
+      : personalRequiredLengthMeters / unitLengthMeters * specification.unitWeightGrams
+    const personalRequiredUnits = personalRequiredLengthMeters === undefined || unitLengthMeters === undefined
+      ? undefined
+      : Math.ceil(personalRequiredLengthMeters / unitLengthMeters)
+    const baseLengthMeters = (personalRequiredLengthMeters ?? labelRequiredLengthMeters) / wasteFactor
+    const wasteLengthMeters = baseLengthMeters * calibration.wastePercentage / 100
+    const requiredLengthMeters = personalRequiredLengthMeters ?? labelRequiredLengthMeters
     if (unitLengthMeters === undefined) {
       return {
         color: assignment.color,
@@ -83,12 +110,15 @@ export function calculateMaterialRequirements(input: CalculateMaterialRequiremen
         assignment,
         complete: false,
         incompleteReason: 'missing-unit-length',
-        lengthPerStitchMeters,
+        ...(personalIncompleteReason ? { personalIncompleteReason } : {}),
+        gaugeAdjustmentFactor,
+        labelRequiredLengthMeters,
+        labelRequiredWeightGrams,
+        personalRequiredLengthMeters,
+        personalRequiredWeightGrams,
         baseLengthMeters,
         wasteLengthMeters,
         requiredLengthMeters,
-        availableLengthMeters,
-        shortageLengthMeters,
       }
     }
     return {
@@ -96,15 +126,18 @@ export function calculateMaterialRequirements(input: CalculateMaterialRequiremen
       stitchCount,
       assignment,
       complete: true,
-      lengthPerStitchMeters,
+      ...(personalIncompleteReason ? { personalIncompleteReason } : {}),
+      gaugeAdjustmentFactor,
+      labelRequiredLengthMeters,
+      labelRequiredWeightGrams,
+      labelRequiredUnits,
+      personalRequiredLengthMeters,
+      personalRequiredWeightGrams,
+      personalRequiredUnits,
       baseLengthMeters,
       wasteLengthMeters,
       requiredLengthMeters,
       requiredUnits: Math.ceil(requiredLengthMeters / unitLengthMeters),
-      availableLengthMeters,
-      availableUnits: availableLengthMeters / unitLengthMeters,
-      shortageLengthMeters,
-      unitsToAcquire: Math.ceil(shortageLengthMeters / unitLengthMeters),
     }
   })
 }

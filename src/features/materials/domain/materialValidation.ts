@@ -2,6 +2,7 @@ import type {
   MaterialCalibration,
   MaterialKind,
   MaterialSpecification,
+  MaterialToolSizeSystem,
   PatternMaterialAssignment,
 } from '../../../types/materials'
 
@@ -10,6 +11,7 @@ const MAX_TEXT = 1_000
 const MAX_NOTES = 10_000
 const MAX_NUMBER = 1_000_000_000
 const MATERIAL_KINDS = new Set<MaterialKind>(['yarn', 'thread', 'floss', 'other'])
+const TOOL_SIZE_SYSTEMS = new Set<MaterialToolSizeSystem>(['metric', 'us'])
 const HEX_COLOR = /^#[0-9a-f]{6}$/
 
 function invalid(message: string): never {
@@ -24,10 +26,6 @@ function record(value: unknown, field: string): Record<string, unknown> {
 function text(value: unknown, field: string, maximum = MAX_TEXT): string {
   if (typeof value !== 'string' || value.length > maximum) invalid(`${field} must be a string of at most ${maximum} characters`)
   return value
-}
-
-function optionalText(value: unknown, field: string): string | undefined {
-  return value === undefined ? undefined : text(value, field)
 }
 
 function number(value: unknown, field: string, options: { positive?: boolean; integer?: boolean } = {}): number {
@@ -52,7 +50,10 @@ export function normalizeMaterialColor(value: unknown): string {
 export function asMaterialSpecification(value: unknown): MaterialSpecification {
   const source = record(value, 'specification')
   if (!MATERIAL_KINDS.has(source.kind as MaterialKind)) invalid('kind is unsupported')
-  const specification: MaterialSpecification = {
+  const toolSizeSystem = source.toolSizeSystem ?? 'metric'
+  if (!TOOL_SIZE_SYSTEMS.has(toolSizeSystem as MaterialToolSizeSystem)) invalid('toolSizeSystem is unsupported')
+  const legacyToolSize = source.recommendedToolSizeMm === undefined ? '' : String(source.recommendedToolSizeMm)
+  const specification = {
     kind: source.kind as MaterialKind,
     brand: text(source.brand, 'brand'),
     productLine: text(source.productLine, 'productLine'),
@@ -67,48 +68,35 @@ export function asMaterialSpecification(value: unknown): MaterialSpecification {
   const optional = {
     unitLengthMeters: optionalNumber(source.unitLengthMeters, 'unitLengthMeters', { positive: true }),
     unitWeightGrams: optionalNumber(source.unitWeightGrams, 'unitWeightGrams', { positive: true }),
-    recommendedToolSizeMm: optionalNumber(source.recommendedToolSizeMm, 'recommendedToolSizeMm', { positive: true }),
-    labelGaugeStitches: optionalNumber(source.labelGaugeStitches, 'labelGaugeStitches', { positive: true }),
-    labelGaugeRows: optionalNumber(source.labelGaugeRows, 'labelGaugeRows', { positive: true }),
-    labelGaugeWidthCm: optionalNumber(source.labelGaugeWidthCm, 'labelGaugeWidthCm', { positive: true }),
-    labelGaugeHeightCm: optionalNumber(source.labelGaugeHeightCm, 'labelGaugeHeightCm', { positive: true }),
+    labelTensionStitches: optionalNumber(source.labelTensionStitches ?? source.labelGaugeStitches, 'labelTensionStitches', { positive: true }),
+    labelTensionRows: optionalNumber(source.labelTensionRows ?? source.labelGaugeRows, 'labelTensionRows', { positive: true }),
+    labelTensionWidthCm: optionalNumber(source.labelTensionWidthCm ?? source.labelGaugeWidthCm, 'labelTensionWidthCm', { positive: true }),
+    labelTensionHeightCm: optionalNumber(source.labelTensionHeightCm ?? source.labelGaugeHeightCm, 'labelTensionHeightCm', { positive: true }),
   }
-  return Object.fromEntries(Object.entries({ ...specification, ...optional }).filter(([, entry]) => entry !== undefined)) as unknown as MaterialSpecification
+  return Object.fromEntries(Object.entries({
+    ...specification,
+    toolSizeSystem,
+    recommendedToolSizeMin: text(source.recommendedToolSizeMin ?? legacyToolSize, 'recommendedToolSizeMin'),
+    recommendedToolSizeMax: text(source.recommendedToolSizeMax ?? legacyToolSize, 'recommendedToolSizeMax'),
+    labelTensionToolSize: text(source.labelTensionToolSize ?? '', 'labelTensionToolSize'),
+    ...optional,
+  }).filter(([, entry]) => entry !== undefined)) as unknown as MaterialSpecification
 }
 
 function calibration(value: unknown): MaterialCalibration {
   const source = record(value, 'calibration')
-  const shared = {
-    measuredGaugeStitches: optionalNumber(source.measuredGaugeStitches, 'measuredGaugeStitches', { positive: true }),
-    measuredGaugeRows: optionalNumber(source.measuredGaugeRows, 'measuredGaugeRows', { positive: true }),
-    measuredGaugeWidthCm: optionalNumber(source.measuredGaugeWidthCm, 'measuredGaugeWidthCm', { positive: true }),
-    measuredGaugeHeightCm: optionalNumber(source.measuredGaugeHeightCm, 'measuredGaugeHeightCm', { positive: true }),
-    measuredToolType: optionalText(source.measuredToolType, 'measuredToolType'),
-    measuredToolSizeMm: optionalNumber(source.measuredToolSizeMm, 'measuredToolSizeMm', { positive: true }),
-    strandCount: optionalNumber(source.strandCount, 'strandCount', { positive: true, integer: true }),
+  const normalized: MaterialCalibration = {
+    method: 'gauge-comparison',
+    plannedToolSize: text(source.plannedToolSize ?? (source.measuredToolSizeMm === undefined ? '' : String(source.measuredToolSizeMm)), 'plannedToolSize'),
     wastePercentage: number(source.wastePercentage, 'wastePercentage'),
   }
-  const cleanShared = Object.fromEntries(Object.entries(shared).filter(([, entry]) => entry !== undefined))
-  if (source.method === 'direct') {
-    const lengthPerStitchMeters = optionalNumber(source.lengthPerStitchMeters, 'lengthPerStitchMeters', { positive: true })
-    return { ...cleanShared, method: 'direct', ...(lengthPerStitchMeters === undefined ? {} : { lengthPerStitchMeters }) } as MaterialCalibration
+  const optional = {
+    stitches: optionalNumber(source.stitches ?? source.measuredGaugeStitches, 'stitches', { positive: true, integer: true }),
+    rows: optionalNumber(source.rows ?? source.measuredGaugeRows, 'rows', { positive: true, integer: true }),
+    widthCm: optionalNumber(source.widthCm ?? source.measuredGaugeWidthCm, 'widthCm', { positive: true }),
+    heightCm: optionalNumber(source.heightCm ?? source.measuredGaugeHeightCm, 'heightCm', { positive: true }),
   }
-  if (source.method === 'swatch') {
-    const consumedLengthMeters = optionalNumber(source.consumedLengthMeters, 'consumedLengthMeters', { positive: true })
-    const consumedWeightGrams = optionalNumber(source.consumedWeightGrams, 'consumedWeightGrams', { positive: true })
-    const stitches = number(source.stitches, 'stitches', { positive: true, integer: true })
-    const rows = number(source.rows, 'rows', { positive: true, integer: true })
-    if (!Number.isSafeInteger(stitches * rows)) invalid('swatch stitch count exceeds the supported maximum')
-    return {
-      ...cleanShared,
-      method: 'swatch',
-      stitches,
-      rows,
-      ...(consumedLengthMeters === undefined ? {} : { consumedLengthMeters }),
-      ...(consumedWeightGrams === undefined ? {} : { consumedWeightGrams }),
-    } as MaterialCalibration
-  }
-  return invalid('calibration method is unsupported')
+  return Object.fromEntries(Object.entries({ ...normalized, ...optional }).filter(([, entry]) => entry !== undefined)) as unknown as MaterialCalibration
 }
 
 export function normalizePatternMaterialAssignments(value: unknown): PatternMaterialAssignment[] {
@@ -119,19 +107,11 @@ export function normalizePatternMaterialAssignments(value: unknown): PatternMate
     const color = normalizeMaterialColor(source.color)
     if (colors.has(color)) invalid(`assignment color ${color} is duplicated`)
     colors.add(color)
-    let fullUnits = number(source.fullUnits ?? 0, 'fullUnits', { integer: true })
-    let partialLengthMeters = number(source.partialLengthMeters ?? 0, 'partialLengthMeters')
     const specification = asMaterialSpecification(source.specification)
-    if (specification.unitLengthMeters) {
-      fullUnits += Math.floor(partialLengthMeters / specification.unitLengthMeters)
-      partialLengthMeters %= specification.unitLengthMeters
-    }
     return {
       color,
       specification,
       calibration: calibration(source.calibration),
-      fullUnits,
-      partialLengthMeters,
     }
   })
 }

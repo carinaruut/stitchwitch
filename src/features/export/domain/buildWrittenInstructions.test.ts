@@ -11,19 +11,18 @@ describe('written instruction material requirements', () => {
     project.materials = [{
       color: '#ffffff',
       specification: {
-        kind: 'floss', brand: 'DMC', productLine: '', productName: 'Floss', colorName: 'White', colorCode: 'B5200', dyeLot: '', fiberComposition: 'Cotton', unitLengthMeters: 100, recommendedToolType: 'Needle', notes: '',
+        kind: 'floss', brand: 'DMC', productLine: '', productName: 'Floss', colorName: 'White', colorCode: 'B5200', dyeLot: '', fiberComposition: 'Cotton', unitLengthMeters: 100, recommendedToolType: 'Needle', toolSizeSystem: 'metric', recommendedToolSizeMin: '', recommendedToolSizeMax: '', labelTensionStitches: 10, labelTensionRows: 10, labelTensionWidthCm: 10, labelTensionHeightCm: 10, labelTensionToolSize: '', notes: '',
       },
-      calibration: { method: 'direct', lengthPerStitchMeters: 0.1, wastePercentage: 10, strandCount: 2 },
-      fullUnits: 2,
-      partialLengthMeters: 25,
+      calibration: { method: 'gauge-comparison', stitches: 10, rows: 10, widthCm: 10, heightCm: 10, plannedToolSize: '2', wastePercentage: 10 },
     }]
     const document = buildWrittenInstructions(project, renderGrid(project.cells, 2, 3, project.repeatBoxes, project.rowIds, project.columnIds))
 
     expect(document.legend[0]?.count).toBe(2_400)
-    expect(document.legend[0]?.material).toMatchObject({ requiredLengthMeters: 264, requiredUnits: 3 })
+    expect(document.legend[0]?.material).toMatchObject({ requiredLengthMeters: 79.2, requiredUnits: 1 })
     const text = formatWrittenInstructionsText(document, (key, values) => `${key}:${JSON.stringify(values ?? {})}`, String, String)
     expect(text).toContain('DMC')
     expect(text).toContain('B5200')
-    expect(text).toContain('264')
+    expect(text).toContain('79.2')
+    expect(text).toContain('materials.requirements.disclaimer')
   })
 })

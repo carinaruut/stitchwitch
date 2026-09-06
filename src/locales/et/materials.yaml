@@ -1,6 +1,6 @@
 materials:
   title: Värv ja materjal
-  description: Hoia iga mustri värviga koos üks materjal ja selle saadaolev kogus.
+  description: Hoia iga mustri värviga koos üks materjal ja selle hinnangu seaded.
   close: Sulge materjalid
   open: Materjalid
   editColor: Muuda värvi {color} andmeid ja materjali
@@ -8,15 +8,20 @@ materials:
   colorDescription: 'Seda värvi kasutab {count} kuvatud pistet koos kordustega.'
   colorDetails: Värvi andmed
   materialDetails: Materjali andmed
-  materialDescription: See materjal ja selle saadaolev kogus salvestatakse koos värvi ja projektiga.
+  materialDescription: See materjal ja selle hinnangu seaded salvestatakse koos värvi ja projektiga.
   switchDescription: Asenda see värv kogu mustris või ühenda see olemasoleva mustri värviga.
   removeMaterial: Eemalda materjali andmed
   common:
     notAvailable: Pole saadaval
+    notSpecified: Määramata
   units:
     label: Pikkuse kuvamise ühik
+    lengthLabel: Pikkusühik
+    weightLabel: Kaaluühik
     meters: m
     yards: jardi
+    grams: g
+    ounces: oz
   kinds:
     yarn: Lõng
     thread: Niit
@@ -32,63 +37,58 @@ materials:
     dyeLot: Värvipartii
     fiberComposition: Kiukoostis
     unitLength: Ühiku pikkus ({unit})
-    unitWeight: Ühiku kaal (g)
-    fullUnits: Täisühikud
-    partialLength: Pooliku ühiku pikkus
-    partialLengthWithUnit: Pooliku ühiku pikkus ({unit})
-    gaugeStitches: Etiketi koetiheduse pisted
-    gaugeRows: Etiketi koetiheduse read
-    gaugeWidth: Etiketi proovi laius (cm)
-    gaugeHeight: Etiketi proovi kõrgus (cm)
+    unitWeight: Ühiku kaal ({unit})
     toolType: Soovitatud töövahend
-    toolSize: Soovitatud töövahendi suurus (mm)
-    notes: Isiklikud varumärkmed
-  usage:
-    label: Kasutatud pikkus ({unit})
-    record: Märgi kasutus
-    prompt: Kui palju materjali kasutati ({unit})?
+    toolSizeSystem: Töövahendi suuruste süsteem
+    recommendedToolMin: Soovitatud vähim suurus
+    recommendedToolMax: Soovitatud suurim suurus
   calibration:
-    title: Kalibreerimine
-    method: Kalibreerimisviis
-    direct: Pikkus piste kohta
-    swatch: Mõõdetud proov
-    lengthPerStitch: Pikkus piste kohta ({unit})
-    swatchStitches: Proovi pisted
-    swatchRows: Proovi read
-    consumedLength: Proovile kulunud pikkus ({unit})
-    consumedWeight: Proovile kulunud kaal (g)
-    gaugeStitches: Mõõdetud koetiheduse pisted
-    gaugeRows: Mõõdetud koetiheduse read
-    gaugeWidth: Mõõdetud laius (cm)
-    gaugeHeight: Mõõdetud kõrgus (cm)
-    measuredToolType: Kasutatud töövahend
-    measuredToolSize: Kasutatud töövahendi suurus (mm)
-    strandCount: Niidikiudude arv
+    title: Sinu koetihedus
+    description: Sinu proov on valikuline ja lisab eraldi sinu koetihedusel põhineva hinnangu.
+    plannedToolSize: Sinu kasutatav töövahendi suurus
+    swatchWidth: Sinu proovi laius (cm)
+    swatchHeight: Sinu proovi kõrgus (cm)
+    swatchStitches: Sinu pisted laiuses
+    swatchRows: Sinu read kõrguses
     waste: Varu (%)
   requirements:
     title: Kalibreeritud hinnang
+    labelEstimate: Hinnang etiketi koetihedusega
+    personalEstimate: Hinnang sinu koetihedusega
     stitches: '{count} pistet'
     incomplete: Kalibratsioon puudulik
     complete: Hinnang valmis
-    shortage: Puudujääk
     requiredLength: Vajalik koos varuga
-    requiredUnits: Vajalikud ühikud
-    availability: Saadaval
-    shortageLength: Puudujääk
+    requiredWeight: Hinnanguline kaal
+    gaugeAdjustment: Koetiheduse kohandus
+    requiredUnits: Vajalikud tokid
     legend: '{length} {unit} · {units}'
-    oneUnit: '{count} ühik'
-    units: '{count} ühikut'
+    oneUnit: '{count} tokk'
+    units: '{count} tokki'
     reasons:
-      missing-calibration: Sisesta pikkus piste kohta või mõõdetud proovile kulunud materjal.
-      missing-weight-conversion: Kaalust arvutamiseks lisa ühiku pikkus ja kaal.
+      missing-factory-tension: Sisesta lõnga etiketil soovitatud koetihedus.
+      missing-calibration: Sisesta oma proovi mõõdud, pisted ja read.
       missing-unit-length: Vajalike ühikute arvutamiseks lisa toki või ühiku pikkus.
+    personalReasons:
+      missing-factory-tension: Isikliku hinnangu arvutamiseks lisa etiketi koetihedus.
+      missing-calibration: Isikliku hinnangu arvutamiseks mõõda proov. Etiketi hinnang on saadaval ka mõõtevahenditeta.
+    disclaimer: Need on pistete arvu ja koetiheduse põhjal tuletatud ligikaudsed hinnangud. Tegelik kulu võib piste ehituse, tehnika, lõnga, töövahendi ja isikliku koetiheduse tõttu oluliselt erineda.
   confirm:
-    usage: Kas märkida materjali {name} kasutuseks {amount}? Varu muutub koguselt {before} kogusele {after}. Seda ei tuletata tööjärje edenemisest.
     mergeAssignments: Värvidel {source} ja {target} on mõlemal materjal määratud. Kas ühendada värvid ja säilitada värvi {target} materjal?
-  notifications:
-    usageRecorded: Materjali kasutus märgiti.
   errors:
     invalidMaterial: Kontrolli materjali väärtusi ja proovi uuesti.
     invalidCalibration: Kontrolli kalibratsiooni väärtusi ja proovi uuesti.
-    invalidUsage: Sisesta positiivne kasutatud pikkus.
-    overuse: Kasutus ei tohi ületada varudes olevat kogust.
+  tools:
+    knittingNeedles: Kudumisvardad
+    crochetHook: Heegelnõel
+    other: Muu töövahend
+  toolSystems:
+    metric: EL / mm
+    us: USA suurused
+  labelTension:
+    title: Etiketil soovitatud koetihedus
+    width: Etiketi proovi laius (cm)
+    height: Etiketi proovi kõrgus (cm)
+    stitches: Etiketi pisted laiuses
+    rows: Etiketi read kõrguses
+    toolSize: Etiketil kasutatud töövahendi suurus

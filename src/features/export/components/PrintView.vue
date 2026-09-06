@@ -330,6 +330,12 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
       >
         <h2>{{ t('print.symbolKeyTitle', { page: pageIndex + 1, total: symbolKeyPages.length }) }}</h2>
         <p>{{ t('print.symbolKeyDescription') }}</p>
+        <p
+          v-if="materialRequirements.size"
+          class="text-xs"
+        >
+          {{ t('materials.requirements.disclaimer') }}
+        </p>
         <div class="print-symbol-key">
           <div
             v-for="entry in entries"
@@ -362,6 +368,12 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
       >
         <h2>{{ t('print.colorLegendTitle', { page: pageIndex + 1, total: legendPages.length }) }}</h2>
         <p>{{ t('print.colorLegendDescription') }}</p>
+        <p
+          v-if="materialRequirements.size"
+          class="text-xs"
+        >
+          {{ t('materials.requirements.disclaimer') }}
+        </p>
         <div class="print-symbol-key">
           <div
             v-for="entry in entries"

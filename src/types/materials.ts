@@ -1,5 +1,7 @@
 export type MaterialKind = 'yarn' | 'thread' | 'floss' | 'other'
 export type MaterialLengthUnit = 'meters' | 'yards'
+export type MaterialWeightUnit = 'grams' | 'ounces'
+export type MaterialToolSizeSystem = 'metric' | 'us'
 
 export interface MaterialSpecification {
   kind: MaterialKind
@@ -13,46 +15,31 @@ export interface MaterialSpecification {
   unitLengthMeters?: number
   unitWeightGrams?: number
   recommendedToolType: string
-  recommendedToolSizeMm?: number
-  labelGaugeStitches?: number
-  labelGaugeRows?: number
-  labelGaugeWidthCm?: number
-  labelGaugeHeightCm?: number
+  toolSizeSystem: MaterialToolSizeSystem
+  recommendedToolSizeMin: string
+  recommendedToolSizeMax: string
+  labelTensionStitches?: number
+  labelTensionRows?: number
+  labelTensionWidthCm?: number
+  labelTensionHeightCm?: number
+  labelTensionToolSize: string
   notes: string
 }
 
-export interface MaterialCalibrationMeasurements {
-  measuredGaugeStitches?: number
-  measuredGaugeRows?: number
-  measuredGaugeWidthCm?: number
-  measuredGaugeHeightCm?: number
-  measuredToolType?: string
-  measuredToolSizeMm?: number
-  strandCount?: number
+export interface MaterialCalibration {
+  method: 'gauge-comparison'
+  plannedToolSize: string
+  stitches?: number
+  rows?: number
+  widthCm?: number
+  heightCm?: number
   wastePercentage: number
 }
-
-export interface DirectMaterialCalibration extends MaterialCalibrationMeasurements {
-  method: 'direct'
-  lengthPerStitchMeters?: number
-}
-
-export interface SwatchMaterialCalibration extends MaterialCalibrationMeasurements {
-  method: 'swatch'
-  stitches: number
-  rows: number
-  consumedLengthMeters?: number
-  consumedWeightGrams?: number
-}
-
-export type MaterialCalibration = DirectMaterialCalibration | SwatchMaterialCalibration
 
 export interface PatternMaterialAssignment {
   color: string
   specification: MaterialSpecification
   calibration: MaterialCalibration
-  fullUnits: number
-  partialLengthMeters: number
 }
 
 export interface MaterialRequirement {
@@ -60,14 +47,17 @@ export interface MaterialRequirement {
   stitchCount: number
   assignment: PatternMaterialAssignment
   complete: boolean
-  incompleteReason?: 'missing-calibration' | 'missing-weight-conversion' | 'missing-unit-length'
-  lengthPerStitchMeters?: number
+  incompleteReason?: 'missing-factory-tension' | 'missing-calibration' | 'missing-unit-length'
+  personalIncompleteReason?: 'missing-calibration'
+  gaugeAdjustmentFactor?: number
+  labelRequiredLengthMeters?: number
+  labelRequiredWeightGrams?: number
+  labelRequiredUnits?: number
+  personalRequiredLengthMeters?: number
+  personalRequiredWeightGrams?: number
+  personalRequiredUnits?: number
   baseLengthMeters?: number
   wasteLengthMeters?: number
   requiredLengthMeters?: number
   requiredUnits?: number
-  availableLengthMeters?: number
-  availableUnits?: number
-  shortageLengthMeters?: number
-  unitsToAcquire?: number
 }

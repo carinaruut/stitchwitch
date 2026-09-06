@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NotificationKind } from '../../../shared/composables/useNotifications'
 import AppModal from '../../../shared/ui/AppModal.vue'
-import type { MaterialCalibration, MaterialKind, PatternMaterialAssignment } from '../../../types/materials'
+import type { MaterialCalibration, MaterialKind, MaterialToolSizeSystem, PatternMaterialAssignment } from '../../../types/materials'
 import type { PatternGrid } from '../../../types/pattern'
 import { paletteLabel, paletteMap } from '../../../utils/palette'
 import type { PatternState } from '../../editor/composables/usePattern'
 import VisualColorPicker from '../../palette/components/VisualColorPicker.vue'
 import { useMaterialUnitPreference } from '../composables/useMaterialUnitPreference'
-import { calculateMaterialRequirements, metersToYards, yardsToMeters } from '../domain/materialCalculations'
+import { calculateMaterialRequirements, gramsToOunces, metersToYards, ouncesToGrams, yardsToMeters } from '../domain/materialCalculations'
 
 const props = defineProps<{
   open: boolean
@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>()
 const { locale, t } = useI18n({ useScope: 'global' })
 const draftColor = ref(props.color)
-const { unit, setUnit } = useMaterialUnitPreference()
+const { unit, setUnit, weightUnit, setWeightUnit } = useMaterialUnitPreference()
 
 const palette = computed(() => paletteMap(props.pattern.paletteEntries.value))
 const paletteEntry = computed(() => palette.value.get(props.color))
@@ -36,6 +36,7 @@ const requirement = computed(() => calculateMaterialRequirements({
 const stitchCount = computed(() => props.renderedCells.reduce((count, row) => count + row.filter(color => color === props.color).length, 0))
 const colorTitle = computed(() => paletteLabel(paletteEntry.value, props.color.toUpperCase()))
 const unitLabel = computed(() => t(`materials.units.${unit.value}`))
+const weightUnitLabel = computed(() => t(`materials.units.${weightUnit.value}`))
 const numberFormatter = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }))
 
 watch(() => [props.open, props.color] as const, ([open, color]) => {
@@ -55,11 +56,13 @@ function defaultAssignment(): PatternMaterialAssignment {
       dyeLot: '',
       fiberComposition: '',
       recommendedToolType: '',
+      toolSizeSystem: 'metric',
+      recommendedToolSizeMin: '',
+      recommendedToolSizeMax: '',
+      labelTensionToolSize: '',
       notes: paletteEntry.value?.notes ?? '',
     },
-    calibration: { method: 'direct', wastePercentage: 0 },
-    fullUnits: 0,
-    partialLengthMeters: 0,
+    calibration: { method: 'gauge-comparison', plannedToolSize: '', wastePercentage: 0 },
   }
 }
 
@@ -101,15 +104,9 @@ function changedNumber(event: Event) {
   return value === '' ? undefined : Number(value)
 }
 
-function updateSpecificationNumber(field: 'unitLengthMeters' | 'unitWeightGrams' | 'labelGaugeStitches' | 'labelGaugeRows' | 'labelGaugeWidthCm' | 'labelGaugeHeightCm' | 'recommendedToolSizeMm', event: Event, length = false) {
+function updateSpecificationNumber(field: 'unitLengthMeters' | 'unitWeightGrams' | 'labelTensionStitches' | 'labelTensionRows' | 'labelTensionWidthCm' | 'labelTensionHeightCm', event: Event, conversion?: 'length' | 'weight') {
   const value = changedNumber(event)
-  updateSpecification(field, value === undefined ? undefined : length ? storedLength(value) : value)
-}
-
-function updateQuantity(field: 'fullUnits' | 'partialLengthMeters', event: Event) {
-  const material = currentAssignment()
-  const value = changedNumber(event) ?? 0
-  saveAssignment({ ...material, [field]: field === 'partialLengthMeters' ? storedLength(value) : value })
+  updateSpecification(field, value === undefined ? undefined : conversion === 'length' ? storedLength(value) : conversion === 'weight' ? storedWeight(value) : value)
 }
 
 function updateCalibration(updates: Partial<MaterialCalibration>) {
@@ -121,31 +118,8 @@ function updateCalibration(updates: Partial<MaterialCalibration>) {
   }
 }
 
-function changeCalibrationMethod(event: Event) {
-  const previous = currentAssignment().calibration
-  const shared = {
-    measuredGaugeStitches: previous.measuredGaugeStitches,
-    measuredGaugeRows: previous.measuredGaugeRows,
-    measuredGaugeWidthCm: previous.measuredGaugeWidthCm,
-    measuredGaugeHeightCm: previous.measuredGaugeHeightCm,
-    measuredToolType: previous.measuredToolType,
-    measuredToolSizeMm: previous.measuredToolSizeMm,
-    strandCount: previous.strandCount,
-    wastePercentage: previous.wastePercentage,
-  }
-  const calibration: MaterialCalibration = (event.target as HTMLSelectElement).value === 'direct'
-    ? { ...shared, method: 'direct' }
-    : { ...shared, method: 'swatch', stitches: 1, rows: 1 }
-  saveAssignment({ ...currentAssignment(), calibration })
-}
-
-function updateOptionalCalibration(field: 'measuredGaugeStitches' | 'measuredGaugeRows' | 'measuredGaugeWidthCm' | 'measuredGaugeHeightCm' | 'measuredToolSizeMm' | 'strandCount' | 'consumedWeightGrams', event: Event) {
+function updateSwatchMeasurement(field: 'stitches' | 'rows' | 'widthCm' | 'heightCm', event: Event) {
   updateCalibration({ [field]: changedNumber(event) })
-}
-
-function updateLengthCalibration(field: 'lengthPerStitchMeters' | 'consumedLengthMeters', event: Event) {
-  const value = changedNumber(event)
-  updateCalibration({ [field]: value === undefined ? undefined : storedLength(value) })
 }
 
 function displayLength(meters: number) {
@@ -156,6 +130,14 @@ function storedLength(length: number) {
   return unit.value === 'yards' ? yardsToMeters(length) : length
 }
 
+function displayWeight(grams: number) {
+  return weightUnit.value === 'ounces' ? gramsToOunces(grams) : grams
+}
+
+function storedWeight(weight: number) {
+  return weightUnit.value === 'ounces' ? ouncesToGrams(weight) : weight
+}
+
 function formatNumber(value: number | undefined) {
   return value === undefined ? t('materials.common.notAvailable') : numberFormatter.value.format(value)
 }
@@ -164,40 +146,12 @@ function formatLength(value: number | undefined) {
   return value === undefined ? t('materials.common.notAvailable') : `${formatNumber(displayLength(value))} ${unitLabel.value}`
 }
 
-function removeMaterial() {
-  props.pattern.removeMaterialAssignment(props.color)
+function formatWeight(value: number | undefined) {
+  return value === undefined ? t('materials.common.notAvailable') : `${formatNumber(displayWeight(value))} ${weightUnitLabel.value}`
 }
 
-function recordUsage() {
-  const material = assignment.value
-  if (!material) return
-  const input = window.prompt(t('materials.usage.prompt', { unit: unitLabel.value }))
-  if (input === null) return
-  const amount = Number(input)
-  if (!Number.isFinite(amount) || amount <= 0) {
-    emit('notify', t('materials.errors.invalidUsage'), 'error')
-    return
-  }
-  const usedMeters = storedLength(amount)
-  const unitLength = material.specification.unitLengthMeters ?? 0
-  const available = material.fullUnits * unitLength + material.partialLengthMeters
-  if (usedMeters > available) {
-    emit('notify', t('materials.errors.overuse'), 'error')
-    return
-  }
-  if (!window.confirm(t('materials.confirm.usage', {
-    amount: `${formatNumber(amount)} ${unitLabel.value}`,
-    name: colorTitle.value,
-    before: formatLength(available),
-    after: formatLength(available - usedMeters),
-  }))) return
-  const remaining = available - usedMeters
-  saveAssignment({
-    ...material,
-    fullUnits: unitLength ? Math.floor(remaining / unitLength) : 0,
-    partialLengthMeters: unitLength ? remaining % unitLength : remaining,
-  })
-  emit('notify', t('materials.notifications.usageRecorded'), 'success')
+function removeMaterial() {
+  props.pattern.removeMaterialAssignment(props.color)
 }
 
 function applyColor() {
@@ -267,22 +221,40 @@ function applyColor() {
             >
               {{ t('materials.materialDetails') }}
             </h3>
-            <fieldset
-              class="join"
-              :aria-label="t('materials.units.label')"
-            >
-              <button
-                v-for="option in (['meters', 'yards'] as const)"
-                :key="option"
-                class="btn btn-sm join-item"
-                :class="unit === option ? 'btn-primary' : 'btn-ghost border-base-300'"
-                type="button"
-                :aria-pressed="unit === option"
-                @click="setUnit(option)"
+            <div class="flex flex-wrap gap-2">
+              <fieldset
+                class="join"
+                :aria-label="t('materials.units.lengthLabel')"
               >
-                {{ t(`materials.units.${option}`) }}
-              </button>
-            </fieldset>
+                <button
+                  v-for="option in (['meters', 'yards'] as const)"
+                  :key="option"
+                  class="btn btn-sm join-item"
+                  :class="unit === option ? 'btn-primary' : 'btn-ghost border-base-300'"
+                  type="button"
+                  :aria-pressed="unit === option"
+                  @click="setUnit(option)"
+                >
+                  {{ t(`materials.units.${option}`) }}
+                </button>
+              </fieldset>
+              <fieldset
+                class="join"
+                :aria-label="t('materials.units.weightLabel')"
+              >
+                <button
+                  v-for="option in (['grams', 'ounces'] as const)"
+                  :key="option"
+                  class="btn btn-sm join-item"
+                  :class="weightUnit === option ? 'btn-primary' : 'btn-ghost border-base-300'"
+                  type="button"
+                  :aria-pressed="weightUnit === option"
+                  @click="setWeightUnit(option)"
+                >
+                  {{ t(`materials.units.${option}`) }}
+                </button>
+              </fieldset>
+            </div>
           </div>
           <p class="text-sm text-base-content/65">
             {{ t('materials.materialDescription') }}
@@ -327,187 +299,128 @@ function applyColor() {
               min="0"
               step="any"
               :value="assignment?.specification.unitLengthMeters === undefined ? '' : displayLength(assignment.specification.unitLengthMeters)"
-              @change="updateSpecificationNumber('unitLengthMeters', $event, true)"
+              @change="updateSpecificationNumber('unitLengthMeters', $event, 'length')"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.unitWeight') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.unitWeight', { unit: weightUnitLabel }) }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.specification.unitWeightGrams ?? ''"
-              @change="updateSpecificationNumber('unitWeightGrams', $event)"
+              :value="assignment?.specification.unitWeightGrams === undefined ? '' : displayWeight(assignment.specification.unitWeightGrams)"
+              @change="updateSpecificationNumber('unitWeightGrams', $event, 'weight')"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.fullUnits') }}</span><input
+          </div>
+
+          <h4 class="mt-2 font-bold">
+            {{ t('materials.labelTension.title') }}
+          </h4>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.toolType') }}</span><select
+              class="select select-bordered select-sm w-full"
+              :value="assignment?.specification.recommendedToolType ?? ''"
+              @change="updateSpecification('recommendedToolType', ($event.target as HTMLSelectElement).value)"
+            ><option value="">{{ t('materials.common.notSpecified') }}</option><option value="knitting-needles">{{ t('materials.tools.knittingNeedles') }}</option><option value="crochet-hook">{{ t('materials.tools.crochetHook') }}</option><option value="other">{{ t('materials.tools.other') }}</option></select></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.toolSizeSystem') }}</span><select
+              class="select select-bordered select-sm w-full"
+              :value="assignment?.specification.toolSizeSystem ?? 'metric'"
+              @change="updateSpecification('toolSizeSystem', ($event.target as HTMLSelectElement).value as MaterialToolSizeSystem)"
+            ><option value="metric">{{ t('materials.toolSystems.metric') }}</option><option value="us">{{ t('materials.toolSystems.us') }}</option></select></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.recommendedToolMin') }}</span><input
               class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              :value="assignment?.fullUnits ?? 0"
-              @change="updateQuantity('fullUnits', $event)"
+              maxlength="100"
+              :value="assignment?.specification.recommendedToolSizeMin"
+              @change="updateSpecification('recommendedToolSizeMin', ($event.target as HTMLInputElement).value)"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.partialLengthWithUnit', { unit: unitLabel }) }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.recommendedToolMax') }}</span><input
               class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment ? displayLength(assignment.partialLengthMeters) : 0"
-              @change="updateQuantity('partialLengthMeters', $event)"
+              maxlength="100"
+              :value="assignment?.specification.recommendedToolSizeMax"
+              @change="updateSpecification('recommendedToolSizeMax', ($event.target as HTMLInputElement).value)"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.gaugeStitches') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.specification.labelGaugeStitches ?? ''"
-              @change="updateSpecificationNumber('labelGaugeStitches', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.gaugeRows') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.specification.labelGaugeRows ?? ''"
-              @change="updateSpecificationNumber('labelGaugeRows', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.gaugeWidth') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.labelTension.width') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.specification.labelGaugeWidthCm ?? ''"
-              @change="updateSpecificationNumber('labelGaugeWidthCm', $event)"
+              :value="assignment?.specification.labelTensionWidthCm ?? ''"
+              @change="updateSpecificationNumber('labelTensionWidthCm', $event)"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.gaugeHeight') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.labelTension.height') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.specification.labelGaugeHeightCm ?? ''"
-              @change="updateSpecificationNumber('labelGaugeHeightCm', $event)"
+              :value="assignment?.specification.labelTensionHeightCm ?? ''"
+              @change="updateSpecificationNumber('labelTensionHeightCm', $event)"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.toolType') }}</span><input
-              class="input input-bordered input-sm w-full"
-              maxlength="1000"
-              :value="assignment?.specification.recommendedToolType"
-              @change="updateSpecification('recommendedToolType', ($event.target as HTMLInputElement).value)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.toolSize') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.labelTension.stitches') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.specification.recommendedToolSizeMm ?? ''"
-              @change="updateSpecificationNumber('recommendedToolSizeMm', $event)"
+              :value="assignment?.specification.labelTensionStitches ?? ''"
+              @change="updateSpecificationNumber('labelTensionStitches', $event)"
+            ></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.labelTension.rows') }}</span><input
+              class="input input-bordered input-sm w-full"
+              type="number"
+              min="0"
+              step="any"
+              :value="assignment?.specification.labelTensionRows ?? ''"
+              @change="updateSpecificationNumber('labelTensionRows', $event)"
+            ></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.labelTension.toolSize') }}</span><input
+              class="input input-bordered input-sm w-full"
+              maxlength="100"
+              :value="assignment?.specification.labelTensionToolSize"
+              @change="updateSpecification('labelTensionToolSize', ($event.target as HTMLInputElement).value)"
             ></label>
           </div>
 
           <h4 class="mt-2 font-bold">
             {{ t('materials.calibration.title') }}
           </h4>
+          <p class="text-sm text-base-content/65">
+            {{ t('materials.calibration.description') }}
+          </p>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.method') }}</span><select
-              class="select select-bordered select-sm w-full"
-              :value="assignment?.calibration.method ?? 'direct'"
-              @change="changeCalibrationMethod"
-            ><option value="direct">{{ t('materials.calibration.direct') }}</option><option value="swatch">{{ t('materials.calibration.swatch') }}</option></select></label>
-            <label
-              v-if="(assignment?.calibration.method ?? 'direct') === 'direct'"
-              class="app-field"
-            ><span class="app-field-label">{{ t('materials.calibration.lengthPerStitch', { unit: unitLabel }) }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.plannedToolSize') }}</span><input
+              class="input input-bordered input-sm w-full"
+              maxlength="100"
+              :value="assignment?.calibration.plannedToolSize ?? ''"
+              @change="updateCalibration({ plannedToolSize: ($event.target as HTMLInputElement).value })"
+            ></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchWidth') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.calibration.method === 'direct' && assignment.calibration.lengthPerStitchMeters !== undefined ? displayLength(assignment.calibration.lengthPerStitchMeters) : ''"
-              @change="updateLengthCalibration('lengthPerStitchMeters', $event)"
+              :value="assignment?.calibration.widthCm ?? ''"
+              @change="updateSwatchMeasurement('widthCm', $event)"
             ></label>
-            <template v-else-if="assignment?.calibration.method === 'swatch'">
-              <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchStitches') }}</span><input
-                class="input input-bordered input-sm w-full"
-                type="number"
-                min="1"
-                step="1"
-                :value="assignment.calibration.stitches"
-                @change="updateCalibration({ stitches: changedNumber($event) ?? 1 })"
-              ></label>
-              <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchRows') }}</span><input
-                class="input input-bordered input-sm w-full"
-                type="number"
-                min="1"
-                step="1"
-                :value="assignment.calibration.rows"
-                @change="updateCalibration({ rows: changedNumber($event) ?? 1 })"
-              ></label>
-              <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.consumedLength', { unit: unitLabel }) }}</span><input
-                class="input input-bordered input-sm w-full"
-                type="number"
-                min="0"
-                step="any"
-                :value="assignment.calibration.consumedLengthMeters === undefined ? '' : displayLength(assignment.calibration.consumedLengthMeters)"
-                @change="updateLengthCalibration('consumedLengthMeters', $event)"
-              ></label>
-              <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.consumedWeight') }}</span><input
-                class="input input-bordered input-sm w-full"
-                type="number"
-                min="0"
-                step="any"
-                :value="assignment.calibration.consumedWeightGrams ?? ''"
-                @change="updateOptionalCalibration('consumedWeightGrams', $event)"
-              ></label>
-            </template>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.gaugeStitches') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchHeight') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="0"
               step="any"
-              :value="assignment?.calibration.measuredGaugeStitches ?? ''"
-              @change="updateOptionalCalibration('measuredGaugeStitches', $event)"
+              :value="assignment?.calibration.heightCm ?? ''"
+              @change="updateSwatchMeasurement('heightCm', $event)"
             ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.gaugeRows') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.calibration.measuredGaugeRows ?? ''"
-              @change="updateOptionalCalibration('measuredGaugeRows', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.gaugeWidth') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.calibration.measuredGaugeWidthCm ?? ''"
-              @change="updateOptionalCalibration('measuredGaugeWidthCm', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.gaugeHeight') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.calibration.measuredGaugeHeightCm ?? ''"
-              @change="updateOptionalCalibration('measuredGaugeHeightCm', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.measuredToolType') }}</span><input
-              class="input input-bordered input-sm w-full"
-              maxlength="1000"
-              :value="assignment?.calibration.measuredToolType ?? ''"
-              @change="updateCalibration({ measuredToolType: ($event.target as HTMLInputElement).value || undefined })"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.measuredToolSize') }}</span><input
-              class="input input-bordered input-sm w-full"
-              type="number"
-              min="0"
-              step="any"
-              :value="assignment?.calibration.measuredToolSizeMm ?? ''"
-              @change="updateOptionalCalibration('measuredToolSizeMm', $event)"
-            ></label>
-            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.strandCount') }}</span><input
+            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchStitches') }}</span><input
               class="input input-bordered input-sm w-full"
               type="number"
               min="1"
               step="1"
-              :value="assignment?.calibration.strandCount ?? ''"
-              @change="updateOptionalCalibration('strandCount', $event)"
+              :value="assignment?.calibration.stitches ?? ''"
+              @change="updateSwatchMeasurement('stitches', $event)"
+            ></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.swatchRows') }}</span><input
+              class="input input-bordered input-sm w-full"
+              type="number"
+              min="1"
+              step="1"
+              :value="assignment?.calibration.rows ?? ''"
+              @change="updateSwatchMeasurement('rows', $event)"
             ></label>
             <label class="app-field"><span class="app-field-label">{{ t('materials.calibration.waste') }}</span><input
               class="input input-bordered input-sm w-full"
@@ -526,31 +439,57 @@ function applyColor() {
             <h4 class="mb-2 font-semibold">
               {{ t('materials.requirements.title') }}
             </h4>
+            <h5 class="mb-1 text-sm font-semibold">
+              {{ t('materials.requirements.labelEstimate') }}
+            </h5>
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
               <dt class="text-base-content/60">
                 {{ t('materials.requirements.requiredLength') }}
               </dt><dd class="font-medium tabular-nums">
-                {{ formatLength(requirement?.requiredLengthMeters) }}
+                {{ formatLength(requirement?.labelRequiredLengthMeters) }}
               </dd>
               <dt class="text-base-content/60">
                 {{ t('materials.requirements.requiredUnits') }}
               </dt><dd class="font-medium tabular-nums">
-                {{ formatNumber(requirement?.requiredUnits) }}
+                {{ formatNumber(requirement?.labelRequiredUnits) }}
               </dd>
               <dt class="text-base-content/60">
-                {{ t('materials.requirements.availability') }}
+                {{ t('materials.requirements.requiredWeight') }}
               </dt><dd class="font-medium tabular-nums">
-                {{ formatLength(requirement?.availableLengthMeters) }}
-              </dd>
-              <dt class="text-base-content/60">
-                {{ t('materials.requirements.shortageLength') }}
-              </dt><dd
-                class="font-medium tabular-nums"
-                :class="requirement?.shortageLengthMeters ? 'text-error' : ''"
-              >
-                {{ formatLength(requirement?.shortageLengthMeters) }}
+                {{ formatWeight(requirement?.labelRequiredWeightGrams) }}
               </dd>
             </dl>
+            <h5 class="mb-1 mt-3 text-sm font-semibold">
+              {{ t('materials.requirements.personalEstimate') }}
+            </h5>
+            <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
+              <dt class="text-base-content/60">
+                {{ t('materials.requirements.requiredLength') }}
+              </dt><dd class="font-medium tabular-nums">
+                {{ formatLength(requirement?.personalRequiredLengthMeters) }}
+              </dd>
+              <dt class="text-base-content/60">
+                {{ t('materials.requirements.requiredUnits') }}
+              </dt><dd class="font-medium tabular-nums">
+                {{ formatNumber(requirement?.personalRequiredUnits) }}
+              </dd>
+              <dt class="text-base-content/60">
+                {{ t('materials.requirements.requiredWeight') }}
+              </dt><dd class="font-medium tabular-nums">
+                {{ formatWeight(requirement?.personalRequiredWeightGrams) }}
+              </dd>
+              <dt class="text-base-content/60">
+                {{ t('materials.requirements.gaugeAdjustment') }}
+              </dt><dd class="font-medium tabular-nums">
+                {{ requirement?.gaugeAdjustmentFactor === undefined ? t('materials.common.notAvailable') : `${formatNumber(requirement.gaugeAdjustmentFactor * 100)}%` }}
+              </dd>
+            </dl>
+            <p
+              v-if="requirement?.personalIncompleteReason"
+              class="mt-2 text-sm text-base-content/65"
+            >
+              {{ t(`materials.requirements.personalReasons.${requirement.personalIncompleteReason}`) }}
+            </p>
             <p
               v-if="!requirement?.complete"
               class="mt-2 text-sm text-warning"
@@ -558,18 +497,14 @@ function applyColor() {
             >
               {{ t(`materials.requirements.reasons.${requirement?.incompleteReason ?? 'missing-calibration'}`) }}
             </p>
+            <p class="mt-3 border-t border-base-300 pt-3 text-xs text-warning">
+              {{ t('materials.requirements.disclaimer') }}
+            </p>
           </div>
           <div
             v-if="assignment"
             class="flex flex-wrap gap-2"
           >
-            <button
-              class="btn btn-warning btn-sm"
-              type="button"
-              @click="recordUsage"
-            >
-              {{ t('materials.usage.record') }}
-            </button>
             <button
               class="btn btn-error btn-outline btn-sm"
               type="button"

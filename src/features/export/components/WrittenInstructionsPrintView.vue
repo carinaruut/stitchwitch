@@ -8,6 +8,7 @@ const props = defineProps<{ document: WrittenInstructionDocument }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const legend = computed(() => new Map(props.document.legend.map(entry => [entry.color, entry])))
 const colorNames = computed(() => writtenInstructionColorNames(props.document.legend, t))
+const hasMaterialEstimates = computed(() => props.document.legend.some(entry => entry.material))
 
 function stitchCount(count: number) {
   return t(count === 1 ? 'print.oneStitch' : 'print.stitches', { count: n(count, 'integer') })
@@ -62,6 +63,9 @@ function materialLabel(entry: WrittenInstructionDocument['legend'][number]) {
 
     <section class="print-instructions-section">
       <h2>{{ t('print.instructions.legendTitle') }}</h2>
+      <p v-if="hasMaterialEstimates">
+        {{ t('materials.requirements.disclaimer') }}
+      </p>
       <div class="print-instructions-legend">
         <div
           v-for="entry in document.legend"

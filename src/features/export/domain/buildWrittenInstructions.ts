@@ -248,6 +248,7 @@ export function formatWrittenInstructionsText(
         count: stitchCount(entry.count),
       })
     }),
+    ...(document.legend.some(entry => entry.material) ? ['', t('materials.requirements.disclaimer')] : []),
     '',
     t('print.instructions.rowsTitle'),
     ...document.instructionRows.map(row => t('print.instructions.row', {

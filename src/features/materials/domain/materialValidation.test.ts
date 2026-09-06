@@ -15,24 +15,25 @@ function assignment(color = '#ABC') {
       fiberComposition: 'cotton',
       unitLengthMeters: 8,
       recommendedToolType: 'needle',
+      toolSizeSystem: 'metric',
+      recommendedToolSizeMin: '2',
+      recommendedToolSizeMax: '3',
+      labelTensionToolSize: '2.5',
       notes: '',
     },
-    calibration: { method: 'direct', lengthPerStitchMeters: 0.1, wastePercentage: 0 },
-    fullUnits: 1,
-    partialLengthMeters: 17,
+    calibration: { method: 'gauge-comparison', stitches: 10, rows: 10, widthCm: 10, heightCm: 10, plannedToolSize: '2.5', wastePercentage: 0 },
   }
 }
 
 describe('materials validation', () => {
-  it('clones assignments and normalizes partial units', () => {
+  it('clones assignments and normalizes color keys', () => {
     const source = assignment()
     const [result] = normalizePatternMaterialAssignments([source])
     expect(result).not.toBe(source)
-    expect(result).toMatchObject({ color: '#aabbcc', fullUnits: 3, partialLengthMeters: 1 })
+    expect(result).toMatchObject({ color: '#aabbcc' })
   })
 
-  it('rejects normalized duplicate colors and unbounded quantities', () => {
+  it('rejects normalized duplicate colors', () => {
     expect(() => normalizePatternMaterialAssignments([assignment('#abc'), assignment('#AABBCC')])).toThrow(/duplicated/)
-    expect(() => normalizePatternMaterialAssignments([{ ...assignment(), fullUnits: -1 }])).toThrow(/nonnegative/)
   })
 })
