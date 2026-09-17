@@ -2,6 +2,11 @@ export type MaterialKind = 'yarn' | 'thread' | 'floss' | 'other'
 export type MaterialLengthUnit = 'meters' | 'yards'
 export type MaterialWeightUnit = 'grams' | 'ounces'
 export type MaterialToolSizeSystem = 'metric' | 'us'
+export type MaterialTechnique = 'knitting' | 'crochet' | 'other'
+export type MaterialStitchProfile =
+  | 'stockinette' | 'garter' | 'ribbing' | 'cables' | 'brioche' | 'knit-lace'
+  | 'slip-stitch' | 'single-crochet' | 'half-double-crochet' | 'double-crochet' | 'treble-crochet' | 'open-crochet'
+  | 'other'
 
 export interface MaterialSpecification {
   kind: MaterialKind
@@ -14,6 +19,8 @@ export interface MaterialSpecification {
   fiberComposition: string
   unitLengthMeters?: number
   unitWeightGrams?: number
+  technique: MaterialTechnique
+  stitchProfile: MaterialStitchProfile
   recommendedToolType: string
   toolSizeSystem: MaterialToolSizeSystem
   recommendedToolSizeMin: string

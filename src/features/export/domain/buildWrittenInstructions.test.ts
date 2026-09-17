@@ -11,7 +11,7 @@ describe('written instruction material requirements', () => {
     project.materials = [{
       color: '#ffffff',
       specification: {
-        kind: 'floss', brand: 'DMC', productLine: '', productName: 'Floss', colorName: 'White', colorCode: 'B5200', dyeLot: '', fiberComposition: 'Cotton', unitLengthMeters: 100, recommendedToolType: 'Needle', toolSizeSystem: 'metric', recommendedToolSizeMin: '', recommendedToolSizeMax: '', labelTensionStitches: 10, labelTensionRows: 10, labelTensionWidthCm: 10, labelTensionHeightCm: 10, labelTensionToolSize: '', notes: '',
+        kind: 'floss', brand: 'DMC', productLine: '', productName: 'Floss', colorName: 'White', colorCode: 'B5200', dyeLot: '', fiberComposition: 'Cotton', unitLengthMeters: 100, technique: 'knitting', stitchProfile: 'stockinette', recommendedToolType: 'Needle', toolSizeSystem: 'metric', recommendedToolSizeMin: '', recommendedToolSizeMax: '', labelTensionStitches: 10, labelTensionRows: 10, labelTensionWidthCm: 10, labelTensionHeightCm: 10, labelTensionToolSize: '', notes: '',
       },
       calibration: { method: 'gauge-comparison', stitches: 10, rows: 10, widthCm: 10, heightCm: 10, plannedToolSize: '2', wastePercentage: 10 },
     }]

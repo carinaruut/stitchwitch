@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NotificationKind } from '../../../shared/composables/useNotifications'
 import AppModal from '../../../shared/ui/AppModal.vue'
-import type { MaterialCalibration, MaterialKind, MaterialToolSizeSystem, PatternMaterialAssignment } from '../../../types/materials'
+import type { MaterialCalibration, MaterialKind, MaterialStitchProfile, MaterialTechnique, MaterialToolSizeSystem, PatternMaterialAssignment } from '../../../types/materials'
 import type { PatternGrid } from '../../../types/pattern'
 import { paletteLabel, paletteMap } from '../../../utils/palette'
 import type { PatternState } from '../../editor/composables/usePattern'
@@ -38,12 +38,19 @@ const colorTitle = computed(() => paletteLabel(paletteEntry.value, props.color.t
 const unitLabel = computed(() => t(`materials.units.${unit.value}`))
 const weightUnitLabel = computed(() => t(`materials.units.${weightUnit.value}`))
 const numberFormatter = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }))
+const stitchProfileOptions = computed<MaterialStitchProfile[]>(() => {
+  const technique = assignment.value?.specification.technique ?? defaultTechnique()
+  if (technique === 'knitting') return ['stockinette', 'garter', 'ribbing', 'cables', 'brioche', 'knit-lace']
+  if (technique === 'crochet') return ['slip-stitch', 'single-crochet', 'half-double-crochet', 'double-crochet', 'treble-crochet', 'open-crochet']
+  return ['other']
+})
 
 watch(() => [props.open, props.color] as const, ([open, color]) => {
   if (open) draftColor.value = color
 })
 
 function defaultAssignment(): PatternMaterialAssignment {
+  const technique = defaultTechnique()
   return {
     color: props.color,
     specification: {
@@ -55,6 +62,8 @@ function defaultAssignment(): PatternMaterialAssignment {
       colorCode: paletteEntry.value?.code ?? '',
       dyeLot: '',
       fiberComposition: '',
+      technique,
+      stitchProfile: technique === 'crochet' ? 'single-crochet' : 'stockinette',
       recommendedToolType: '',
       toolSizeSystem: 'metric',
       recommendedToolSizeMin: '',
@@ -64,6 +73,10 @@ function defaultAssignment(): PatternMaterialAssignment {
     },
     calibration: { method: 'gauge-comparison', plannedToolSize: '', wastePercentage: 0 },
   }
+}
+
+function defaultTechnique(): MaterialTechnique {
+  return props.pattern.project.value.previewStitch === 'single-crochet' ? 'crochet' : 'knitting'
 }
 
 function currentAssignment() {
@@ -97,6 +110,13 @@ function updateSpecification(field: keyof PatternMaterialAssignment['specificati
     ...material,
     specification: { ...material.specification, [field]: value },
   })
+}
+
+function updateTechnique(event: Event) {
+  const technique = (event.target as HTMLSelectElement).value as MaterialTechnique
+  const stitchProfile: MaterialStitchProfile = technique === 'knitting' ? 'stockinette' : technique === 'crochet' ? 'single-crochet' : 'other'
+  const material = currentAssignment()
+  saveAssignment({ ...material, specification: { ...material.specification, technique, stitchProfile } })
 }
 
 function changedNumber(event: Event) {
@@ -269,6 +289,24 @@ function applyColor() {
               :key="kind"
               :value="kind"
             >{{ t(`materials.kinds.${kind}`) }}</option></select></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.technique') }}</span><select
+              class="select select-bordered select-sm w-full"
+              :value="assignment?.specification.technique ?? defaultTechnique()"
+              @change="updateTechnique"
+            ><option
+              v-for="technique in (['knitting', 'crochet', 'other'] as MaterialTechnique[])"
+              :key="technique"
+              :value="technique"
+            >{{ t(`materials.techniques.${technique}`) }}</option></select></label>
+            <label class="app-field"><span class="app-field-label">{{ t('materials.fields.stitchProfile') }}</span><select
+              class="select select-bordered select-sm w-full"
+              :value="assignment?.specification.stitchProfile ?? stitchProfileOptions[0]"
+              @change="updateSpecification('stitchProfile', ($event.target as HTMLSelectElement).value as MaterialStitchProfile)"
+            ><option
+              v-for="profile in stitchProfileOptions"
+              :key="profile"
+              :value="profile"
+            >{{ t(`materials.stitchProfiles.${profile}`) }}</option></select></label>
             <label class="app-field"><span class="app-field-label">{{ t('materials.fields.productLine') }}</span><input
               class="input input-bordered input-sm w-full"
               maxlength="1000"
@@ -439,8 +477,23 @@ function applyColor() {
             <h4 class="mb-2 font-semibold">
               {{ t('materials.requirements.title') }}
             </h4>
-            <h5 class="mb-1 text-sm font-semibold">
-              {{ t('materials.requirements.labelEstimate') }}
+            <h5 class="mb-1 flex items-center gap-1 text-sm font-semibold">
+              <span>{{ t('materials.requirements.labelEstimate') }}</span>
+              <span
+                class="tooltip tooltip-right font-normal"
+                :data-tip="t('materials.requirements.disclaimer')"
+              >
+                <button
+                  class="btn btn-ghost btn-circle btn-xs text-warning"
+                  type="button"
+                  :aria-label="t('materials.requirements.estimateWarning')"
+                >
+                  <span
+                    class="mdi mdi-alert-circle-outline text-base"
+                    aria-hidden="true"
+                  />
+                </button>
+              </span>
             </h5>
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
               <dt class="text-base-content/60">
@@ -459,8 +512,23 @@ function applyColor() {
                 {{ formatWeight(requirement?.labelRequiredWeightGrams) }}
               </dd>
             </dl>
-            <h5 class="mb-1 mt-3 text-sm font-semibold">
-              {{ t('materials.requirements.personalEstimate') }}
+            <h5 class="mb-1 mt-3 flex items-center gap-1 text-sm font-semibold">
+              <span>{{ t('materials.requirements.personalEstimate') }}</span>
+              <span
+                class="tooltip tooltip-right font-normal"
+                :data-tip="t('materials.requirements.disclaimer')"
+              >
+                <button
+                  class="btn btn-ghost btn-circle btn-xs text-warning"
+                  type="button"
+                  :aria-label="t('materials.requirements.estimateWarning')"
+                >
+                  <span
+                    class="mdi mdi-alert-circle-outline text-base"
+                    aria-hidden="true"
+                  />
+                </button>
+              </span>
             </h5>
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
               <dt class="text-base-content/60">
@@ -496,9 +564,6 @@ function applyColor() {
               role="status"
             >
               {{ t(`materials.requirements.reasons.${requirement?.incompleteReason ?? 'missing-calibration'}`) }}
-            </p>
-            <p class="mt-3 border-t border-base-300 pt-3 text-xs text-warning">
-              {{ t('materials.requirements.disclaimer') }}
             </p>
           </div>
           <div

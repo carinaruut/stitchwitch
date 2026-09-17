@@ -2,6 +2,8 @@ import type {
   MaterialCalibration,
   MaterialKind,
   MaterialSpecification,
+  MaterialStitchProfile,
+  MaterialTechnique,
   MaterialToolSizeSystem,
   PatternMaterialAssignment,
 } from '../../../types/materials'
@@ -12,6 +14,11 @@ const MAX_NOTES = 10_000
 const MAX_NUMBER = 1_000_000_000
 const MATERIAL_KINDS = new Set<MaterialKind>(['yarn', 'thread', 'floss', 'other'])
 const TOOL_SIZE_SYSTEMS = new Set<MaterialToolSizeSystem>(['metric', 'us'])
+const TECHNIQUES = new Set<MaterialTechnique>(['knitting', 'crochet', 'other'])
+const STITCH_PROFILES = new Set<MaterialStitchProfile>([
+  'stockinette', 'garter', 'ribbing', 'cables', 'brioche', 'knit-lace',
+  'slip-stitch', 'single-crochet', 'half-double-crochet', 'double-crochet', 'treble-crochet', 'open-crochet', 'other',
+])
 const HEX_COLOR = /^#[0-9a-f]{6}$/
 
 function invalid(message: string): never {
@@ -52,6 +59,10 @@ export function asMaterialSpecification(value: unknown): MaterialSpecification {
   if (!MATERIAL_KINDS.has(source.kind as MaterialKind)) invalid('kind is unsupported')
   const toolSizeSystem = source.toolSizeSystem ?? 'metric'
   if (!TOOL_SIZE_SYSTEMS.has(toolSizeSystem as MaterialToolSizeSystem)) invalid('toolSizeSystem is unsupported')
+  const technique = source.technique ?? (source.recommendedToolType === 'crochet-hook' ? 'crochet' : 'knitting')
+  if (!TECHNIQUES.has(technique as MaterialTechnique)) invalid('technique is unsupported')
+  const stitchProfile = source.stitchProfile ?? (technique === 'crochet' ? 'single-crochet' : technique === 'knitting' ? 'stockinette' : 'other')
+  if (!STITCH_PROFILES.has(stitchProfile as MaterialStitchProfile)) invalid('stitchProfile is unsupported')
   const legacyToolSize = source.recommendedToolSizeMm === undefined ? '' : String(source.recommendedToolSizeMm)
   const specification = {
     kind: source.kind as MaterialKind,
@@ -75,6 +86,8 @@ export function asMaterialSpecification(value: unknown): MaterialSpecification {
   }
   return Object.fromEntries(Object.entries({
     ...specification,
+    technique,
+    stitchProfile,
     toolSizeSystem,
     recommendedToolSizeMin: text(source.recommendedToolSizeMin ?? legacyToolSize, 'recommendedToolSizeMin'),
     recommendedToolSizeMax: text(source.recommendedToolSizeMax ?? legacyToolSize, 'recommendedToolSizeMax'),

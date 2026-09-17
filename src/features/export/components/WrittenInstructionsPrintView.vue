@@ -63,8 +63,15 @@ function materialLabel(entry: WrittenInstructionDocument['legend'][number]) {
 
     <section class="print-instructions-section">
       <h2>{{ t('print.instructions.legendTitle') }}</h2>
-      <p v-if="hasMaterialEstimates">
-        {{ t('materials.requirements.disclaimer') }}
+      <p
+        v-if="hasMaterialEstimates"
+        class="flex items-start gap-1"
+      >
+        <span
+          class="mdi mdi-alert-circle-outline"
+          aria-hidden="true"
+        />
+        <span>{{ t('materials.requirements.disclaimer') }}</span>
       </p>
       <div class="print-instructions-legend">
         <div

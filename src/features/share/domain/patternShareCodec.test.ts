@@ -45,7 +45,7 @@ describe('pattern share codec', () => {
     source.pattern.materials = [{
       color: '#ffffff',
       specification: {
-        kind: 'yarn', brand: 'Wool Co', productLine: 'Soft', productName: 'DK', colorName: 'Snow', colorCode: '01', dyeLot: 'LOT-2', fiberComposition: 'Wool', unitLengthMeters: 100, unitWeightGrams: 50, recommendedToolType: 'knitting-needles', toolSizeSystem: 'metric', recommendedToolSizeMin: '4', recommendedToolSizeMax: '5', labelTensionToolSize: '4', notes: '',
+        kind: 'yarn', brand: 'Wool Co', productLine: 'Soft', productName: 'DK', colorName: 'Snow', colorCode: '01', dyeLot: 'LOT-2', fiberComposition: 'Wool', unitLengthMeters: 100, unitWeightGrams: 50, technique: 'knitting', stitchProfile: 'stockinette', recommendedToolType: 'knitting-needles', toolSizeSystem: 'metric', recommendedToolSizeMin: '4', recommendedToolSizeMax: '5', labelTensionToolSize: '4', notes: '',
       },
       calibration: { method: 'gauge-comparison', stitches: 10, rows: 10, widthCm: 10, heightCm: 10, plannedToolSize: '4.5', wastePercentage: 10 },
     }]
@@ -59,7 +59,7 @@ describe('pattern share codec', () => {
     expect(decoded.tracker?.counters.map(({ name, value }) => ({ name, value }))).toEqual(
       source.tracker?.counters.map(({ name, value }) => ({ name, value })),
     )
-    expect(decoded.pattern.materials[0]?.specification).toMatchObject({ brand: 'Wool Co', dyeLot: 'LOT-2', recommendedToolSizeMin: '4', recommendedToolSizeMax: '5' })
+    expect(decoded.pattern.materials[0]?.specification).toMatchObject({ brand: 'Wool Co', dyeLot: 'LOT-2', technique: 'knitting', stitchProfile: 'stockinette', recommendedToolSizeMin: '4', recommendedToolSizeMax: '5' })
     expect(decoded.pattern.materials[0]?.calibration).toMatchObject({ plannedToolSize: '4.5' })
   })
 

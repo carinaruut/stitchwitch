@@ -35,6 +35,22 @@ function estimatedMetersPerStitch(widthCm: number, heightCm: number, stitches: n
   return (stitchWidthCm + 2 * rowHeightCm) / 100
 }
 
+const STITCH_PROFILE_FACTORS = {
+  stockinette: 1,
+  garter: 1.05,
+  ribbing: 1.15,
+  cables: 1.25,
+  brioche: 1.3,
+  'knit-lace': 0.85,
+  'slip-stitch': 1.45,
+  'single-crochet': 1.35,
+  'half-double-crochet': 1.22,
+  'double-crochet': 1.1,
+  'treble-crochet': 1,
+  'open-crochet': 0.85,
+  other: 1,
+} as const
+
 function normalizedCounts(input: CalculateMaterialRequirementsInput): Map<string, number> {
   const counts = new Map<string, number>()
   const add = (colorValue: string, count: number) => {
@@ -65,6 +81,7 @@ export function calculateMaterialRequirements(input: CalculateMaterialRequiremen
     const specification = assignment.specification
     const calibration = assignment.calibration
     const unitLengthMeters = specification.unitLengthMeters
+    const stitchProfileFactor = STITCH_PROFILE_FACTORS[specification.stitchProfile]
     const factoryTension = specification.labelTensionStitches !== undefined
       && specification.labelTensionRows !== undefined
       && specification.labelTensionWidthCm !== undefined
@@ -79,7 +96,7 @@ export function calculateMaterialRequirements(input: CalculateMaterialRequiremen
       specification.labelTensionStitches!,
       specification.labelTensionRows!,
     )
-    const labelRequiredLengthMeters = stitchCount * labelMetersPerStitch * wasteFactor
+    const labelRequiredLengthMeters = stitchCount * labelMetersPerStitch * stitchProfileFactor * wasteFactor
     const labelRequiredWeightGrams = unitLengthMeters === undefined || specification.unitWeightGrams === undefined
       ? undefined
       : labelRequiredLengthMeters / unitLengthMeters * specification.unitWeightGrams
@@ -93,7 +110,7 @@ export function calculateMaterialRequirements(input: CalculateMaterialRequiremen
       ? estimatedMetersPerStitch(calibration.widthCm!, calibration.heightCm!, calibration.stitches!, calibration.rows!)
       : undefined
     const gaugeAdjustmentFactor = personalMetersPerStitch === undefined ? undefined : personalMetersPerStitch / labelMetersPerStitch
-    const personalRequiredLengthMeters = personalMetersPerStitch === undefined ? undefined : stitchCount * personalMetersPerStitch * wasteFactor
+    const personalRequiredLengthMeters = personalMetersPerStitch === undefined ? undefined : stitchCount * personalMetersPerStitch * stitchProfileFactor * wasteFactor
     const personalRequiredWeightGrams = personalRequiredLengthMeters === undefined || unitLengthMeters === undefined || specification.unitWeightGrams === undefined
       ? undefined
       : personalRequiredLengthMeters / unitLengthMeters * specification.unitWeightGrams

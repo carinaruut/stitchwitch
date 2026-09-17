@@ -29,6 +29,8 @@ materials:
     other: Muu
   fields:
     kind: Materjali liik
+    technique: Tehnika
+    stitchProfile: Piste tüüp
     brand: Tootja
     productLine: Tootesari
     productName: Toote nimi
@@ -55,6 +57,7 @@ materials:
     title: Kalibreeritud hinnang
     labelEstimate: Hinnang etiketi koetihedusega
     personalEstimate: Hinnang sinu koetihedusega
+    estimateWarning: Hinnangu täpsuse teave
     stitches: '{count} pistet'
     incomplete: Kalibratsioon puudulik
     complete: Hinnang valmis
@@ -70,9 +73,8 @@ materials:
       missing-calibration: Sisesta oma proovi mõõdud, pisted ja read.
       missing-unit-length: Vajalike ühikute arvutamiseks lisa toki või ühiku pikkus.
     personalReasons:
-      missing-factory-tension: Isikliku hinnangu arvutamiseks lisa etiketi koetihedus.
       missing-calibration: Isikliku hinnangu arvutamiseks mõõda proov. Etiketi hinnang on saadaval ka mõõtevahenditeta.
-    disclaimer: Need on pistete arvu ja koetiheduse põhjal tuletatud ligikaudsed hinnangud. Tegelik kulu võib piste ehituse, tehnika, lõnga, töövahendi ja isikliku koetiheduse tõttu oluliselt erineda.
+    disclaimer: Need on pistete arvu, koetiheduse ja valitud pistetüübi põhjal arvutatud ligikaudsed hinnangud. Värvivahetuste ajal kaasas kantavat lõnga, sealhulgas kudumi tagaküljel olevaid lõngajookse ja heegelpistete sees kantavat lõnga, ei arvestata. Kulu võivad suurendada ka ühendused, lõngaotsad, ääred, õmblused, proovilapid, viimistlus ja isiklik töövõte. Mitmevärvilisele tööle lisa täiendav varu.
   confirm:
     mergeAssignments: Värvidel {source} ja {target} on mõlemal materjal määratud. Kas ühendada värvid ja säilitada värvi {target} materjal?
   errors:
@@ -82,6 +84,24 @@ materials:
     knittingNeedles: Kudumisvardad
     crochetHook: Heegelnõel
     other: Muu töövahend
+  techniques:
+    knitting: Kudumine
+    crochet: Heegeldamine
+    other: Muu
+  stitchProfiles:
+    stockinette: Parempidine kude
+    garter: Ripskude
+    ribbing: Soonikkude
+    cables: Palmikud
+    brioche: Patentkude
+    knit-lace: Pitskude
+    slip-stitch: Aassilmus
+    single-crochet: Kinnissilmus
+    half-double-crochet: Poolsammas
+    double-crochet: Ühekordne sammas
+    treble-crochet: Kahekordne sammas
+    open-crochet: Ažuur- / vanaemaruudu heegeldus
+    other: Muu
   toolSystems:
     metric: EL / mm
     us: USA suurused

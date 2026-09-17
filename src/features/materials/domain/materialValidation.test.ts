@@ -30,7 +30,7 @@ describe('materials validation', () => {
     const source = assignment()
     const [result] = normalizePatternMaterialAssignments([source])
     expect(result).not.toBe(source)
-    expect(result).toMatchObject({ color: '#aabbcc' })
+    expect(result).toMatchObject({ color: '#aabbcc', specification: { technique: 'knitting', stitchProfile: 'stockinette' } })
   })
 
   it('rejects normalized duplicate colors', () => {

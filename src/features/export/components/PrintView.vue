@@ -332,9 +332,13 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
         <p>{{ t('print.symbolKeyDescription') }}</p>
         <p
           v-if="materialRequirements.size"
-          class="text-xs"
+          class="flex items-start gap-1 text-xs"
         >
-          {{ t('materials.requirements.disclaimer') }}
+          <span
+            class="mdi mdi-alert-circle-outline"
+            aria-hidden="true"
+          />
+          <span>{{ t('materials.requirements.disclaimer') }}</span>
         </p>
         <div class="print-symbol-key">
           <div
@@ -370,9 +374,13 @@ const repeatPages = computed(() => packCharts(repeatCharts.value))
         <p>{{ t('print.colorLegendDescription') }}</p>
         <p
           v-if="materialRequirements.size"
-          class="text-xs"
+          class="flex items-start gap-1 text-xs"
         >
-          {{ t('materials.requirements.disclaimer') }}
+          <span
+            class="mdi mdi-alert-circle-outline"
+            aria-hidden="true"
+          />
+          <span>{{ t('materials.requirements.disclaimer') }}</span>
         </p>
         <div class="print-symbol-key">
           <div

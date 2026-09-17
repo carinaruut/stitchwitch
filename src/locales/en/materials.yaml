@@ -29,6 +29,8 @@ materials:
     other: Other
   fields:
     kind: Material type
+    technique: Technique
+    stitchProfile: Stitch type
     brand: Brand
     productLine: Product line
     productName: Product name
@@ -55,6 +57,7 @@ materials:
     title: Calibrated estimate
     labelEstimate: Estimate at label tension
     personalEstimate: Estimate at your tension
+    estimateWarning: About estimate accuracy
     stitches: '{count} stitches'
     incomplete: Calibration incomplete
     complete: Estimate ready
@@ -70,9 +73,8 @@ materials:
       missing-calibration: Enter your swatch dimensions, stitches, and rows.
       missing-unit-length: Add a unit or skein length to calculate required units.
     personalReasons:
-      missing-factory-tension: Add the label tension to calculate a personal estimate.
       missing-calibration: Measure a swatch to calculate a personal estimate. The label estimate remains available without measuring tools.
-    disclaimer: These are rough estimates derived from stitch count and gauge. Actual use can vary substantially by stitch construction, technique, yarn, tool, and individual tension.
+    disclaimer: These are rough estimates based on stitch count, gauge, and the selected stitch type. Yarn carried during color changes, including knitting floats and yarn carried inside crochet stitches, is not calculated. Joins, tails, borders, seams, swatches, finishing, and individual technique can also increase usage. Add extra allowance for multicolor work.
   confirm:
     mergeAssignments: Both {source} and {target} have material assignments. Merge the colors and keep the {target} assignment?
   errors:
@@ -82,6 +84,24 @@ materials:
     knittingNeedles: Knitting needles
     crochetHook: Crochet hook
     other: Other tool
+  techniques:
+    knitting: Knitting
+    crochet: Crochet
+    other: Other
+  stitchProfiles:
+    stockinette: Stockinette
+    garter: Garter stitch
+    ribbing: Ribbing
+    cables: Cables
+    brioche: Brioche
+    knit-lace: Knitted lace
+    slip-stitch: Slip stitch crochet
+    single-crochet: Single crochet
+    half-double-crochet: Half-double crochet
+    double-crochet: Double crochet
+    treble-crochet: Treble crochet
+    open-crochet: Open / granny crochet
+    other: Other
   toolSystems:
     metric: EU / mm
     us: US sizes

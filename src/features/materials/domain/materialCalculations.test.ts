@@ -14,6 +14,8 @@ function specification(overrides: Partial<MaterialSpecification> = {}): Material
     fiberComposition: '100% wool',
     unitLengthMeters: 100,
     unitWeightGrams: 50,
+    technique: 'knitting',
+    stitchProfile: 'stockinette',
     recommendedToolType: 'needles',
     toolSizeSystem: 'metric',
     recommendedToolSizeMin: '4',
@@ -75,6 +77,16 @@ describe('material calculations', () => {
 
     expect(requirement.requiredLengthMeters).toBeCloseTo(19.8, 12)
     expect(requirement.requiredUnits).toBe(1)
+  })
+
+  it('applies a crochet stitch profile separately from knitting', () => {
+    const [knitting] = calculateMaterialRequirements({ colorCounts: { '#aabbcc': 100 }, assignments: [assignment()] })
+    const [crochet] = calculateMaterialRequirements({
+      colorCounts: { '#aabbcc': 100 },
+      assignments: [assignment({ specification: specification({ technique: 'crochet', stitchProfile: 'single-crochet' }) })],
+    })
+
+    expect(crochet.requiredLengthMeters).toBeCloseTo(knitting.requiredLengthMeters! * 1.35, 12)
   })
 
   it('calculates a separate estimate from the personal tension', () => {
