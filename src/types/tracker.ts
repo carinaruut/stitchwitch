@@ -13,7 +13,6 @@ export const MAX_TRACKER_SESSIONS = 5000
 export const MAX_TRACKER_SESSION_ARCHIVES = 500
 export const MAX_TRACKER_DAILY_STITCH_GOAL = 50_000
 export const MAX_TRACKER_DAILY_TIME_GOAL_MINUTES = 1_440
-
 export interface TrackerProgress {
   completedCells: string[]
   completionMode: TrackerCompletionMode

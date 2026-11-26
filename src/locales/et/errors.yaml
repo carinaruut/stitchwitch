@@ -40,6 +40,15 @@ tracker:
   counters: Tööjärje loendurid ei sobi.
   sessions: Tööjärje seansiajalugu ei sobi.
   goals: Tööjärje edenemise eesmärk ei sobi.
+liveProject:
+  invalid: Fail ei sisalda korrektset reaalajas projekti.
+  unsupportedFile: See ei ole toetatud Stitch Witchi reaalajas projektifail.
+  name: Reaalajas projekti nimi ei sobi.
+  unit: Reaalajas projekti rea või ringi seade ei sobi.
+  completedRows: Reaalajas projekti tehtud ridade arv ei sobi.
+  tabs: Avatud on liiga palju reaalajas projekte.
+  fileTooLarge: Valitud reaalajas projektifail on liiga suur.
+  invalidJson: Valitud reaalajas projektifail ei ole korrektne JSON.
 files:
   projectTooLarge: Projektifail on liiga suur.
   selectedTooLarge: Valitud fail on liiga suur.
