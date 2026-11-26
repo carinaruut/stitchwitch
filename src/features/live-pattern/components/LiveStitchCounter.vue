@@ -106,6 +106,15 @@ function saveRow() {
   }
 }
 
+function removeRow() {
+  try {
+    stitches.removeRow(form.number)
+    rowEditorOpen.value = false
+  } catch (error) {
+    saveError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
+  }
+}
+
 function openCastOn() {
   castOn.value = project.value.castOnStitches
   setupError.value = ''
@@ -299,6 +308,14 @@ function instruction(operation: LiveStitchOperation) {
       </div>
     </form>
     <template #actions>
+      <button
+        v-if="editingRow"
+        type="button"
+        class="btn btn-outline btn-error mr-auto"
+        @click="removeRow"
+      >
+        {{ t('livePattern.stitches.removeRow') }}
+      </button>
       <button
         type="submit"
         class="btn btn-secondary"

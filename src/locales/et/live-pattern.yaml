@@ -50,6 +50,7 @@ livePattern:
     history: Ridade juhised
     writeRow: Kirjuta rea {row} juhis
     editRow: Muuda rea juhist
+    removeRow: Eemalda rida
     saveRow: Salvesta rea juhis
     editCastOn: Muuda algset silmuste arvu
     saveCastOn: Salvesta algne silmuste arv
