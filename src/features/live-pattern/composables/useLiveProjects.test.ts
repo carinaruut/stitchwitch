@@ -1,0 +1,149 @@
+import { nextTick } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAX_LIVE_PROJECT_TABS } from '../../../types/livePattern'
+import { createLiveProject } from '../domain/liveProject'
+import { createLiveProjectManager, LIVE_PROJECT_KEY_PREFIX, LIVE_PROJECT_TABS_KEY } from './useLiveProjects'
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>()
+  return {
+    get length() { return values.size },
+    clear: () => values.clear(),
+    getItem: key => values.get(key) ?? null,
+    key: index => [...values.keys()][index] ?? null,
+    removeItem: key => { values.delete(key) },
+    setItem: (key, value) => { values.set(key, value) },
+  }
+}
+
+function idFactory(prefix = 'live') {
+  let value = 0
+  return () => `${prefix}-${++value}`
+}
+
+describe('live project manager', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('autosaves independent tabs and restores the active live project', async () => {
+    const storage = memoryStorage()
+    storage.setItem('stitch-project-autosave:drawn', 'drawn-project-data')
+    const manager = createLiveProjectManager({ storage, createId: idFactory(), now: () => 1234 })
+    const first = manager.sessions.value[0]
+    first.project.value.name = 'First glove'
+    first.project.value.completedRows = 5
+    const second = manager.createProject({ name: 'Second glove', unit: 'round' })
+    second.project.value.completedRows = 9
+    await nextTick()
+
+    expect(first.autosaveStatus.value).toBe('saving')
+    expect(manager.flushAll()).toBe(true)
+    expect(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${first.id}`)).toContain('First glove')
+    expect(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${second.id}`)).toContain('Second glove')
+    expect(storage.getItem('stitch-project-autosave:drawn')).toBe('drawn-project-data')
+    manager.dispose()
+
+    const restored = createLiveProjectManager({ storage, createId: idFactory('restored'), now: () => 5678 })
+    expect(restored.restoredCount).toBe(2)
+    expect(restored.sessions.value.map(session => session.project.value.completedRows)).toEqual([5, 9])
+    expect(restored.activeSession.value.id).toBe(second.id)
+    expect(restored.activeSession.value.autosaveStatus.value).toBe('saved')
+    restored.dispose()
+  })
+
+  it('debounces changes under the live-only autosave key', async () => {
+    const storage = memoryStorage()
+    const manager = createLiveProjectManager({ storage, createId: idFactory(), autosaveDelay: 300 })
+    const session = manager.activeSession.value
+    manager.flushAll()
+    manager.markDownloaded()
+    session.project.value.completedRows = 3
+    await nextTick()
+
+    expect(session.downloadBackupNeeded.value).toBe(true)
+    expect(session.autosaveStatus.value).toBe('saving')
+    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 0 })
+    vi.advanceTimersByTime(299)
+    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 0 })
+    vi.advanceTimersByTime(1)
+    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 3 })
+    expect(session.autosaveStatus.value).toBe('saved')
+    manager.dispose()
+  })
+
+  it('skips invalid stored tabs without losing valid live projects', () => {
+    const storage = memoryStorage()
+    storage.setItem(LIVE_PROJECT_TABS_KEY, JSON.stringify({
+      version: 1,
+      activeProjectId: 'valid',
+      projects: [{ id: 'invalid' }, { id: 'valid' }],
+    }))
+    storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}invalid`, '{')
+    storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}valid`, JSON.stringify({
+      ...createLiveProject({ name: 'Recovered' }),
+      completedRows: 4,
+    }))
+
+    const manager = createLiveProjectManager({ storage, createId: idFactory() })
+    expect(manager.restoredCount).toBe(1)
+    expect(manager.activeSession.value.project.value).toMatchObject({ name: 'Recovered', completedRows: 4 })
+    manager.dispose()
+  })
+
+  it('keeps in-memory edits available when browser storage fails', () => {
+    const storage = memoryStorage()
+    storage.setItem = () => { throw new DOMException('Quota exceeded', 'QuotaExceededError') }
+    const manager = createLiveProjectManager({ storage, createId: idFactory() })
+    const session = manager.activeSession.value
+    session.project.value.completedRows = 6
+
+    expect(manager.flushAll()).toBe(false)
+    expect(session.autosaveStatus.value).toBe('error')
+    expect(session.project.value.completedRows).toBe(6)
+    expect(session.downloadBackupNeeded.value).toBe(true)
+    manager.dispose()
+  })
+
+  it('does not report success when the live tab index cannot be saved', async () => {
+    const storage = memoryStorage()
+    const originalSetItem = storage.setItem.bind(storage)
+    storage.setItem = (key, value) => {
+      if (key === LIVE_PROJECT_TABS_KEY) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      originalSetItem(key, value)
+    }
+    const manager = createLiveProjectManager({ storage, createId: idFactory() })
+    const session = manager.activeSession.value
+    session.project.value.completedRows = 2
+    await nextTick()
+    vi.advanceTimersByTime(300)
+
+    expect(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)).toContain('"completedRows":2')
+    expect(session.autosaveStatus.value).toBe('error')
+    expect(manager.flushAll()).toBe(false)
+    manager.dispose()
+  })
+
+  it('flushes pending edits when the manager is disposed', async () => {
+    const storage = memoryStorage()
+    const manager = createLiveProjectManager({ storage, createId: idFactory(), autosaveDelay: 300 })
+    const session = manager.activeSession.value
+    session.project.value.completedRows = 11
+    await nextTick()
+
+    manager.dispose()
+
+    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 11 })
+  })
+
+  it('enforces the live-project tab limit', () => {
+    const manager = createLiveProjectManager({ storage: memoryStorage(), createId: idFactory() })
+    for (let index = 1; index < MAX_LIVE_PROJECT_TABS; index += 1) {
+      manager.createProject({ name: `Project ${index + 1}` })
+    }
+
+    expect(() => manager.createProject({ name: 'One too many' })).toThrowError(expect.objectContaining({
+      translationKey: 'errors.liveProject.tabs',
+    }))
+    manager.dispose()
+  })
+})

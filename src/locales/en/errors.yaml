@@ -40,6 +40,15 @@ tracker:
   counters: The tracker counters are invalid.
   sessions: The tracker session history is invalid.
   goals: The tracker progress goal is invalid.
+liveProject:
+  invalid: The file does not contain a valid live project.
+  unsupportedFile: This is not a supported Stitch Witch live-project file.
+  name: The live-project name is invalid.
+  unit: The live-project row or round setting is invalid.
+  completedRows: The completed live row count is invalid.
+  tabs: Too many live projects are open.
+  fileTooLarge: The selected live-project file is too large.
+  invalidJson: The selected live-project file is not valid JSON.
 files:
   projectTooLarge: The project file is too large.
   selectedTooLarge: The selected file is too large.

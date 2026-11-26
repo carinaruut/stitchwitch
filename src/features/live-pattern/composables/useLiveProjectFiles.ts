@@ -1,0 +1,42 @@
+import type { LiveProject } from '../../../types/livePattern'
+import { appError } from '../../../utils/appError'
+import { asLiveProject } from '../domain/liveProject'
+
+export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
+
+export function safeLiveProjectFilename(name: string): string {
+  const safe = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return `${safe || 'my-live-pattern'}.stitch-live`
+}
+
+export function createLiveProjectFile(project: LiveProject) {
+  const validated = asLiveProject(project)
+  return new File(
+    [JSON.stringify(validated, null, 2)],
+    safeLiveProjectFilename(validated.name),
+    { type: 'application/json' },
+  )
+}
+
+export function downloadLiveProject(project: LiveProject) {
+  const file = createLiveProjectFile(project)
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+export async function readLiveProjectFile(file: File): Promise<LiveProject> {
+  if (file.size > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
+  let value: unknown
+  try {
+    value = JSON.parse(await file.text())
+  } catch {
+    throw appError('liveProject.invalidJson')
+  }
+  return asLiveProject(value)
+}
