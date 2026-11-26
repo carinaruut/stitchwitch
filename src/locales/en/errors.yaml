@@ -44,7 +44,6 @@ liveProject:
   invalid: The file does not contain a valid live project.
   unsupportedFile: This is not a supported Stitch Witch live-project file.
   name: The live-project name is invalid.
-  unit: The live-project row or round setting is invalid.
   completedRows: The completed live row count is invalid.
   tabs: Too many live projects are open.
   fileTooLarge: The selected live-project file is too large.

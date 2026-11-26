@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } fro
 import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TopNavbar from '../shell/components/TopNavbar.vue'
+import WorkspaceNavigation from '../shell/components/WorkspaceNavigation.vue'
 import PatternEditorWorkspace from '../features/editor/components/PatternEditorWorkspace.vue'
 import { useEditorPreferences } from '../features/editor/composables/useEditorPreferences'
 import { useEditorShortcuts } from '../features/editor/composables/useEditorShortcuts'
@@ -280,65 +281,70 @@ onBeforeUnmount(() => {
       @theme="toggleTheme"
       @guide="guideOpen = true"
     />
-    <input
-      ref="fileInput"
-      class="sr-only"
-      type="file"
-      tabindex="-1"
-      :aria-label="t('editor.nav.openProject')"
-      @change="selectFile"
-    >
+    <div class="flex min-h-[calc(100vh-3.5rem)]">
+      <WorkspaceNavigation current="drawn" />
+      <div class="min-w-0 flex-1 pb-16 lg:pb-0">
+        <input
+          ref="fileInput"
+          class="sr-only"
+          type="file"
+          tabindex="-1"
+          :aria-label="t('editor.nav.openProject')"
+          @change="selectFile"
+        >
 
-    <ProjectTabs
-      :sessions="projects.sessions.value"
-      :active-project-id="projects.activeProjectId.value"
-      @activate="projects.activate"
-      @close="requestCloseProject"
-      @create="newTabModalOpen = true"
-    />
-
-    <div
-      id="project-workspace"
-      class="app-page min-w-0"
-      role="tabpanel"
-      :aria-labelledby="`project-tab-${projects.activeProjectId.value}`"
-    >
-      <main class="app-page-stack mx-auto max-w-360">
-        <PatternEditorWorkspace
-          v-if="workspace === 'editor'"
-          ref="editorWorkspace"
-          :pattern="pattern"
-          :rendered-pattern="renderedPattern"
-          :download-backup-needed="downloadBackupNeeded"
-          :canvas-full-height="canvasFullHeight"
-          :canvas-symbols="canvasSymbols"
-          :include-annotations="includeAnnotations"
-          @clear="requestClear"
-          @switch-workspace="workspace = 'tracker'"
-          @save="saveProject"
-          @png="downloadCanvasPng"
-          @print="printPattern"
-          @instructions="exportWrittenInstructions"
-          @notify="notify"
-          @update:canvas-full-height="canvasFullHeight = $event"
-          @update:canvas-symbols="canvasSymbols = $event"
-          @update:include-annotations="includeAnnotations = $event"
+        <ProjectTabs
+          :sessions="projects.sessions.value"
+          :active-project-id="projects.activeProjectId.value"
+          @activate="projects.activate"
+          @close="requestCloseProject"
+          @create="newTabModalOpen = true"
         />
 
-        <TrackerWorkspace
-          v-else
-          :key="projects.activeProjectId.value"
-          :pattern="projects.activeSession.value.pattern"
-          :state="projects.activeSession.value.tracker"
-          :include-annotations="includeAnnotations"
-          @update:include-annotations="includeAnnotations = $event"
-          @close="workspace = 'editor'"
-          @save="saveProject"
-          @png="downloadCanvasPng"
-          @print="printPattern"
-          @instructions="exportWrittenInstructions"
-        />
-      </main>
+        <div
+          id="project-workspace"
+          class="app-page min-w-0"
+          role="tabpanel"
+          :aria-labelledby="`project-tab-${projects.activeProjectId.value}`"
+        >
+          <main class="app-page-stack mx-auto max-w-360">
+            <PatternEditorWorkspace
+              v-if="workspace === 'editor'"
+              ref="editorWorkspace"
+              :pattern="pattern"
+              :rendered-pattern="renderedPattern"
+              :download-backup-needed="downloadBackupNeeded"
+              :canvas-full-height="canvasFullHeight"
+              :canvas-symbols="canvasSymbols"
+              :include-annotations="includeAnnotations"
+              @clear="requestClear"
+              @switch-workspace="workspace = 'tracker'"
+              @save="saveProject"
+              @png="downloadCanvasPng"
+              @print="printPattern"
+              @instructions="exportWrittenInstructions"
+              @notify="notify"
+              @update:canvas-full-height="canvasFullHeight = $event"
+              @update:canvas-symbols="canvasSymbols = $event"
+              @update:include-annotations="includeAnnotations = $event"
+            />
+
+            <TrackerWorkspace
+              v-else
+              :key="projects.activeProjectId.value"
+              :pattern="projects.activeSession.value.pattern"
+              :state="projects.activeSession.value.tracker"
+              :include-annotations="includeAnnotations"
+              @update:include-annotations="includeAnnotations = $event"
+              @close="workspace = 'editor'"
+              @save="saveProject"
+              @png="downloadCanvasPng"
+              @print="printPattern"
+              @instructions="exportWrittenInstructions"
+            />
+          </main>
+        </div>
+      </div>
     </div>
   </div>
 

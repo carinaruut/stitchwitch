@@ -1,0 +1,61 @@
+livePattern:
+  common:
+    cancel: Loobu
+    close: sulge
+    closeDialog: Sulge dialoog
+  nav:
+    actions: Reaalajas projekti toimingud
+    new: Uus
+    open: Ava
+    save: Salvesta
+    guide: Ava kasutusjuhend
+  tabs:
+    label: Avatud reaalajas projektid
+    new: Uus reaalajas projektikaart
+    close: Sulge {name}
+  newProject:
+    title: Uus reaalajas projekt
+    description: Alusta tehtud ridade salvestamist.
+    defaultName: Minu reaalajas muster
+    name: Projekti nimi
+    nameRequired: Sisesta projekti nimi.
+    create: Loo reaalajas projekt
+  workspace:
+    eyebrow: Reaalajas muster
+    description: Salvesta töö käigus iga lõpetatud rida.
+  counter:
+    completed: Tehtud
+    rowsWorked: rida tehtud
+    completedRowsValue: 'Tehtud ridu: {count}'
+    nextRow: Järgmisena
+    rowNumber: Rida {count}
+    decrementRow: Vähenda tehtud ridade arvu ühe võrra
+    incrementRow: Lõpeta järgmine rida
+    completeNext: Lõpeta +1
+    reset: Lähtesta reaalajas loendur
+    confirmResetTitle: Kas lähtestada reaalajas loendur?
+    confirmResetMessage: Tehtud arv muutub nulliks. Joonistatud muster ega tööjärg ei muutu.
+    confirmResetAction: Lähtesta loendur
+  autosave:
+    saving: Salvestamine brauserisse
+    saved: Brauserisse salvestatud
+    error: Automaatne salvestamine nurjus
+    changed: Pärast allalaadimist muudetud
+  notifications:
+    created: Uus reaalajas projekt on loodud.
+    opened: Reaalajas projekt on avatud.
+    saved: Reaalajas projekt on alla laaditud.
+    recovered: Reaalajas projektid taastati sellest brauserist.
+    autosaveFailed: Automaatne salvestamine brauserisse nurjus. Edenemise säilitamiseks laadi reaalajas projekt kohe alla.
+    downloadedAfterAutosaveFailure: Fail laaditi alla, kuid brauseri automaatne salvestamine ei ole endiselt saadaval.
+    close: Sulge
+    dismiss: 'Sulge teade: {message}'
+  confirm:
+    leave: Reaalajas projektides on muudatusi, mida pole alla laaditud. Kas lahkuda sellelt lehelt?
+    closeTitle: Kas sulgeda see reaalajas projekt?
+    closeMessage: Projekti {name} sulgemine eemaldab selle brauseri taastekoopia. Kui soovid seda säilitada, laadi see esmalt alla.
+    closeAction: Sulge projekt
+  errors:
+    create: Reaalajas projekti ei saanud luua.
+    open: Valitud reaalajas projekti ei saanud avada.
+    save: Reaalajas projekti ei saanud salvestada.

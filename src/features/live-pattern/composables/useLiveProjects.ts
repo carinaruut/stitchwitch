@@ -233,7 +233,7 @@ export type LiveProjectManager = ReturnType<typeof createLiveProjectManager>
 
 let sharedLiveProjects: LiveProjectManager | undefined
 
-export function useLiveProjects() {
-  sharedLiveProjects ??= createLiveProjectManager()
+export function useLiveProjects(defaultName?: string) {
+  sharedLiveProjects ??= createLiveProjectManager({ defaultName })
   return sharedLiveProjects
 }
