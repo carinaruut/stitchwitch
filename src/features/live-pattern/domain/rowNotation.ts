@@ -1,0 +1,70 @@
+import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCH_OPERATIONS, MAX_LIVE_STITCHES, type LiveStitchOperation, type LiveStitchTechnique } from '../../../types/livePattern'
+import { appError } from '../../../utils/appError'
+
+const techniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
+
+export function parseRowNotation(text: string, row: number): LiveStitchOperation[] {
+  const operations: LiveStitchOperation[] = []
+  const groups: string[] = []
+  let bracket = false
+  let start = 0
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === '[') bracket = true
+    if (text[index] === ']') bracket = false
+    if (text[index] === ',' && !bracket) {
+      groups.push(text.slice(start, index).trim())
+      start = index + 1
+    }
+  }
+  groups.push(text.slice(start).trim())
+  for (const group of groups) {
+    const repeat = /^\[([^\]]+)\]\s*[x×]\s*(\d+)$/i.exec(group)
+    const times = repeat ? Number(repeat[2]) : 1
+    const tokens = repeat ? repeat[1]!.split(/\s*,\s*/) : [group]
+    if (!Number.isSafeInteger(times) || times < 1 || operations.length + times * tokens.length > MAX_LIVE_STITCH_OPERATIONS) {
+      throw appError('liveProject.stitchOperations')
+    }
+    const steps = tokens.map((token): LiveStitchOperation => {
+      const base = { row, position: { from: 'sequence' } as const }
+      const work = /^(k(?:nit)?|p(?:url)?)\s*(to\s+last\s+)?(\d+)(?:\s+sts)?$/i.exec(token.trim())
+      if (work) {
+        const quantity = Number(work[3])
+        if (quantity <= MAX_LIVE_STITCHES && quantity >= (work[2] ? 0 : 1)) {
+          const knit = work[1]!.toLowerCase().startsWith('k')
+          return { ...base, kind: work[2] ? (knit ? 'knitToLast' : 'purlToLast') : (knit ? 'knit' : 'purl'), quantity }
+        }
+      }
+      const named = /^([a-z\d]+)(?:\s*[×x]\s*(\d+))?$/i.exec(token.trim())
+      const technique = techniques.find(key => key.toLowerCase() === named?.[1]?.toLowerCase())
+      const quantity = Number(named?.[2] ?? 1)
+      if (technique && quantity >= 1 && quantity <= MAX_LIVE_STITCHES) return { ...base, kind: LIVE_STITCH_TECHNIQUES[technique].kind, technique, quantity }
+      throw appError('liveProject.rowNotation', { token: token.trim().slice(0, 48) })
+    })
+    for (let index = 0; index < times; index++) operations.push(...steps)
+  }
+  return operations
+}
+
+export function rowNotationToken(operation: LiveStitchOperation): string | undefined {
+  if (operation.position && operation.position.from !== 'sequence') return undefined
+  const { kind, quantity, technique } = operation
+  if (technique && operation.position) return quantity === 1 ? technique : `${technique} × ${quantity}`
+  if (kind === 'knit' || kind === 'purl') return `${kind === 'knit' ? 'k' : 'p'}${quantity}`
+  if (kind === 'knitToLast' || kind === 'purlToLast') return `${kind === 'knitToLast' ? 'k' : 'p'} to last ${quantity}`
+  return undefined
+}
+
+export function formatRowNotation(tokens: string[]): string {
+  // Find the smallest exact repeating unit without repeatedly scanning a long row.
+  const prefix = [0]
+  for (let index = 1; index < tokens.length; index++) {
+    let length = prefix[index - 1]!
+    while (length > 0 && tokens[index] !== tokens[length]) length = prefix[length - 1]!
+    prefix.push(length + Number(tokens[index] === tokens[length]))
+  }
+  const unit = tokens.length - (prefix.at(-1) ?? 0)
+  if (unit && unit < tokens.length && tokens.length % unit === 0) {
+    return `[${tokens.slice(0, unit).join(', ')}] × ${tokens.length / unit}`
+  }
+  return tokens.join(', ')
+}

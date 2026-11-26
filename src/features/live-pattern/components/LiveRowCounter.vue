@@ -2,13 +2,24 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
+import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLivePattern } from '../composables/useLivePattern'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const resetOpen = ref(false)
+const completeError = ref('')
 const live = useLivePattern(props.session.project)
+
+function completeRow() {
+  completeError.value = ''
+  try {
+    live.increment()
+  } catch (error) {
+    completeError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
+  }
+}
 
 function confirmReset() {
   live.reset()
@@ -66,7 +77,7 @@ function confirmReset() {
             type="button"
             :disabled="!live.canIncrement.value"
             :aria-label="t('livePattern.counter.incrementRow')"
-            @click="live.increment"
+            @click="completeRow"
           >
             <span
               class="mdi mdi-plus text-2xl"
@@ -89,6 +100,13 @@ function confirmReset() {
             />
           </button>
         </div>
+        <p
+          v-if="completeError"
+          class="alert alert-error text-sm"
+          role="alert"
+        >
+          {{ completeError }}
+        </p>
       </div>
     </div>
   </section>

@@ -1,8 +1,8 @@
-import type { LiveProject } from '../../../types/livePattern'
+import { MAX_LIVE_PROJECT_FILE_SIZE, type LiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { asLiveProject } from '../domain/liveProject'
 
-export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
+export { MAX_LIVE_PROJECT_FILE_SIZE }
 
 export function safeLiveProjectFilename(name: string): string {
   const safe = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -12,7 +12,7 @@ export function safeLiveProjectFilename(name: string): string {
 export function createLiveProjectFile(project: LiveProject) {
   const validated = asLiveProject(project)
   return new File(
-    [JSON.stringify(validated, null, 2)],
+    [JSON.stringify(validated)],
     safeLiveProjectFilename(validated.name),
     { type: 'application/json' },
   )

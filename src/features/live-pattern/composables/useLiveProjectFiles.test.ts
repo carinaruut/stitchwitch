@@ -6,7 +6,14 @@ import { createLiveProjectFile, MAX_LIVE_PROJECT_FILE_SIZE, readLiveProjectFile,
 
 describe('live project files', () => {
   it('round trips through a dedicated .stitch-live file', async () => {
-    const project = { ...createLiveProject({ name: 'First Glove' }), completedRows: 18 }
+    const project = {
+      ...createLiveProject({ name: 'First Glove', castOnStitches: 20 }),
+      completedRows: 18,
+      stitchOperations: [
+        { id: 'row-5', row: 5, kind: 'increase' as const, technique: 'M1L' as const, position: { from: 'start' as const, count: 10 }, quantity: 4 },
+        { id: 'row-11', row: 11, kind: 'decrease' as const, technique: 'K2tog' as const, position: { from: 'end' as const, count: 4 }, quantity: 2, note: 'Sleeve edge' },
+      ],
+    }
     const file = createLiveProjectFile(project)
 
     expect(file.name).toBe('first-glove.stitch-live')

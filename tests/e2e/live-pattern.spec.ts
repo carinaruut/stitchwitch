@@ -1,9 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
+async function writeRow(page: Page, row: number, notation: string) {
+  await page.getByRole('button', { name: `Write row ${row}`, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill(notation)
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+}
+
 async function clickLiveButton(page: Page, name: string) {
-  const desktopButton = page.locator('header').getByRole('button', { name, exact: true })
-  if (await desktopButton.isVisible()) {
-    await desktopButton.click()
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await page.locator('header').getByRole('button', { name, exact: true }).click()
     return
   }
   await page.getByRole('button', { name: 'Live project actions' }).click()
@@ -11,14 +17,12 @@ async function clickLiveButton(page: Page, name: string) {
 }
 
 async function openDrawPattern(page: Page) {
-  const desktopLink = page.locator('aside').getByRole('link', { name: 'Draw Pattern', exact: true })
-  if (await desktopLink.isVisible()) await desktopLink.click()
+  if ((page.viewportSize()?.width ?? 0) >= 1024) await page.locator('aside').getByRole('link', { name: 'Draw Pattern', exact: true }).click()
   else await page.locator('nav.fixed').getByRole('link', { name: 'Draw Pattern', exact: true }).click()
 }
 
 async function openLivePattern(page: Page) {
-  const desktopLink = page.locator('aside').getByRole('link', { name: 'Live Pattern', exact: true })
-  if (await desktopLink.isVisible()) await desktopLink.click()
+  if ((page.viewportSize()?.width ?? 0) >= 1024) await page.locator('aside').getByRole('link', { name: 'Live Pattern', exact: true }).click()
   else await page.locator('nav.fixed').getByRole('link', { name: 'Live Pattern', exact: true }).click()
 }
 
@@ -28,8 +32,8 @@ test('standalone live counter persists and creates no drawn project', async ({ p
   await expect(page.getByRole('heading', { name: 'My live pattern' })).toBeVisible()
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
   await expect(page.getByText('Row 1', { exact: true })).toBeVisible()
-  const collapseNavigation = page.getByRole('button', { name: 'Collapse workspace navigation' })
-  if (await collapseNavigation.isVisible()) {
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    const collapseNavigation = page.getByRole('button', { name: 'Collapse workspace navigation' })
     await collapseNavigation.click()
     await page.reload()
     await expect(page.getByRole('button', { name: 'Expand workspace navigation' })).toBeVisible()
@@ -55,6 +59,107 @@ test('standalone live counter persists and creates no drawn project', async ({ p
   await page.getByRole('button', { name: 'Reset counter' }).click()
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
+})
+
+test('cast-on and shaping recompute active stitches without completing rows', async ({ page }) => {
+  await page.goto('/#/live')
+  await clickLiveButton(page, 'New')
+  await page.getByRole('textbox', { name: 'Project name' }).fill('Shaped sleeve')
+  await page.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('20')
+  await page.getByRole('button', { name: 'Create live project' }).click()
+  await expect(page.locator('output[aria-label="Active stitches: 20"]')).toBeVisible()
+
+  for (let row = 0; row < 4; row += 1) await page.getByRole('button', { name: 'Complete next row' }).click()
+  await writeRow(page, 5, '[k5, M1L] × 4')
+  await expect(page.locator('output[aria-label="Completed rows: 4"]')).toHaveText('4')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  await expect(page.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
+  await expect(page.locator('output[aria-label="Completed rows: 5"]')).toHaveText('5')
+
+  for (let row = 5; row < 10; row += 1) await page.getByRole('button', { name: 'Complete next row' }).click()
+  await writeRow(page, 11, 'SSK, k20, K2tog')
+  await expect(page.locator('output[aria-label="Completed rows: 10"]')).toHaveText('10')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  await expect(page.locator('output[aria-label="Active stitches: 22"]')).toBeVisible()
+  await expect(page.locator('output[aria-label="Completed rows: 11"]')).toHaveText('11')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Shaped sleeve' })).toBeVisible()
+  await expect(page.locator('output[aria-label="Active stitches: 22"]')).toBeVisible()
+  const rows = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li')
+  await expect(rows).toHaveCount(12)
+  await expect(rows.nth(0)).toContainText('Row 11')
+  await expect(rows.nth(1)).toContainText('k24 — 24 sts')
+  await expect(rows.nth(6)).toContainText('Row 5')
+  await expect(rows.last()).toContainText('Row 0')
+  await expect(rows.nth(0)).toContainText('SSK, k20, K2tog — 22 sts')
+  await expect(rows.nth(6)).toContainText('[k5, M1L] × 4 — 24 sts')
+  await expect(page.getByText('24 → 22')).toHaveCount(0)
+})
+
+test('edits a row note without adding stitches and preserves it in the project file', async ({ page }) => {
+  await page.goto('/#/live')
+  await clickLiveButton(page, 'New')
+  await page.getByRole('textbox', { name: 'Project name' }).fill('Sweater')
+  await page.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('30')
+  await page.getByRole('button', { name: 'Create live project' }).click()
+  const dialog = page.getByRole('dialog')
+  const row = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li[value="1"]')
+  await writeRow(page, 1, 'k5, YO, k20, YO, k5')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  await expect(page.locator('output[aria-label="Active stitches: 32"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  const rowTwo = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li[value="2"]')
+  await rowTwo.getByRole('button', { name: 'Edit row' }).click()
+  await expect(dialog.getByRole('textbox', { name: 'Knitting instructions' })).toHaveValue('k32')
+  await dialog.getByRole('textbox', { name: 'Row note (optional)' }).fill('Work the yarn overs twisted.')
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+  await expect(rowTwo.getByText('Work the yarn overs twisted.')).toBeVisible()
+  await page.reload()
+  await expect(row.getByText('k5, YO, k20, YO, k5 — 32 sts')).toBeVisible()
+  await expect(rowTwo.getByText('k32 — 32 sts')).toBeVisible()
+  await expect(page.locator('output[aria-label="Completed rows: 2"]')).toHaveText('2')
+
+  const download = page.waitForEvent('download')
+  await clickLiveButton(page, 'Save')
+  const path = await (await download).path()
+  expect(path).toBeTruthy()
+  const chooser = page.waitForEvent('filechooser')
+  await clickLiveButton(page, 'Open')
+  await (await chooser).setFiles(path!)
+  await expect(page.getByRole('tab', { name: 'Sweater', exact: true })).toHaveCount(2)
+  await expect(rowTwo.getByText('Work the yarn overs twisted.')).toBeVisible()
+  await expect(rowTwo.getByText('k32 — 32 sts')).toBeVisible()
+})
+
+test('writes readable rows and corrects the cast-on count when a row is short', async ({ page }) => {
+  await page.goto('/#/live')
+  const castOnRow = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li[value="0"]')
+  await expect(castOnRow).toContainText('Row 0')
+  await page.getByRole('button', { name: 'Write row 1' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill('k30')
+  await expect(dialog.getByText('Row 1 starts with 0 stitches, but this sequence uses 30.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Save row instructions' })).toBeDisabled()
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).press('Escape')
+  await castOnRow.getByRole('button', { name: 'Edit cast-on' }).click()
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('30')
+  await dialog.getByRole('button', { name: 'Save cast-on' }).click()
+  await expect(castOnRow).toContainText('Cast on 30 stitches')
+  await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
+  await page.getByRole('button', { name: 'Write row 1' }).click()
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill('k30')
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+  await expect(page.getByText('k30 — 30 sts', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit row', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill('[k3, M1L] × 10')
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+  await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
+  await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
+  await page.reload()
+  await expect(castOnRow).toContainText('Cast on 30 stitches')
+  await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
 })
 
 test('live tabs, files, and drawn projects stay independent', async ({ page }) => {
@@ -88,14 +193,18 @@ test('live tabs, files, and drawn projects stay independent', async ({ page }) =
       version: 1,
       name: 'Imported hat',
       completedRows: 7,
+      castOnStitches: 20,
+      stitchOperations: [{ row: 5, kind: 'increase', quantity: 4 }],
     })),
   })
   await expect(page.getByRole('heading', { name: 'Imported hat' })).toBeVisible()
   await expect(page.locator('output[aria-label="Completed rows: 7"]')).toHaveText('7')
+  await expect(page.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Imported hat' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Second glove' })).toBeVisible()
   await expect(page.locator('output[aria-label="Completed rows: 7"]')).toHaveText('7')
+  await expect(page.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
 
   page.once('dialog', dialog => dialog.accept())
   await openDrawPattern(page)

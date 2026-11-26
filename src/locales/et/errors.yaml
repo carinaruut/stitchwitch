@@ -45,6 +45,14 @@ liveProject:
   unsupportedFile: See ei ole toetatud Stitch Witchi reaalajas projektifail.
   name: Reaalajas projekti nimi ei sobi.
   completedRows: Reaalajas projekti tehtud ridade arv ei sobi.
+  castOnStitches: Algne silmuste arv ei sobi.
+  stitchOperations: Reaalajas projekti silmuste muudatused ei sobi.
+  stitchPosition: 'Rida {row}: juhised kattuvad, on vales järjekorras või vajavad rohkem silmuseid, kui rea alguses on.'
+  rowStitchShortfall: 'Rea {row} alguses on {available} silmust, kuid juhis kasutab {needed} silmust.'
+  rowNotation: '„{token}” ei ole arusaadav. Kasuta kudumisjuhise lühendeid, näiteks k3, M1L, p5 või YO.'
+  activeStitches: Selle muudatuse järel oleks aktiivsete silmuste arv negatiivne.
+  heldStitches: See muudatus kasutaks rohkem ootel silmuseid, kui neid on.
+  stitchLimit: See muudatus ületab silmuste suurima lubatud arvu.
   tabs: Avatud on liiga palju reaalajas projekte.
   fileTooLarge: Valitud reaalajas projektifail on liiga suur.
   invalidJson: Valitud reaalajas projektifail ei ole korrektne JSON.

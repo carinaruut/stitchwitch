@@ -1,0 +1,355 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppModal from '../../../shared/ui/AppModal.vue'
+import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
+import { localizedErrorMessage } from '../../../utils/appError'
+import type { LiveProjectSession } from '../composables/useLiveProjects'
+import { useLiveStitches } from '../composables/useLiveStitches'
+import { asLiveProject } from '../domain/liveProject'
+import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
+
+const props = defineProps<{ session: LiveProjectSession }>()
+const { n, t } = useI18n({ useScope: 'global' })
+const project = props.session.project
+const stitches = useLiveStitches(project)
+const nextRow = computed(() => Math.min(project.value.completedRows + 1, MAX_LIVE_PROJECT_COMPLETED_ROWS))
+const rowEditorOpen = ref(false)
+const castOnOpen = ref(false)
+const setupError = ref('')
+const saveError = ref('')
+const castOn = ref(0)
+const form = reactive({ number: 1, text: '', note: '' })
+
+function isRowNote(operation: LiveStitchOperation) {
+  return operation.kind === 'note' && (!operation.position || operation.position.from === 'sequence')
+}
+
+function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>) {
+  const groups = new Map<number, typeof timeline>()
+  for (const entry of timeline) {
+    const group = groups.get(entry.operation.row)
+    if (group) group.push(entry)
+    else groups.set(entry.operation.row, [entry])
+  }
+  return Array.from(groups, ([number, entries]) => {
+    const steps = entries.map(entry => entry.operation).filter(operation => operation.kind !== 'note')
+    const tokens = steps.map(rowNotationToken)
+    const knitAll = steps.length === 1 && steps[0]?.kind === 'knitToLast' && steps[0].quantity === 0 && tokens[0] !== undefined
+    const editable = entries.every(({ operation }) => isRowNote(operation) || (rowNotationToken(operation) !== undefined && !operation.note))
+    const remaining = entries[0]!.incoming - entries.reduce((worked, entry) => worked + (entry.cursor - (entry.start ?? entry.cursor)), 0)
+    return {
+      number, entries, steps, editable, remaining,
+      notation: knitAll && entries[0]!.incoming > 0 ? `k${entries[0]!.incoming}`
+        : tokens.every(token => token !== undefined) ? formatRowNotation(tokens as string[]) : '',
+      knitAll,
+      after: entries.at(-1)!.after.active,
+      partial: remaining > 0 && entries.some(entry => entry.operation.position?.from === 'sequence'),
+    }
+  })
+}
+
+const rows = computed(() => groupRows(stitches.timeline.value).reverse())
+const editingRow = computed(() => rows.value.find(row => row.number === form.number))
+const incoming = computed(() => {
+  const entries = stitches.timeline.value
+  return entries.find(entry => entry.operation.row >= form.number)?.before.active
+    ?? entries.at(-1)?.after.active ?? project.value.castOnStitches
+})
+
+function existingNote() {
+  return editingRow.value?.entries.filter(entry => isRowNote(entry.operation)).map(entry => entry.operation.note).join('\n') ?? ''
+}
+
+const rowDraft = computed(() => {
+  if (!rowEditorOpen.value) return undefined
+  try {
+    const old = editingRow.value
+    if (!old && !form.text.trim() && !form.note.trim()) return undefined
+    const replaceSteps = old?.editable !== false && form.text.trim() !== (old?.notation ?? '')
+    const replaceNote = form.note !== existingNote()
+    const operations = project.value.stitchOperations.filter(operation => operation.row !== form.number
+      || (isRowNote(operation) ? !replaceNote : !replaceSteps))
+    if (replaceSteps && form.text.trim()) {
+      operations.push(...parseRowNotation(form.text, form.number).map((step, index) => ({
+        ...step, id: old?.steps[index]?.id ?? crypto.randomUUID(),
+      })))
+    }
+    if (replaceNote && form.note.trim()) {
+      operations.push({ id: crypto.randomUUID(), row: form.number, kind: 'note', quantity: 1, note: form.note })
+    }
+    const validated = asLiveProject({ ...project.value, stitchOperations: operations })
+    const row = groupRows(evaluateLiveStitchOperations(validated.castOnStitches, validated.stitchOperations)).find(row => row.number === form.number)
+    return { operations: validated.stitchOperations, row, error: '' }
+  } catch (error) {
+    return { error: localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange') }
+  }
+})
+
+function openRow(number: number) {
+  form.number = number
+  form.text = editingRow.value?.notation ?? ''
+  form.note = existingNote()
+  saveError.value = ''
+  rowEditorOpen.value = true
+}
+
+function saveRow() {
+  const operations = rowDraft.value?.operations
+  if (!operations) return
+  try {
+    stitches.commit(operations)
+    rowEditorOpen.value = false
+  } catch (error) {
+    saveError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
+  }
+}
+
+function openCastOn() {
+  castOn.value = project.value.castOnStitches
+  setupError.value = ''
+  castOnOpen.value = true
+}
+
+function saveCastOn() {
+  try {
+    stitches.setCastOn(castOn.value)
+    castOnOpen.value = false
+  } catch (error) {
+    setupError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
+  }
+}
+
+function instruction(operation: LiveStitchOperation) {
+  const count = n(operation.quantity, 'integer')
+  const text = operation.technique ? (operation.quantity === 1 ? operation.technique : `${operation.technique} × ${count}`)
+    : t(`livePattern.stitches.operations.${operation.kind}`, { count, delta: operation.delta ?? 0 })
+  const position = operation.position
+  return position && position.from !== 'sequence'
+    ? `${text} — ${t(`livePattern.stitches.positions.${position.from}`, { count: n(position.count, 'integer') })}`
+    : text
+}
+</script>
+
+<template>
+  <section class="rounded-box border border-base-300 bg-base-100 shadow-sm">
+    <div class="app-card-body">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/65">
+            {{ t('livePattern.stitches.title') }}
+          </h2>
+          <div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <output
+              class="text-3xl font-black tabular-nums"
+              :aria-label="t('livePattern.stitches.activeValue', { count: n(stitches.current.value.active, 'integer') })"
+            >{{ n(stitches.current.value.active, 'integer') }} <span class="text-sm font-semibold">{{ t('livePattern.stitches.active') }}</span></output>
+            <output
+              v-if="stitches.current.value.held > 0"
+              class="text-lg font-bold tabular-nums"
+              :aria-label="t('livePattern.stitches.heldValue', { count: n(stitches.current.value.held, 'integer') })"
+            >{{ n(stitches.current.value.held, 'integer') }} <span class="text-sm font-semibold">{{ t('livePattern.stitches.held') }}</span></output>
+          </div>
+        </div>
+        <button
+          class="btn btn-secondary btn-sm"
+          type="button"
+          @click="openRow(nextRow)"
+        >
+          {{ t('livePattern.stitches.writeRow', { row: n(nextRow, 'integer') }) }}
+        </button>
+      </div>
+
+      <ol
+        reversed
+        class="grid divide-y divide-base-300 border-t border-base-300"
+        :aria-label="t('livePattern.stitches.history')"
+      >
+        <li
+          v-for="row in rows"
+          :key="row.number"
+          :value="row.number"
+          class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-3 text-sm sm:grid-cols-[5rem_minmax(0,1fr)_auto]"
+        >
+          <strong>{{ t('livePattern.counter.rowNumber', { count: n(row.number, 'integer') }) }}</strong>
+          <div class="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <p
+              v-if="row.steps.length"
+              class="break-words"
+            >
+              {{ row.knitAll && row.after === 0 ? '' : `${row.notation || row.steps.map(instruction).join(', ')} — ` }}{{ t('livePattern.stitches.stitchTotal', { count: n(row.after, 'integer') }) }}
+            </p>
+            <template
+              v-for="entry in row.entries"
+              :key="entry.operation.id"
+            >
+              <p
+                v-if="entry.operation.note"
+                class="whitespace-pre-wrap break-words italic"
+              >
+                {{ entry.operation.note }}
+              </p>
+            </template>
+            <p
+              v-if="row.partial"
+              class="text-xs text-base-content/70"
+            >
+              {{ t('livePattern.stitches.remainingIncoming', { count: n(row.remaining, 'integer') }) }}
+            </p>
+          </div>
+          <button
+            class="btn btn-ghost btn-xs col-start-2 row-start-1 sm:col-start-3"
+            type="button"
+            @click="openRow(row.number)"
+          >
+            {{ t('livePattern.stitches.editRow') }}
+          </button>
+        </li>
+        <li
+          value="0"
+          class="flex flex-wrap items-baseline gap-x-4 gap-y-2 py-3 text-sm"
+        >
+          <strong class="min-w-20">{{ t('livePattern.counter.rowNumber', { count: n(0, 'integer') }) }}</strong>
+          <span>{{ t('livePattern.stitches.castOn', { count: n(project.castOnStitches, 'integer') }) }}</span>
+          <button
+            class="btn btn-ghost btn-xs ml-auto"
+            type="button"
+            @click="openCastOn"
+          >
+            {{ t('livePattern.stitches.editCastOn') }}
+          </button>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <AppModal
+    :open="rowEditorOpen"
+    :title="t('livePattern.stitches.writeRow', { row: n(form.number, 'integer') })"
+    :close-label="t('livePattern.common.closeDialog')"
+    :backdrop-label="t('livePattern.common.close')"
+    @close="rowEditorOpen = false"
+  >
+    <form
+      id="live-row-notation-form"
+      class="app-page-stack"
+      @submit.prevent="saveRow"
+    >
+      <p class="font-semibold">
+        {{ t('livePattern.stitches.rowStartsWith', { count: n(incoming, 'integer') }) }}
+      </p>
+      <p
+        v-if="incoming === 0"
+        class="text-sm"
+      >
+        {{ t('livePattern.stitches.zeroIncoming') }}
+      </p>
+      <label
+        v-if="editingRow?.editable !== false"
+        class="app-field"
+      >
+        <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
+        <textarea
+          v-model="form.text"
+          class="textarea textarea-bordered w-full"
+          rows="3"
+          autofocus
+          placeholder="k3, M1L, k3, M1R, k5, YO"
+          aria-describedby="live-row-notation-hint"
+        />
+        <span
+          id="live-row-notation-hint"
+          class="text-sm text-base-content/70"
+        >{{ t('livePattern.stitches.notationHint') }}</span>
+      </label>
+      <p
+        v-else
+        class="text-sm"
+      >
+        {{ t('livePattern.stitches.savedSteps') }}
+      </p>
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.stitches.rowNote') }}</span>
+        <textarea
+          v-model="form.note"
+          class="textarea textarea-bordered w-full"
+          rows="2"
+          maxlength="500"
+        />
+      </label>
+      <div aria-live="polite">
+        <p
+          v-if="rowDraft?.error || saveError"
+          class="alert alert-error"
+        >
+          {{ rowDraft?.error || saveError }}
+        </p>
+        <template v-else-if="rowDraft?.row">
+          <p class="font-semibold">
+            {{ t('livePattern.stitches.result', { count: n(rowDraft.row.after, 'integer') }) }}
+          </p>
+          <p
+            v-if="rowDraft.row.partial"
+            class="text-sm"
+          >
+            {{ t('livePattern.stitches.remainingIncoming', { count: n(rowDraft.row.remaining, 'integer') }) }}
+          </p>
+        </template>
+      </div>
+    </form>
+    <template #actions>
+      <button
+        type="submit"
+        class="btn btn-secondary"
+        form="live-row-notation-form"
+        :disabled="!rowDraft?.operations"
+      >
+        {{ t('livePattern.stitches.saveRow') }}
+      </button>
+    </template>
+  </AppModal>
+
+  <AppModal
+    :open="castOnOpen"
+    :title="t('livePattern.stitches.editCastOn')"
+    :close-label="t('livePattern.common.closeDialog')"
+    :backdrop-label="t('livePattern.common.close')"
+    @close="castOnOpen = false"
+  >
+    <form
+      id="live-cast-on-form"
+      class="app-page-stack"
+      @submit.prevent="saveCastOn"
+    >
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.newProject.castOnStitches') }}</span>
+        <input
+          v-model.number="castOn"
+          class="input input-bordered w-full"
+          type="number"
+          min="0"
+          :max="MAX_LIVE_STITCHES"
+          required
+          autofocus
+        >
+      </label>
+      <p
+        v-if="setupError"
+        class="alert alert-error"
+        role="alert"
+      >
+        {{ setupError }}
+      </p>
+    </form>
+    <template #actions>
+      <button
+        type="submit"
+        class="btn btn-secondary"
+        form="live-cast-on-form"
+      >
+        {{ t('livePattern.stitches.saveCastOn') }}
+      </button>
+    </template>
+  </AppModal>
+</template>
