@@ -54,6 +54,11 @@ editor:
     share: Share
     download: Download
     tracker: Tracker
+    workspaces: Choose workspace
+    collapseWorkspaces: Collapse workspace navigation
+    expandWorkspaces: Expand workspace navigation
+    drawPattern: Draw Pattern
+    livePattern: Live Pattern
     undo: Undo
     redo: Redo
     openGuide: Open user guide

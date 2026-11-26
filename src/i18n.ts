@@ -7,6 +7,7 @@ import enErrors from './locales/en/errors.yaml'
 import enGuidePrint from './locales/en/guide-print.yaml'
 import enTracker from './locales/en/tracker.yaml'
 import enMaterials from './locales/en/materials.yaml'
+import enLivePattern from './locales/en/live-pattern.yaml'
 import etControls from './locales/et/controls.yaml'
 import etCore from './locales/et/core.yaml'
 import etEditor from './locales/et/editor.yaml'
@@ -14,6 +15,7 @@ import etErrors from './locales/et/errors.yaml'
 import etGuidePrint from './locales/et/guide-print.yaml'
 import etTracker from './locales/et/tracker.yaml'
 import etMaterials from './locales/et/materials.yaml'
+import etLivePattern from './locales/et/live-pattern.yaml'
 
 export const supportedLocales = ['en', 'et'] as const
 export type AppLocale = typeof supportedLocales[number]
@@ -40,8 +42,8 @@ export const i18n = createI18n({
   locale: initialLocale(),
   fallbackLocale: 'en',
   messages: {
-    en: { ...enCore, ...enControls, ...enEditor, ...enGuidePrint, ...enTracker, ...enMaterials, errors: enErrors },
-    et: { ...etCore, ...etControls, ...etEditor, ...etGuidePrint, ...etTracker, ...etMaterials, errors: etErrors },
+    en: { ...enCore, ...enControls, ...enEditor, ...enGuidePrint, ...enTracker, ...enMaterials, ...enLivePattern, errors: enErrors },
+    et: { ...etCore, ...etControls, ...etEditor, ...etGuidePrint, ...etTracker, ...etMaterials, ...etLivePattern, errors: etErrors },
   },
   datetimeFormats: {
     en: { short: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } },

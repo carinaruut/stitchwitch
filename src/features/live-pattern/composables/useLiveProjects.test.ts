@@ -32,7 +32,7 @@ describe('live project manager', () => {
     const first = manager.sessions.value[0]
     first.project.value.name = 'First glove'
     first.project.value.completedRows = 5
-    const second = manager.createProject({ name: 'Second glove', unit: 'round' })
+    const second = manager.createProject({ name: 'Second glove' })
     second.project.value.completedRows = 9
     await nextTick()
 

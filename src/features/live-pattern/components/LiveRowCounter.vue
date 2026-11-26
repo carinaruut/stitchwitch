@@ -1,0 +1,124 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppModal from '../../../shared/ui/AppModal.vue'
+import type { LiveProjectSession } from '../composables/useLiveProjects'
+import { useLivePattern } from '../composables/useLivePattern'
+
+const props = defineProps<{ session: LiveProjectSession }>()
+const { n, t } = useI18n({ useScope: 'global' })
+const resetOpen = ref(false)
+const live = useLivePattern(props.session.project)
+
+function confirmReset() {
+  live.reset()
+  resetOpen.value = false
+}
+</script>
+
+<template>
+  <section class="overflow-hidden rounded-box border border-primary/40 bg-base-100 shadow-sm">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">
+      <div class="relative overflow-hidden bg-primary p-5 text-primary-content sm:p-8">
+        <span
+          class="pointer-events-none absolute -right-12 -top-16 size-48 rounded-full border-[2rem] border-primary-content/10"
+          aria-hidden="true"
+        />
+        <div class="relative">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] opacity-70">
+            {{ t('livePattern.counter.completed') }}
+          </p>
+          <output
+            class="mt-2 block font-mono text-7xl font-black leading-none tracking-tighter tabular-nums sm:text-8xl"
+            :aria-label="t('livePattern.counter.completedRowsValue', { count: n(live.completedRows.value, 'integer') })"
+          >{{ n(live.completedRows.value, 'integer') }}</output>
+          <p class="mt-3 text-lg font-semibold opacity-80">
+            {{ t('livePattern.counter.rowsWorked') }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between gap-5 p-5 sm:p-8">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/50">
+            {{ t('livePattern.counter.nextRow') }}
+          </p>
+          <p class="mt-1 text-3xl font-bold">
+            {{ t('livePattern.counter.rowNumber', { count: n(live.nextRow.value, 'integer') }) }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-[4rem_minmax(0,1fr)_4rem] gap-2">
+          <button
+            class="btn btn-lg min-h-16 px-0"
+            type="button"
+            :disabled="!live.canDecrement.value"
+            :aria-label="t('livePattern.counter.decrementRow')"
+            @click="live.decrement"
+          >
+            <span
+              class="mdi mdi-minus text-2xl"
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            class="btn btn-secondary btn-lg min-h-16 text-base"
+            type="button"
+            :disabled="!live.canIncrement.value"
+            :aria-label="t('livePattern.counter.incrementRow')"
+            @click="live.increment"
+          >
+            <span
+              class="mdi mdi-plus text-2xl"
+              aria-hidden="true"
+            />
+            {{ t('livePattern.counter.completeNext') }}
+          </button>
+          <button
+            class="btn btn-ghost btn-lg min-h-16 px-0 text-error"
+            type="button"
+            :disabled="!live.canDecrement.value"
+            :aria-label="t('livePattern.counter.reset')"
+            :title="t('livePattern.counter.reset')"
+            aria-haspopup="dialog"
+            @click="resetOpen = true"
+          >
+            <span
+              class="mdi mdi-restart text-2xl"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <AppModal
+    :open="resetOpen"
+    :title="t('livePattern.counter.confirmResetTitle')"
+    :close-label="t('livePattern.common.closeDialog')"
+    :backdrop-label="t('livePattern.common.close')"
+    size="sm"
+    :show-close-button="false"
+    @close="resetOpen = false"
+  >
+    <p>{{ t('livePattern.counter.confirmResetMessage') }}</p>
+    <template #actions>
+      <button
+        class="btn"
+        type="button"
+        @click="resetOpen = false"
+      >
+        {{ t('livePattern.common.cancel') }}
+      </button>
+      <button
+        class="btn btn-error"
+        type="button"
+        autofocus
+        @click="confirmReset"
+      >
+        {{ t('livePattern.counter.confirmResetAction') }}
+      </button>
+    </template>
+  </AppModal>
+</template>

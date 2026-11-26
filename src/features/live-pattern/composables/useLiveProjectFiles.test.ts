@@ -6,7 +6,7 @@ import { createLiveProjectFile, MAX_LIVE_PROJECT_FILE_SIZE, readLiveProjectFile,
 
 describe('live project files', () => {
   it('round trips through a dedicated .stitch-live file', async () => {
-    const project = { ...createLiveProject({ name: 'First Glove', unit: 'round' }), completedRows: 18 }
+    const project = { ...createLiveProject({ name: 'First Glove' }), completedRows: 18 }
     const file = createLiveProjectFile(project)
 
     expect(file.name).toBe('first-glove.stitch-live')

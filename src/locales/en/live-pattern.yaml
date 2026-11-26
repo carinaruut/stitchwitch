@@ -1,0 +1,61 @@
+livePattern:
+  common:
+    cancel: Cancel
+    close: close
+    closeDialog: Close dialog
+  nav:
+    actions: Live project actions
+    new: New
+    open: Open
+    save: Save
+    guide: Open user guide
+  tabs:
+    label: Open live projects
+    new: New live project tab
+    close: Close {name}
+  newProject:
+    title: New live project
+    description: Start recording your completed rows.
+    defaultName: My live pattern
+    name: Project name
+    nameRequired: Enter a project name.
+    create: Create live project
+  workspace:
+    eyebrow: Live Pattern
+    description: Record each completed row as you work.
+  counter:
+    completed: Completed
+    rowsWorked: rows worked
+    completedRowsValue: 'Completed rows: {count}'
+    nextRow: Up next
+    rowNumber: Row {count}
+    decrementRow: Mark one fewer completed row
+    incrementRow: Complete next row
+    completeNext: Complete +1
+    reset: Reset live counter
+    confirmResetTitle: Reset live counter?
+    confirmResetMessage: The completed count returns to zero. No drawn chart or Tracker progress will change.
+    confirmResetAction: Reset counter
+  autosave:
+    saving: Saving in browser
+    saved: Saved in browser
+    error: Autosave failed
+    changed: Changes since download
+  notifications:
+    created: New live project created.
+    opened: Live project opened.
+    saved: Live project downloaded.
+    recovered: Recovered live projects from this browser.
+    autosaveFailed: Browser autosave failed. Download the live project now to avoid losing progress.
+    downloadedAfterAutosaveFailure: The file was downloaded, but browser autosave is still unavailable.
+    close: Close
+    dismiss: 'Dismiss notification: {message}'
+  confirm:
+    leave: Your live projects have changes that have not been downloaded. Leave this page?
+    closeTitle: Close this live project?
+    closeMessage: Closing {name} removes its browser recovery copy. Download it first if you want to keep it.
+    closeAction: Close project
+  errors:
+    create: The live project could not be created.
+    open: The selected live project could not be opened.
+    save: The live project could not be saved.

@@ -54,6 +54,11 @@ editor:
     share: Jaga
     download: Laadi alla
     tracker: Jälgija
+    workspaces: Vali tööala
+    collapseWorkspaces: Ahenda tööalade navigeerimine
+    expandWorkspaces: Laienda tööalade navigeerimist
+    drawPattern: Joonista muster
+    livePattern: Reaalajas muster
     undo: Võta tagasi
     redo: Tee uuesti
     openGuide: Ava kasutusjuhend
