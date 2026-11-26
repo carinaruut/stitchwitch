@@ -1,14 +1,46 @@
 export const MAX_LIVE_PROJECT_NAME_LENGTH = 100
 export const MAX_LIVE_PROJECT_COMPLETED_ROWS = 1_000_000
 export const MAX_LIVE_PROJECT_TABS = 50
+export const MAX_LIVE_STITCHES = 1_000_000
+export const MAX_LIVE_STITCH_OPERATIONS = 10_000
+export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
+
+export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'custom', 'note'] as const
+export const LIVE_STITCH_TECHNIQUES = {
+  M1L: { kind: 'increase', consumes: 0 },
+  M1R: { kind: 'increase', consumes: 0 },
+  YO: { kind: 'increase', consumes: 0 },
+  KFB: { kind: 'increase', consumes: 1 },
+  SSK: { kind: 'decrease', consumes: 2 },
+  K2tog: { kind: 'decrease', consumes: 2 },
+  P2tog: { kind: 'decrease', consumes: 2 },
+} as const
+
+export type LiveStitchOperationKind = typeof LIVE_STITCH_KINDS[number]
+export type LiveStitchTechnique = keyof typeof LIVE_STITCH_TECHNIQUES
+export type LiveStitchPosition = { from: 'start' | 'end'; count: number } | { from: 'sequence' }
+
+export interface LiveStitchOperation {
+  id?: string
+  row: number
+  kind: LiveStitchOperationKind
+  quantity: number
+  technique?: LiveStitchTechnique
+  position?: LiveStitchPosition
+  note?: string
+  delta?: number
+}
 
 export interface LiveProject {
   format: 'stitch-live'
   version: 1
   name: string
   completedRows: number
+  castOnStitches: number
+  stitchOperations: LiveStitchOperation[]
 }
 
 export interface NewLiveProject {
   name: string
+  castOnStitches?: number
 }

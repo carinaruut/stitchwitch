@@ -19,6 +19,8 @@ livePattern:
     defaultName: Minu reaalajas muster
     name: Projekti nimi
     nameRequired: Sisesta projekti nimi.
+    castOnStitches: Algselt loodud silmused
+    castOnHint: Algsed silmused on lähtearv, mitte lõpetatud esimene rida.
     create: Loo reaalajas projekt
   workspace:
     eyebrow: Reaalajas muster
@@ -36,6 +38,75 @@ livePattern:
     confirmResetTitle: Kas lähtestada reaalajas loendur?
     confirmResetMessage: Tehtud arv muutub nulliks. Joonistatud muster ega tööjärg ei muutu.
     confirmResetAction: Lähtesta loendur
+  stitches:
+    title: Silmuste arv
+    active: aktiivset
+    held: ootel
+    activeValue: 'Aktiivseid silmuseid: {count}'
+    heldValue: 'Ootel silmuseid: {count}'
+    castOn: 'Loo {count} silmust'
+    savedSteps: Sellel real on varem salvestatud sammud. Siin saad muuta rea märkust; salvestatud sammud jäävad alles.
+    rowNote: Rea märkus (valikuline)
+    history: Ridade juhised
+    writeRow: Kirjuta rea {row} juhis
+    editRow: Muuda rea juhist
+    saveRow: Salvesta rea juhis
+    editCastOn: Muuda algset silmuste arvu
+    saveCastOn: Salvesta algne silmuste arv
+    notation: Kudumisjuhis
+    notationHint: 'Eralda sammud komadega. Näiteks k30 tähendab 30 parempidist silmust, p5 tähendab 5 pahempidist silmust ja [k1, YO] × 8 tähistab kordust.'
+    stitchTotal: '{count} s'
+    rowStartsWith: 'Silmuseid rea alguses: {count}'
+    remainingIncoming: 'Juhisega veel katmata silmuseid: {count}'
+    zeroIncoming: Kui silmused on juba loodud, sisesta nende arv reale 0.
+    steps: Üksikud sammud
+    placement: Asukoht
+    consumed: Kasutatavad algrea silmused
+    remaining: Kudumata jäävad silmused
+    delta: Aktiivsete silmuste muutus (märgiga)
+    note: Märkus
+    result: 'Silmuseid pärast seda rida: {count}'
+    partial: Juhis ei hõlma kõiki rea alguses olevaid silmuseid.
+    saveAndAdd: Salvesta ja lisa järgmine samm
+    earlier: Nihuta juhis ettepoole
+    later: Nihuta juhis tahapoole
+    edit: Muuda
+    duplicate: Dubleeri
+    remove: Eemalda
+    modes:
+      none: Asukohata
+      start: Pärast nii mitut silmust rea algusest
+      end: Enne nii mitut silmust rea lõpus
+      sequence: Järgmine samm
+    positions:
+      start: pärast silmust {count} rea algusest
+      end: enne viimast {count} silmust
+    targetRow: Sihtrida
+    changeType: Muudatuse tüüp
+    quantity: Kogus
+    saveChange: Salvesta muudatus
+    invalidChange: Sisesta sobiv rida ja silmuste arv.
+    operationNames:
+      increase: Kasvata
+      decrease: Kahanda
+      hold: Pane silmused ootele
+      resume: Too ootel silmused tagasi
+      knit: Paremkoes silmused (K)
+      purl: Pahempidised silmused (P)
+      knitToLast: Koo parempidi kuni viimaste silmusteni
+      purlToLast: Koo pahempidi kuni viimaste silmusteni
+      custom: Muu võte
+      note: Rea märkus
+    operations:
+      increase: Kasvata {count} võrra
+      decrease: Kahanda {count} võrra
+      hold: Pane {count} ootele
+      resume: Too {count} ootel silmust tagasi
+      knit: K{count}
+      purl: P{count}
+      knitToLast: Koo parempidi kuni viimase {count} silmuseni
+      purlToLast: Koo pahempidi kuni viimase {count} silmuseni
+      custom: 'Muu võte: kasuta {count} silmust, muuda arvu {delta} võrra'
   autosave:
     saving: Salvestamine brauserisse
     saved: Brauserisse salvestatud

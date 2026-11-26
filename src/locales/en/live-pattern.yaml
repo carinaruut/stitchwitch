@@ -19,6 +19,8 @@ livePattern:
     defaultName: My live pattern
     name: Project name
     nameRequired: Enter a project name.
+    castOnStitches: Starting cast-on stitches
+    castOnHint: Cast-on stitches are the starting count, not completed row 1.
     create: Create live project
   workspace:
     eyebrow: Live Pattern
@@ -36,6 +38,75 @@ livePattern:
     confirmResetTitle: Reset live counter?
     confirmResetMessage: The completed count returns to zero. No drawn chart or Tracker progress will change.
     confirmResetAction: Reset counter
+  stitches:
+    title: Stitch count
+    active: active
+    held: held
+    activeValue: 'Active stitches: {count}'
+    heldValue: 'Held stitches: {count}'
+    castOn: 'Cast on {count} stitches'
+    savedSteps: This row contains previously recorded steps. You can edit its row note here; the saved steps are preserved.
+    rowNote: Row note (optional)
+    history: Row instructions
+    writeRow: Write row {row}
+    editRow: Edit row
+    saveRow: Save row instructions
+    editCastOn: Edit cast-on
+    saveCastOn: Save cast-on
+    notation: Knitting instructions
+    notationHint: 'Separate steps with commas. Use k30 for 30 knit stitches, p5 for 5 purl stitches, or [k1, YO] × 8 for a repeat.'
+    stitchTotal: '{count} sts'
+    rowStartsWith: 'Stitches at the start of this row: {count}'
+    remainingIncoming: 'Stitches not yet covered by this instruction: {count}'
+    zeroIncoming: If you have already cast on, enter your starting stitch count in Row 0.
+    steps: Individual steps
+    placement: Placement
+    consumed: Incoming stitches used
+    remaining: Stitches left unworked
+    delta: Active stitch change (signed)
+    note: Note
+    result: 'Stitches after this row: {count}'
+    partial: This sequence does not cover all incoming stitches.
+    saveAndAdd: Save and add next step
+    earlier: Move instruction earlier
+    later: Move instruction later
+    edit: Edit
+    duplicate: Duplicate
+    remove: Remove
+    modes:
+      none: No position
+      start: After this many stitches from the start
+      end: Before this many stitches at the end
+      sequence: Next in sequence
+    positions:
+      start: after stitch {count} from the start
+      end: before the last {count} stitches
+    targetRow: Target row
+    changeType: Change type
+    quantity: Quantity
+    saveChange: Save change
+    invalidChange: Enter a valid row and stitch quantity.
+    operationNames:
+      increase: Increase
+      decrease: Decrease
+      hold: Put stitches on hold
+      resume: Return held stitches
+      knit: Knit stitches (K)
+      purl: Purl stitches (P)
+      knitToLast: Knit to last stitches
+      purlToLast: Purl to last stitches
+      custom: Custom technique
+      note: Row note
+    operations:
+      increase: Increase by {count}
+      decrease: Decrease by {count}
+      hold: Put {count} on hold
+      resume: Return {count} held stitches
+      knit: K{count}
+      purl: P{count}
+      knitToLast: Knit to last {count}
+      purlToLast: Purl to last {count}
+      custom: 'Custom: use {count} stitches, change by {delta}'
   autosave:
     saving: Saving in browser
     saved: Saved in browser

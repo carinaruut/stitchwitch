@@ -1,5 +1,6 @@
-import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_NAME_LENGTH, type LiveProject, type NewLiveProject } from '../../../types/livePattern'
+import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
+import { evaluateLiveStitchOperations } from './stitchCounts'
 
 export function createLiveProject(input: NewLiveProject): LiveProject {
   return asLiveProject({
@@ -7,6 +8,8 @@ export function createLiveProject(input: NewLiveProject): LiveProject {
     version: 1,
     name: input.name,
     completedRows: 0,
+    castOnStitches: input.castOnStitches ?? 0,
+    stitchOperations: [],
   })
 }
 
@@ -21,10 +24,67 @@ export function asLiveProject(value: unknown): LiveProject {
     || (source.completedRows as number) < 0
     || (source.completedRows as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS) throw appError('liveProject.completedRows')
 
-  return {
+  const castOnStitches = source.castOnStitches ?? 0
+  if (!Number.isSafeInteger(castOnStitches)
+    || (castOnStitches as number) < 0
+    || (castOnStitches as number) > MAX_LIVE_STITCHES) throw appError('liveProject.castOnStitches')
+
+  const rawOperations = source.stitchOperations ?? []
+  if (!Array.isArray(rawOperations) || rawOperations.length > MAX_LIVE_STITCH_OPERATIONS) throw appError('liveProject.stitchOperations')
+  const ids = new Set<string>()
+  const stitchOperations = rawOperations.map((value, index): LiveStitchOperation => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.stitchOperations')
+    const operation = value as Record<string, unknown>
+    const kind = operation.kind as LiveStitchOperationKind
+    const quantity = operation.quantity as number
+    const row = operation.row as number
+    const id = operation.id === undefined ? `legacy-${index}` : operation.id
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || ids.has(id)
+      || !Number.isSafeInteger(operation.row)
+      || (operation.row as number) < 1
+      || (operation.row as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS
+      || !Number.isSafeInteger(operation.quantity)
+      || quantity < (kind === 'custom' || kind === 'knitToLast' || kind === 'purlToLast' ? 0 : 1)
+      || (operation.quantity as number) > MAX_LIVE_STITCHES
+      || !LIVE_STITCH_KINDS.includes(kind)) throw appError('liveProject.stitchOperations')
+    ids.add(id)
+    const clean: LiveStitchOperation = { id, row, kind, quantity }
+    if (operation.technique !== undefined) {
+      if (typeof operation.technique !== 'string' || !Object.hasOwn(LIVE_STITCH_TECHNIQUES, operation.technique)) throw appError('liveProject.stitchOperations')
+      const technique = operation.technique as LiveStitchTechnique
+      if (LIVE_STITCH_TECHNIQUES[technique].kind !== kind) throw appError('liveProject.stitchOperations')
+      clean.technique = technique
+    }
+    if (operation.position !== undefined) {
+      const position = operation.position as Record<string, unknown> | null
+      if (position?.from === 'sequence') clean.position = { from: 'sequence' }
+      else if ((position?.from === 'start' || position?.from === 'end') && Number.isSafeInteger(position.count)
+        && (position.count as number) >= 0 && (position.count as number) <= MAX_LIVE_STITCHES) {
+        clean.position = { from: position.from, count: position.count as number }
+      } else throw appError('liveProject.stitchOperations')
+    }
+    if (operation.note !== undefined) {
+      if (typeof operation.note !== 'string' || operation.note.length > 500) throw appError('liveProject.stitchOperations')
+      if (operation.note.trim()) clean.note = operation.note.trim()
+    }
+    if (kind === 'note' && !clean.note) throw appError('liveProject.stitchOperations')
+    if (kind === 'custom') {
+      const delta = operation.delta as number
+      if (!Number.isSafeInteger(delta) || Math.abs(delta) > MAX_LIVE_STITCHES || quantity + delta < 0) throw appError('liveProject.stitchOperations')
+      clean.delta = delta
+    }
+    return clean
+  })
+  const evaluated = evaluateLiveStitchOperations(castOnStitches as number, stitchOperations)
+
+  const project: LiveProject = {
     format: 'stitch-live',
     version: 1,
     name,
     completedRows: source.completedRows as number,
+    castOnStitches: castOnStitches as number,
+    stitchOperations: evaluated.map(entry => entry.operation),
   }
+  if (new TextEncoder().encode(JSON.stringify(project)).length > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
+  return project
 }

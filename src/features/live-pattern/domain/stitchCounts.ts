@@ -1,0 +1,81 @@
+import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
+import { appError } from '../../../utils/appError'
+
+export interface LiveStitchCounts {
+  active: number
+  held: number
+}
+
+export interface EvaluatedLiveStitchOperation {
+  operation: LiveStitchOperation
+  before: LiveStitchCounts
+  after: LiveStitchCounts
+  incoming: number
+  start?: number
+  cursor: number
+}
+
+function copyCounts(counts: LiveStitchCounts): LiveStitchCounts {
+  return { active: counts.active, held: counts.held }
+}
+
+export function applyLiveStitchOperation(counts: LiveStitchCounts, operation: LiveStitchOperation): LiveStitchCounts {
+  const next = copyCounts(counts)
+  if (operation.kind === 'increase') next.active += operation.quantity
+  if (operation.kind === 'decrease') next.active -= operation.quantity
+  if (operation.kind === 'custom') next.active += operation.delta ?? 0
+  if (operation.kind === 'hold') {
+    next.active -= operation.quantity
+    next.held += operation.quantity
+  }
+  if (operation.kind === 'resume') {
+    next.active += operation.quantity
+    next.held -= operation.quantity
+  }
+  if (next.active < 0) throw appError('liveProject.activeStitches')
+  if (next.held < 0) throw appError('liveProject.heldStitches')
+  if (next.active > MAX_LIVE_STITCHES || next.held > MAX_LIVE_STITCHES) throw appError('liveProject.stitchLimit')
+  return next
+}
+
+export function evaluateLiveStitchOperations(castOnStitches: number, operations: readonly LiveStitchOperation[]): EvaluatedLiveStitchOperation[] {
+  let counts: LiveStitchCounts = { active: castOnStitches, held: 0 }
+  let row = 0
+  let incoming = castOnStitches
+  let cursor = 0
+  return operations
+    .map((operation, index) => ({ operation, index }))
+    .sort((left, right) => left.operation.row - right.operation.row || left.index - right.index)
+    .map(({ operation }) => {
+      if (operation.row !== row) {
+        row = operation.row
+        incoming = counts.active
+        cursor = 0
+      }
+      const { kind, quantity, technique, position } = operation
+      const toLast = kind === 'knitToLast' || kind === 'purlToLast'
+      const work = kind === 'knit' || kind === 'purl' || toLast
+      const consumes = technique ? LIVE_STITCH_TECHNIQUES[technique].consumes * quantity
+        : work || kind === 'hold' || kind === 'custom' || kind === 'decrease' ? quantity : 0
+      // Unpositioned legacy changes affect totals without claiming a location in the row.
+      let start: number | undefined
+      if (position || work) {
+        start = position?.from === 'start' ? position.count
+          : position?.from === 'end' ? incoming - position.count : cursor
+        const end = toLast ? incoming - quantity : start + consumes
+        if (position?.from === 'sequence' && end > incoming) throw appError('liveProject.rowStitchShortfall', { row, needed: end, available: incoming })
+        if (start < cursor || end < start || end > incoming) throw appError('liveProject.stitchPosition', { row })
+        cursor = end
+      } else if ((technique || kind === 'custom') && consumes > counts.active) {
+        throw appError('liveProject.stitchPosition', { row })
+      }
+      const before = copyCounts(counts)
+      counts = applyLiveStitchOperation(counts, operation)
+      return { operation, before, after: copyCounts(counts), incoming, start, cursor }
+    })
+}
+
+export function liveStitchCountsAtRow(castOnStitches: number, operations: readonly LiveStitchOperation[], row: number): LiveStitchCounts {
+  const evaluated = evaluateLiveStitchOperations(castOnStitches, operations.filter(operation => operation.row <= row))
+  return evaluated.at(-1)?.after ?? { active: castOnStitches, held: 0 }
+}

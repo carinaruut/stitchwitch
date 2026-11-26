@@ -6,6 +6,7 @@ import LivePatternNavbar from '../features/live-pattern/components/LivePatternNa
 import WorkspaceNavigation from '../shell/components/WorkspaceNavigation.vue'
 import LiveProjectTabs from '../features/live-pattern/components/LiveProjectTabs.vue'
 import LiveRowCounter from '../features/live-pattern/components/LiveRowCounter.vue'
+import LiveStitchCounter from '../features/live-pattern/components/LiveStitchCounter.vue'
 import NewLiveProjectModal from '../features/live-pattern/components/NewLiveProjectModal.vue'
 import { useLiveProjects } from '../features/live-pattern/composables/useLiveProjects'
 import { downloadLiveProject, readLiveProjectFile } from '../features/live-pattern/composables/useLiveProjectFiles'
@@ -203,6 +204,10 @@ onBeforeUnmount(() => {
 
             <LiveRowCounter
               :key="activeSession.id"
+              :session="activeSession"
+            />
+            <LiveStitchCounter
+              :key="`stitches-${activeSession.id}`"
               :session="activeSession"
             />
           </div>
