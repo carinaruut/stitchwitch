@@ -50,6 +50,7 @@ livePattern:
     history: Row instructions
     writeRow: Write row {row}
     editRow: Edit row
+    removeRow: Remove row
     saveRow: Save row instructions
     editCastOn: Edit cast-on
     saveCastOn: Save cast-on

@@ -133,6 +133,29 @@ test('edits a row note without adding stitches and preserves it in the project f
   await expect(rowTwo.getByText('k32 — 32 sts')).toBeVisible()
 })
 
+test('removes completed rows, renumbers later instructions, and saves the new progress', async ({ page }) => {
+  await page.goto('/#/live')
+  const rows = page.getByRole('list', { name: 'Row instructions' })
+  await rows.getByRole('button', { name: 'Edit cast-on' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('30')
+  await dialog.getByRole('button', { name: 'Save cast-on' }).click()
+  await writeRow(page, 1, 'k30, YO')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+
+  await rows.locator(':scope > li[value="1"]').getByRole('button', { name: 'Edit row' }).click()
+  await dialog.getByRole('button', { name: 'Remove row' }).click()
+  await expect(rows.locator(':scope > li[value="1"]')).toContainText('k30 — 30 sts')
+  await expect(rows.locator(':scope > li[value="2"]')).toHaveCount(0)
+  await expect(page.locator('output[aria-label="Completed rows: 1"]')).toHaveText('1')
+  await expect(page.locator('output[aria-label="Active stitches: 30"]')).toBeVisible()
+  await expect(page.getByText('Saved in browser')).toBeVisible()
+  await page.reload()
+  await expect(rows.locator(':scope > li[value="1"]')).toContainText('k30 — 30 sts')
+  await expect(page.locator('output[aria-label="Completed rows: 1"]')).toHaveText('1')
+})
+
 test('writes readable rows and corrects the cast-on count when a row is short', async ({ page }) => {
   await page.goto('/#/live')
   const castOnRow = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li[value="0"]')

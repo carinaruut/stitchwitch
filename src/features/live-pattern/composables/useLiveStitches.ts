@@ -23,7 +23,19 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     project.value.castOnStitches = asLiveProject({ ...project.value, castOnStitches }).castOnStitches
   }
 
-  return { current, timeline, commit, setCastOn }
+  function removeRow(row: number) {
+    const currentProject = project.value
+    if (row < 1 || !currentProject.stitchOperations.some(operation => operation.row === row)) return
+    project.value = asLiveProject({
+      ...currentProject,
+      completedRows: currentProject.completedRows - Number(row <= currentProject.completedRows),
+      stitchOperations: currentProject.stitchOperations.flatMap(operation =>
+        operation.row === row ? [] : [operation.row > row ? { ...operation, row: operation.row - 1 } : operation],
+      ),
+    })
+  }
+
+  return { current, timeline, commit, setCastOn, removeRow }
 }
 
 export type LiveStitchesController = ReturnType<typeof useLiveStitches>
