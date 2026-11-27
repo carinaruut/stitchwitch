@@ -136,6 +136,20 @@ livePattern:
       knitToLast: Koo parempidi kuni viimase {count} silmuseni
       purlToLast: Koo pahempidi kuni viimase {count} silmuseni
       custom: 'Muu võte: kasuta {count} silmust, muuda arvu {delta} võrra'
+  written:
+    actions: Kirjalike juhiste eksport
+    download: Laadi juhised alla (.txt)
+    print: Prindi juhised / PDF
+    title: '{name} — Kirjalikud juhised'
+    partTitle: 'Osa: {title}'
+    rowRange: 'Read {first}–{last}'
+    unrecorded: Kudumisjuhiseid pole salvestatud.
+    note: 'Märkus: {note}'
+    unknownTechnique: '{text} (võte on märkimata)'
+    unknownPlacement: asukoht on märkimata
+    positioned: '{text} — {placement}'
+    sequence: järgmine toiming reas
+    error: Kudumisjuhiseid ei õnnestunud eksportida.
   autosave:
     saving: Salvestamine brauserisse
     saved: Brauserisse salvestatud

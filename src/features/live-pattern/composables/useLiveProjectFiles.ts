@@ -5,8 +5,12 @@ import { asLiveProject } from '../domain/liveProject'
 export { MAX_LIVE_PROJECT_FILE_SIZE }
 
 export function safeLiveProjectFilename(name: string): string {
+  return `${safeLiveProjectBasename(name)}.stitch-live`
+}
+
+function safeLiveProjectBasename(name: string): string {
   const safe = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  return `${safe || 'my-live-pattern'}.stitch-live`
+  return safe || 'my-live-pattern'
 }
 
 export function createLiveProjectFile(project: LiveProject) {
@@ -19,7 +23,14 @@ export function createLiveProjectFile(project: LiveProject) {
 }
 
 export function downloadLiveProject(project: LiveProject) {
-  const file = createLiveProjectFile(project)
+  downloadFile(createLiveProjectFile(project))
+}
+
+export function downloadLiveWrittenText(name: string, text: string) {
+  downloadFile(new File([text], `${safeLiveProjectBasename(name)}-instructions.txt`, { type: 'text/plain;charset=utf-8' }))
+}
+
+function downloadFile(file: File) {
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url

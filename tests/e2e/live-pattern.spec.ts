@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 async function writeRow(page: Page, row: number, notation: string) {
   await page.getByRole('button', { name: `Write row ${row}`, exact: true }).click()
@@ -298,6 +299,55 @@ test('writes readable rows and corrects the cast-on count when a row is short', 
   await page.reload()
   await expect(castOnRow).toContainText('Cast on 30 stitches')
   await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
+})
+
+test('exports imported live instructions in cast-on-first order for text and print', async ({ page }) => {
+  await page.goto('/#/live')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'export-sample.stitch-live', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      format: 'stitch-live', version: 2, name: 'Export Sample', activePartId: 'body', parts: [
+        { id: 'body', title: 'Body', note: 'Work flat.', completedRows: 1, castOnStitches: 20, stitchOperations: [
+          { row: 2, kind: 'decrease', technique: 'K2tog', quantity: 2, position: { from: 'end', count: 6 } },
+          { row: 1, kind: 'increase', technique: 'M1L', quantity: 4, position: { from: 'start', count: 4 } },
+          { row: 2, kind: 'note', quantity: 1, note: 'Check fit.' },
+        ] },
+        { id: 'sleeve', title: 'Sleeve', note: '', completedRows: 0, castOnStitches: 8, stitchOperations: [] },
+      ],
+    })),
+  })
+  await expect(page.getByRole('heading', { name: 'Export Sample', exact: true })).toBeVisible()
+  const liveRows = page.getByRole('list', { name: 'Row instructions' })
+  await expect(liveRows.getByRole('listitem').locator('strong')).toHaveText(['Row 2', 'Row 1', 'Row 0'])
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download instructions (.txt)' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('export-sample-instructions.txt')
+  const text = await readFile(await download.path(), 'utf8')
+  expect(text.split('\n')).toEqual([
+    'Export Sample — Written instructions', '', 'Part: Body', 'Work flat.', '',
+    'Row 0:', '  Cast on 20 stitches', '', 'Row 1:', '  M1L × 4 — after stitch 4 from the start (24)', '',
+    'Row 2:', '  K2tog × 2 — before the last 6 stitches (22)', '  Note: Check fit.',
+    '', 'Part: Sleeve', 'Row 0:', '  Cast on 8 stitches', '',
+  ])
+
+  await page.evaluate(() => {
+    window.print = () => document.body.setAttribute('data-print-requested', 'true')
+  })
+  await page.getByRole('button', { name: 'Print instructions / PDF' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'true')
+  await page.emulateMedia({ media: 'print' })
+  const printout = page.getByRole('article', { name: 'Export Sample — Written instructions' })
+  await expect(printout).toBeVisible()
+  await expect(liveRows).toBeHidden()
+  await expect(printout.getByRole('heading', { level: 3 })).toHaveText(['Row 0:', 'Row 1:', 'Row 2:', 'Row 0:'])
+  await expect(printout).toContainText('M1L × 4 — after stitch 4 from the start (24)')
+  await expect(printout).toContainText('K2tog × 2 — before the last 6 stitches (22)')
+  await expect(printout).toContainText('Note: Check fit.')
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await page.emulateMedia({ media: 'screen' })
+  await expect(printout).toHaveCount(0)
+  await expect(liveRows).toBeVisible()
 })
 
 test('live tabs, files, and drawn projects stay independent', async ({ page }) => {
