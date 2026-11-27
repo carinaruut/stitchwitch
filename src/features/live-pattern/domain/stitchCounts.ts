@@ -38,10 +38,10 @@ export function applyLiveStitchOperation(counts: LiveStitchCounts, operation: Li
   return next
 }
 
-export function evaluateLiveStitchOperations(castOnStitches: number, operations: readonly LiveStitchOperation[]): EvaluatedLiveStitchOperation[] {
-  let counts: LiveStitchCounts = { active: castOnStitches, held: 0 }
+export function evaluateLiveStitchOperations(castOnStitches: number | LiveStitchCounts, operations: readonly LiveStitchOperation[]): EvaluatedLiveStitchOperation[] {
+  let counts = typeof castOnStitches === 'number' ? { active: castOnStitches, held: 0 } : castOnStitches
   let row = 0
-  let incoming = castOnStitches
+  let incoming = counts.active
   let cursor = 0
   return operations
     .map((operation, index) => ({ operation, index }))

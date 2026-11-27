@@ -1,5 +1,6 @@
-import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
+import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_MIRROR_NOTATION_LENGTH, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
+import { parseRowNotation } from './rowNotation'
 import { evaluateLiveStitchOperations } from './stitchCounts'
 
 const INITIAL_PART_ID = 'initial'
@@ -7,7 +8,7 @@ const INITIAL_PART_ID = 'initial'
 export function createLiveProject(input: NewLiveProject): LiveProject {
   return asLiveProject({
     format: 'stitch-live',
-    version: 2,
+    version: 3,
     name: input.name,
     activePartId: INITIAL_PART_ID,
     parts: [{ id: INITIAL_PART_ID, title: input.name, note: '', completedRows: 0, castOnStitches: input.castOnStitches ?? 0, stitchOperations: [] }],
@@ -17,7 +18,7 @@ export function createLiveProject(input: NewLiveProject): LiveProject {
 export function asLiveProject(value: unknown): LiveProject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.invalid')
   const source = value as Record<string, unknown>
-  if (source.format !== 'stitch-live' || (source.version !== 1 && source.version !== 2)) throw appError('liveProject.unsupportedFile')
+  if (source.format !== 'stitch-live' || (source.version !== 1 && source.version !== 2 && source.version !== 3)) throw appError('liveProject.unsupportedFile')
 
   const name = typeof source.name === 'string' ? source.name.trim() : ''
   if (!name || name.length > MAX_LIVE_PROJECT_NAME_LENGTH) throw appError('liveProject.name')
@@ -27,13 +28,13 @@ export function asLiveProject(value: unknown): LiveProject {
   if (!Array.isArray(rawParts) || rawParts.length === 0 || rawParts.length > MAX_LIVE_PARTS) throw appError('liveProject.parts')
   const partIds = new Set<string>()
   const parts = rawParts.map(value => {
-    const part = asLivePart(value)
+    const part = asLivePart(value, source.version === 3)
     if (partIds.has(part.id)) throw appError('liveProject.parts')
     partIds.add(part.id)
     return part
   })
   if (typeof activePartId !== 'string' || !partIds.has(activePartId)) throw appError('liveProject.parts')
-  const project: LiveProject = { format: 'stitch-live', version: 2, name, activePartId, parts }
+  const project: LiveProject = { format: 'stitch-live', version: 3, name, activePartId, parts }
   if (new TextEncoder().encode(JSON.stringify(project)).length > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
   return project
 }
@@ -46,7 +47,27 @@ export function withActiveLivePart(project: LiveProject, changes: Partial<Omit<L
   return asLiveProject({ ...project, parts: project.parts.map(part => part.id === project.activePartId ? { ...part, ...changes } : part) })
 }
 
-function asLivePart(value: unknown): LivePart {
+function asMirror(value: unknown): LivePart['mirror'] {
+  if (!value || typeof value !== 'object' || !('overrides' in value) || !Array.isArray(value.overrides)
+    || value.overrides.length > MAX_LIVE_STITCH_OPERATIONS) throw appError('liveProject.mirror')
+  const mode = 'mode' in value ? value.mode : undefined
+  if (mode !== undefined && mode !== 'flat' && mode !== 'circular') throw appError('liveProject.mirror')
+  const seen = new Set<number>()
+  let remaining = MAX_LIVE_STITCH_OPERATIONS
+  const overrides = value.overrides.map((item: unknown) => {
+    if (!item || typeof item !== 'object' || !('row' in item) || !('notation' in item)) throw appError('liveProject.mirror')
+    const { row, notation } = item
+    if (typeof row !== 'number' || !Number.isSafeInteger(row) || row < 1 || row > MAX_LIVE_PROJECT_COMPLETED_ROWS || seen.has(row)
+      || typeof notation !== 'string' || notation.length > MAX_LIVE_MIRROR_NOTATION_LENGTH || !notation.trim()) throw appError('liveProject.mirror')
+    seen.add(row)
+    // Only validate syntax here. A correction can become incompatible with a later source edit.
+    remaining -= parseRowNotation(notation, row, remaining).length
+    return { row, notation: notation.trim() }
+  })
+  return { ...(mode !== undefined ? { mode } : {}), overrides: overrides.sort((a, b) => a.row - b.row) }
+}
+
+function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.parts')
   const source = value as Record<string, unknown>
   const { id, note } = source
@@ -118,5 +139,6 @@ function asLivePart(value: unknown): LivePart {
     completedRows: source.completedRows as number,
     castOnStitches: castOnStitches as number,
     stitchOperations: evaluated.map(entry => entry.operation),
+    ...(acceptsMirror && source.mirror !== undefined ? { mirror: asMirror(source.mirror) } : {}),
   }
 }

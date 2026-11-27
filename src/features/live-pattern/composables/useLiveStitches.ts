@@ -5,7 +5,7 @@ import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 
 export function useLiveStitches(project: Ref<LiveProject>) {
   const part = computed(() => activeLivePart(project.value))
-  const canResetRows = computed(() => part.value.completedRows > 0 || part.value.stitchOperations.length > 0)
+  const canResetRows = computed(() => part.value.completedRows > 0 || part.value.stitchOperations.length > 0 || !!part.value.mirror?.overrides.length)
   const timeline = computed(() => evaluateLiveStitchOperations(part.value.castOnStitches, part.value.stitchOperations))
   const current = computed(() => {
     const entries = timeline.value
@@ -33,12 +33,17 @@ export function useLiveStitches(project: Ref<LiveProject>) {
       stitchOperations: currentPart.stitchOperations.flatMap(operation =>
         operation.row === row ? [] : [operation.row > row ? { ...operation, row: operation.row - 1 } : operation],
       ),
+      ...(currentPart.mirror && { mirror: { ...currentPart.mirror, overrides: currentPart.mirror.overrides.flatMap(override =>
+        override.row === row ? [] : [{ ...override, row: override.row - Number(override.row > row) }],
+      ) } }),
     })
   }
 
   function resetRows() {
     if (!canResetRows.value) return
-    project.value = withActiveLivePart(project.value, { completedRows: 0, stitchOperations: [] })
+    project.value = withActiveLivePart(project.value, {
+      completedRows: 0, stitchOperations: [], ...(part.value.mirror && { mirror: { ...part.value.mirror, overrides: [] } }),
+    })
   }
 
   return { current, timeline, commit, setCastOn, removeRow, canResetRows, resetRows }

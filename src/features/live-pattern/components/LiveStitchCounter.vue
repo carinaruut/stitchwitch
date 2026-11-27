@@ -10,6 +10,7 @@ import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
+import LiveMirrorComparison from './LiveMirrorComparison.vue'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -22,6 +23,7 @@ const shapingOpen = ref(false)
 const rowInstructions = ref<HTMLTextAreaElement | null>(null)
 const shapingButton = ref<HTMLButtonElement | null>(null)
 const castOnOpen = ref(false)
+const mirrorShown = ref(false)
 const resetRowsOpen = ref(false)
 const writeRowButton = ref<HTMLButtonElement | null>(null)
 const setupError = ref('')
@@ -52,6 +54,8 @@ function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>) {
         : tokens.every(token => token !== undefined) ? formatRowNotation(tokens as string[]) : '',
       knitAll,
       after: entries.at(-1)!.after.active,
+      held: entries.at(-1)!.after.held,
+      transfers: steps.some(operation => operation.kind === 'hold' || operation.kind === 'resume'),
       partial: remaining > 0 && entries.some(entry => entry.operation.position?.from === 'sequence'),
     }
   })
@@ -208,7 +212,15 @@ function instruction(operation: LiveStitchOperation) {
         </div>
       </div>
 
+      <LiveMirrorComparison
+        v-model:shown="mirrorShown"
+        :session="session"
+        @edit-original="openRow"
+        @edit-cast-on="openCastOn"
+      />
+
       <ol
+        v-if="!mirrorShown"
         reversed
         class="grid divide-y divide-base-300 border-t border-base-300"
         :aria-label="t('livePattern.stitches.history')"
@@ -225,7 +237,9 @@ function instruction(operation: LiveStitchOperation) {
               v-if="row.steps.length"
               class="break-words"
             >
-              {{ row.knitAll && row.after === 0 ? '' : `${row.notation || row.steps.map(instruction).join(', ')} — ` }}{{ t('livePattern.stitches.stitchTotal', { count: n(row.after, 'integer') }) }}
+              {{ row.knitAll && row.after === 0 ? '' : `${row.notation || row.steps.map(instruction).join(', ')} — ` }}{{ row.transfers
+                ? t('livePattern.written.transferTotal', { active: n(row.after, 'integer'), held: n(row.held, 'integer') })
+                : t('livePattern.stitches.stitchTotal', { count: n(row.after, 'integer') }) }}
             </p>
             <template
               v-for="entry in row.entries"
@@ -380,7 +394,9 @@ function instruction(operation: LiveStitchOperation) {
         </p>
         <template v-else-if="rowDraft?.row">
           <p class="font-semibold">
-            {{ t('livePattern.stitches.result', { count: n(rowDraft.row.after, 'integer') }) }}
+            {{ rowDraft.row.transfers
+              ? t('livePattern.written.transferTotal', { active: n(rowDraft.row.after, 'integer'), held: n(rowDraft.row.held, 'integer') })
+              : t('livePattern.stitches.result', { count: n(rowDraft.row.after, 'integer') }) }}
           </p>
           <p
             v-if="rowDraft.row.partial"

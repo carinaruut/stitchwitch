@@ -3,7 +3,7 @@ import { appError } from '../../../utils/appError'
 
 const techniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
 
-export function parseRowNotation(text: string, row: number): LiveStitchOperation[] {
+export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STITCH_OPERATIONS): LiveStitchOperation[] {
   const operations: LiveStitchOperation[] = []
   const groups: string[] = []
   let bracket = false
@@ -21,11 +21,18 @@ export function parseRowNotation(text: string, row: number): LiveStitchOperation
     const repeat = /^\[([^\]]+)\]\s*[x×]\s*(\d+)$/i.exec(group)
     const times = repeat ? Number(repeat[2]) : 1
     const tokens = repeat ? repeat[1]!.split(/\s*,\s*/) : [group]
-    if (!Number.isSafeInteger(times) || times < 1 || operations.length + times * tokens.length > MAX_LIVE_STITCH_OPERATIONS) {
+    if (!Number.isSafeInteger(times) || times < 1 || operations.length + times * tokens.length > limit) {
       throw appError('liveProject.stitchOperations')
     }
     const steps = tokens.map((token): LiveStitchOperation => {
       const base = { row, position: { from: 'sequence' } as const }
+      const transfer = /^(hold|resume)\s+(\d+)(?:\s+sts)?$/i.exec(token.trim())
+      if (transfer) {
+        const quantity = Number(transfer[2])
+        if (quantity >= 1 && quantity <= MAX_LIVE_STITCHES) {
+          return { ...base, kind: transfer[1]!.toLowerCase() === 'hold' ? 'hold' : 'resume', quantity }
+        }
+      }
       const work = /^(k(?:nit)?|p(?:url)?)\s*(to\s+last\s+)?(\d+)(?:\s+sts)?$/i.exec(token.trim())
       if (work) {
         const quantity = Number(work[3])
@@ -48,6 +55,7 @@ export function parseRowNotation(text: string, row: number): LiveStitchOperation
 export function rowNotationToken(operation: LiveStitchOperation): string | undefined {
   if (operation.position && operation.position.from !== 'sequence') return undefined
   const { kind, quantity, technique } = operation
+  if ((kind === 'hold' || kind === 'resume') && operation.position) return `${kind} ${quantity}`
   if (technique && operation.position) return quantity === 1 ? technique : `${technique} × ${quantity}`
   if (kind === 'knit' || kind === 'purl') return `${kind === 'knit' ? 'k' : 'p'}${quantity}`
   if (kind === 'knitToLast' || kind === 'purlToLast') return `${kind === 'knitToLast' ? 'k' : 'p'} to last ${quantity}`

@@ -55,6 +55,7 @@ liveProject:
   shapingCount: 'Vali 1 kuni {max} muudatust reale, millel on algsilmuseid.'
   shapingFit: Need muudatused ei mahu olemasolevate silmuste ja servaseadete piiresse.
   shapingPosition: Kontrolli asukohti. Muudatused ei tohi kattuda ning M1 vajab omaette vahet silmuste vahel.
+  mirror: See projekt sisaldab vigaseid peegelpildi seadeid või parandusi.
   rowNotation: '„{token}” ei ole arusaadav. Kasuta kudumisjuhise lühendeid, näiteks k3, M1L, p5 või YO.'
   activeStitches: Selle muudatuse järel oleks aktiivsete silmuste arv negatiivne.
   heldStitches: See muudatus kasutaks rohkem ootel silmuseid, kui neid on.

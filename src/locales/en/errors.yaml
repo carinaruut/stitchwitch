@@ -55,6 +55,7 @@ liveProject:
   shapingCount: 'Choose 1 to {max} changes for a row with starting stitches.'
   shapingFit: These changes do not fit the available stitches and edge settings.
   shapingPosition: Check the positions. Changes must fit without overlap, and M1 needs its own gap between stitches.
+  mirror: This live project contains invalid mirror settings or corrections.
   rowNotation: 'Could not read “{token}”. Use knitting notation such as k3, M1L, p5, or YO.'
   activeStitches: This change would make the active stitch count negative.
   heldStitches: This change would use more held stitches than are available.

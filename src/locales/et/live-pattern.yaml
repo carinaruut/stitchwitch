@@ -83,7 +83,7 @@ livePattern:
     editCastOn: Muuda algset silmuste arvu
     saveCastOn: Salvesta algne silmuste arv
     notation: Kudumisjuhis
-    notationHint: 'Eralda sammud komadega. Näiteks k30 tähendab 30 parempidist silmust, p5 tähendab 5 pahempidist silmust ja [k1, YO] × 8 tähistab kordust.'
+    notationHint: 'Eralda sammud komadega. k30 tähendab 30 parempidist silmust, p5 viit pahempidist silmust ja [k1, YO] × 8 kordust. Kasuta hold 8, et tõsta 8 silmust abilõngale, ja resume 8, et need uuesti töösse võtta.'
     stitchTotal: '{count} s'
     rowStartsWith: 'Silmuseid rea alguses: {count}'
     remainingIncoming: 'Juhisega veel katmata silmuseid: {count}'
@@ -136,12 +136,36 @@ livePattern:
       knitToLast: Koo parempidi kuni viimase {count} silmuseni
       purlToLast: Koo pahempidi kuni viimase {count} silmuseni
       custom: 'Muu võte: kasuta {count} silmust, muuda arvu {delta} võrra'
+  mirror:
+    create: Loo peegelpilt
+    show: Näita peegelpilti
+    hide: Peida peegelpilt
+    remove: Eemalda peegelpilt
+    removeTitle: Kas eemaldada peegelpilt?
+    removeMessage: Peegelpilt ja selle parandused eemaldatakse. Algne juhis ja edenemine säilivad.
+    comparison: Algse juhise ja peegelpildi võrdlus
+    original: Algne
+    side: Peegelpilt
+    knittingMode: Kudumisviis
+    flat: Edasi-tagasi
+    circular: Ringselt
+    custom: Muudetud peegelpilt
+    edit: Muuda peegelpilti
+    editTitle: 'Muuda rea {row} peegelpilti'
+    reset: Taasta automaatne peegelpilt
+    save: Salvesta peegelpildi rida
+    review: Kontrolli peegelpilti
+    reviewHelp: Enne juhise kasutamist kontrolli võtet, asukohta ja peegelpildi varasemaid ridu.
+    error: Peegelpilti ei õnnestunud uuendada.
   written:
     actions: Kirjalike juhiste eksport
     download: Laadi juhised alla (.txt)
     print: Prindi juhised / PDF
     title: '{name} — Kirjalikud juhised'
     partTitle: 'Osa: {title}'
+    originalTitle: 'Algne: {title}'
+    mirrorTitle: 'Peegelpilt: {title}'
+    transferTotal: '{active} töös, {held} ootel'
     rowRange: 'Read {first}–{last}'
     unrecorded: Kudumisjuhiseid pole salvestatud.
     note: 'Märkus: {note}'
@@ -149,6 +173,7 @@ livePattern:
     unknownPlacement: asukoht on märkimata
     positioned: '{text} — {placement}'
     sequence: järgmine toiming reas
+    startAfter: 'Alusta pärast {count} silmust rea algusest: {text}'
     error: Kudumisjuhiseid ei õnnestunud eksportida.
   autosave:
     saving: Salvestamine brauserisse
