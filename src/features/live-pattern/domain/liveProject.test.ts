@@ -27,7 +27,7 @@ describe('live project validation', () => {
 
     expect(project).toEqual({
       format: 'stitch-live',
-      version: 2,
+      version: 3,
       name: 'First glove',
       activePartId: 'initial',
       parts: [{ id: 'initial', title: 'First glove', note: '', completedRows: 12, castOnStitches: 0, stitchOperations: [] }],
@@ -42,7 +42,7 @@ describe('live project validation', () => {
     [null, 'errors.liveProject.invalid'],
     [[], 'errors.liveProject.invalid'],
     [{ format: 'stitch-project', version: 1 }, 'errors.liveProject.unsupportedFile'],
-    [{ format: 'stitch-live', version: 3 }, 'errors.liveProject.unsupportedFile'],
+    [{ format: 'stitch-live', version: 4 }, 'errors.liveProject.unsupportedFile'],
     [{ format: 'stitch-live', version: 1, name: ' ', completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'x'.repeat(MAX_LIVE_PROJECT_NAME_LENGTH + 1), completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'Glove', completedRows: -1 }, 'errors.liveProject.completedRows'],
@@ -63,6 +63,17 @@ describe('live project validation', () => {
     const part = activeLivePart(project)
     for (const invalid of [{ ...project, parts: [part, { ...part, title: 'Duplicate' }] }, { ...project, activePartId: 'missing' }]) {
       expect(() => asLiveProject(invalid)).toThrowError(expect.objectContaining({ translationKey: 'errors.liveProject.parts' }))
+    }
+  })
+
+  it('migrates v2 without a mirror and validates v3 corrections without dropping stale ones', () => {
+    const project = createLiveProject({ name: 'Glove', castOnStitches: 18 })
+    const overrides = [{ row: 1, notation: ' k20 ' }]
+    const parts = [{ ...activeLivePart(project), mirror: { overrides } }]
+    expect(activeLivePart(asLiveProject({ ...project, version: 2, parts })).mirror).toBeUndefined()
+    expect(activeLivePart(asLiveProject({ ...project, parts })).mirror?.overrides).toEqual([{ row: 1, notation: 'k20' }])
+    for (const invalid of [[...overrides, ...overrides], [{ row: 0, notation: 'k1' }], [{ row: 1, notation: 'unknown' }], [{ row: 1, notation: '[k1] × 10001' }]]) {
+      expect(() => asLiveProject({ ...project, parts: [{ ...parts[0], mirror: { overrides: invalid } }] })).toThrow()
     }
   })
 })

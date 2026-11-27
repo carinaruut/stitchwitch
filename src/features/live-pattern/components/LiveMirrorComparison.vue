@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppModal from '../../../shared/ui/AppModal.vue'
+import ConfirmModal from '../../../shared/ui/ConfirmModal.vue'
+import { MAX_LIVE_MIRROR_NOTATION_LENGTH, type LiveMirrorMode, type LivePart } from '../../../types/livePattern'
+import { localizedErrorMessage } from '../../../utils/appError'
+import type { LiveProjectSession } from '../composables/useLiveProjects'
+import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
+import { buildLiveMirror, type LiveMirrorRow } from '../domain/mirror'
+import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
+import { liveInstructionFormatter } from '../domain/writtenInstructions'
+
+const props = defineProps<{ session: LiveProjectSession }>()
+const shown = defineModel<boolean>('shown', { required: true })
+defineEmits<{ editOriginal: [row: number]; editCastOn: [] }>()
+const { n, t } = useI18n({ useScope: 'global' })
+const project = props.session.project
+const part = computed(() => activeLivePart(project.value))
+const rows = computed(() => shown.value ? buildLiveMirror(part.value).reverse() : [])
+const editing = ref<number>()
+const notation = ref('')
+const editorError = ref('')
+const actionError = ref('')
+const removing = ref(false)
+const editingRow = computed(() => rows.value.find(row => row.number === editing.value))
+const formatter = liveInstructionFormatter(t, count => n(count, 'integer'))
+
+function setMirror(mirror: LivePart['mirror']) {
+  project.value = withActiveLivePart(project.value, { mirror })
+}
+
+const mode = computed({
+  get: (): LiveMirrorMode => part.value.mirror?.mode ?? 'flat',
+  set: (value: LiveMirrorMode) => {
+    const mirror = part.value.mirror
+    if (!mirror) return
+    actionError.value = ''
+    try {
+      setMirror({ ...mirror, mode: value })
+    } catch (error) {
+      actionError.value = localizedErrorMessage(error, t) ?? t('livePattern.mirror.error')
+    }
+  },
+})
+
+function changeMirror(enable: boolean) {
+  actionError.value = ''
+  try {
+    setMirror(enable ? { overrides: [] } : undefined)
+    shown.value = false
+    removing.value = false
+  } catch (error) {
+    removing.value = false
+    actionError.value = localizedErrorMessage(error, t) ?? t('livePattern.mirror.error')
+  }
+}
+
+function edit(row: LiveMirrorRow) {
+  const tokens = row.operations.filter(operation => operation.kind !== 'note').map(rowNotationToken)
+  notation.value = row.override ?? (tokens.every(token => token !== undefined) ? formatRowNotation(tokens) : '')
+  editorError.value = ''
+  editing.value = row.number
+}
+
+function save(reset = false) {
+  const row = editingRow.value
+  if (!row || !part.value.mirror) return
+  editorError.value = ''
+  try {
+    const overrides = part.value.mirror.overrides.filter(override => override.row !== row.number)
+    if (!reset) {
+      const text = notation.value.trim()
+      const operations = parseRowNotation(text, row.number)
+      if (row.before) evaluateLiveStitchOperations(row.before, operations)
+      overrides.push({ row: row.number, notation: text })
+    }
+    setMirror({ ...part.value.mirror, overrides })
+    editing.value = undefined
+  } catch (error) {
+    editorError.value = localizedErrorMessage(error, t) ?? t('livePattern.mirror.error')
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-wrap items-center gap-2">
+    <button
+      v-if="!part.mirror"
+      class="btn btn-outline btn-sm"
+      type="button"
+      @click="changeMirror(true)"
+    >
+      {{ t('livePattern.mirror.create') }}
+    </button>
+    <template v-else>
+      <button
+        class="btn btn-outline btn-sm"
+        type="button"
+        :aria-expanded="shown"
+        @click="shown = !shown"
+      >
+        {{ t(shown ? 'livePattern.mirror.hide' : 'livePattern.mirror.show') }}
+      </button>
+      <button
+        class="btn btn-ghost btn-sm text-error"
+        type="button"
+        aria-haspopup="dialog"
+        @click="removing = true"
+      >
+        {{ t('livePattern.mirror.remove') }}
+      </button>
+      <label
+        v-if="shown"
+        class="flex items-center gap-2 text-sm"
+      >
+        <span>{{ t('livePattern.mirror.knittingMode') }}</span>
+        <select
+          v-model="mode"
+          class="select select-bordered select-sm w-auto"
+        >
+          <option value="flat">{{ t('livePattern.mirror.flat') }}</option>
+          <option value="circular">{{ t('livePattern.mirror.circular') }}</option>
+        </select>
+      </label>
+    </template>
+    <p
+      v-if="actionError"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
+  </div>
+
+  <div
+    v-if="shown && rows.length"
+    class="flex text-sm font-semibold sm:grid sm:grid-cols-2"
+  >
+    <span class="py-1 pr-3">{{ t('livePattern.mirror.original') }}</span>
+    <span class="border-l border-base-300 py-1 pl-3">{{ t('livePattern.mirror.side') }}</span>
+  </div>
+
+  <ol
+    v-if="shown"
+    reversed
+    class="grid divide-y divide-base-300 border-t border-base-300"
+    :aria-label="t('livePattern.mirror.comparison')"
+  >
+    <li
+      v-for="row in rows"
+      :key="row.number"
+      :value="row.number"
+      class="grid gap-2 py-3 text-sm"
+    >
+      <strong>{{ t('livePattern.counter.rowNumber', { count: n(row.number, 'integer') }) }}</strong>
+      <div class="grid sm:grid-cols-2">
+        <div
+          class="min-w-0 pb-2 sm:pr-3 sm:pb-0"
+          role="group"
+          :aria-label="t('livePattern.mirror.original')"
+        >
+          <div class="mb-1 flex justify-end">
+            <button
+              class="btn btn-ghost btn-xs"
+              type="button"
+              @click="$emit('editOriginal', row.number)"
+            >
+              {{ t('livePattern.stitches.editRow') }}
+            </button>
+          </div>
+          <p
+            v-for="(line, index) in row.original.length ? formatter.formatRow(row.original).lines : [formatter.label('unrecorded')]"
+            :key="index"
+            class="whitespace-pre-wrap break-words"
+          >
+            {{ line }}
+          </p>
+        </div>
+        <div
+          class="min-w-0 border-t border-base-300 pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-3"
+          role="group"
+          :aria-label="t('livePattern.mirror.side')"
+        >
+          <div class="mb-1 flex flex-wrap items-center gap-1">
+            <span
+              v-if="row.override !== undefined"
+              class="badge badge-sm"
+            >{{ t('livePattern.mirror.custom') }}</span>
+            <button
+              class="btn btn-ghost btn-xs ml-auto"
+              type="button"
+              @click="edit(row)"
+            >
+              {{ t('livePattern.mirror.edit') }}
+            </button>
+          </div>
+          <p
+            v-for="(line, index) in formatter.formatMirrorRow(row).lines"
+            :key="index"
+            class="whitespace-pre-wrap break-words"
+            :class="{ 'font-semibold text-warning-content bg-warning rounded px-1': index === 0 && row.review }"
+          >
+            {{ line }}
+          </p>
+        </div>
+      </div>
+    </li>
+    <li
+      value="0"
+      class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+    >
+      <p>
+        <strong>{{ t('livePattern.counter.rowNumber', { count: n(0, 'integer') }) }}:</strong>
+        {{ t('livePattern.stitches.castOn', { count: n(part.castOnStitches, 'integer') }) }}
+      </p>
+      <button
+        class="btn btn-ghost btn-xs"
+        type="button"
+        @click="$emit('editCastOn')"
+      >
+        {{ t('livePattern.stitches.editCastOn') }}
+      </button>
+    </li>
+  </ol>
+
+  <AppModal
+    :open="editing !== undefined"
+    :title="t('livePattern.mirror.editTitle', { row: n(editing ?? 0, 'integer') })"
+    :close-label="t('livePattern.common.closeDialog')"
+    :backdrop-label="t('livePattern.common.close')"
+    @close="editing = undefined"
+  >
+    <form
+      id="live-mirror-form"
+      class="app-page-stack"
+      @submit.prevent="save()"
+    >
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
+        <textarea
+          v-model="notation"
+          class="textarea textarea-bordered w-full"
+          :maxlength="MAX_LIVE_MIRROR_NOTATION_LENGTH"
+          rows="3"
+          autofocus
+          required
+        />
+      </label>
+      <p class="text-sm">
+        {{ t('livePattern.stitches.notationHint') }}
+      </p>
+      <p
+        v-if="editingRow?.review"
+        class="text-sm"
+      >
+        {{ t('livePattern.mirror.reviewHelp') }}
+      </p>
+      <p
+        v-if="editorError"
+        class="alert alert-error"
+        role="alert"
+      >
+        {{ editorError }}
+      </p>
+    </form>
+    <template #actions>
+      <button
+        v-if="editingRow?.override !== undefined"
+        class="btn btn-outline"
+        type="button"
+        @click="save(true)"
+      >
+        {{ t('livePattern.mirror.reset') }}
+      </button>
+      <button
+        class="btn btn-secondary"
+        type="submit"
+        form="live-mirror-form"
+      >
+        {{ t('livePattern.mirror.save') }}
+      </button>
+    </template>
+  </AppModal>
+  <ConfirmModal
+    :open="removing"
+    :title="t('livePattern.mirror.removeTitle')"
+    :message="t('livePattern.mirror.removeMessage')"
+    :confirm-label="t('livePattern.mirror.remove')"
+    destructive
+    @confirm="changeMirror(false)"
+    @cancel="removing = false"
+  />
+</template>

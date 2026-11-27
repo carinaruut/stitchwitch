@@ -46,7 +46,7 @@ describe('live written instructions', () => {
     expect(first?.rows.find(row => row.label === 'Row 5')?.lines).toEqual(['No stitch instructions recorded.'])
     expect(first?.rows.find(row => row.label === 'Row 8')?.lines).toEqual([
       'Put 1 on hold — placement not recorded',
-      'Return 1 held stitches — placement not recorded', 'k6 — next in sequence',
+      'Return 1 held stitches — placement not recorded', 'k6 — next in sequence (6 active, 0 held)',
     ])
     expect(second?.rows.map(row => row.label)).toEqual(['Row 0', 'Row 1'])
   })

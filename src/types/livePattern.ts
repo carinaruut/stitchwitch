@@ -5,6 +5,7 @@ export const MAX_LIVE_PARTS = 50
 export const MAX_LIVE_PART_NOTE_LENGTH = 500
 export const MAX_LIVE_STITCHES = 1_000_000
 export const MAX_LIVE_STITCH_OPERATIONS = 10_000
+export const MAX_LIVE_MIRROR_NOTATION_LENGTH = 120_000
 export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
 
 export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'custom', 'note'] as const
@@ -40,11 +41,19 @@ export interface LivePart {
   completedRows: number
   castOnStitches: number
   stitchOperations: LiveStitchOperation[]
+  mirror?: { mode?: LiveMirrorMode; overrides: LiveMirrorOverride[] }
+}
+
+export type LiveMirrorMode = 'flat' | 'circular'
+
+export interface LiveMirrorOverride {
+  row: number
+  notation: string
 }
 
 export interface LiveProject {
   format: 'stitch-live'
-  version: 2
+  version: 3
   name: string
   activePartId: string
   parts: LivePart[]

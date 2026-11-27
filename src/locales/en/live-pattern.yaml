@@ -83,7 +83,7 @@ livePattern:
     editCastOn: Edit cast-on
     saveCastOn: Save cast-on
     notation: Knitting instructions
-    notationHint: 'Separate steps with commas. Use k30 for 30 knit stitches, p5 for 5 purl stitches, or [k1, YO] × 8 for a repeat.'
+    notationHint: 'Separate steps with commas. Use k30 to knit 30, p5 to purl 5, [k1, YO] × 8 to repeat, or hold 8 and resume 8 to move stitches onto or off waste yarn.'
     stitchTotal: '{count} sts'
     rowStartsWith: 'Stitches at the start of this row: {count}'
     remainingIncoming: 'Stitches not yet covered by this instruction: {count}'
@@ -136,12 +136,36 @@ livePattern:
       knitToLast: Knit to last {count}
       purlToLast: Purl to last {count}
       custom: 'Custom: use {count} stitches, change by {delta}'
+  mirror:
+    create: Create mirror
+    show: Show mirror
+    hide: Hide mirror
+    remove: Remove mirror
+    removeTitle: Remove mirror?
+    removeMessage: This removes the mirror and its corrections. The original and its progress are kept.
+    comparison: Original and mirror comparison
+    original: Original
+    side: Mirror
+    knittingMode: Knitting mode
+    flat: Flat
+    circular: In the round
+    custom: Custom mirror
+    edit: Edit mirror
+    editTitle: 'Edit mirror for Row {row}'
+    reset: Reset to automatic mirror
+    save: Save mirror row
+    review: Review mirror
+    reviewHelp: Check the technique, placement, and earlier mirror rows before using this instruction.
+    error: The mirror could not be updated.
   written:
     actions: Written instruction exports
     download: Download instructions (.txt)
     print: Print instructions / PDF
     title: '{name} — Written instructions'
     partTitle: 'Part: {title}'
+    originalTitle: 'Original: {title}'
+    mirrorTitle: 'Mirror: {title}'
+    transferTotal: '{active} active, {held} held'
     rowRange: 'Rows {first}–{last}'
     unrecorded: No stitch instructions recorded.
     note: 'Note: {note}'
@@ -149,6 +173,7 @@ livePattern:
     unknownPlacement: placement not recorded
     positioned: '{text} — {placement}'
     sequence: next in sequence
+    startAfter: 'Start after {count} stitches: {text}'
     error: The live instructions could not be exported.
   autosave:
     saving: Saving in browser

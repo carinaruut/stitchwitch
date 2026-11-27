@@ -1,4 +1,5 @@
 import type { LivePart, LiveProject } from '../../../types/livePattern'
+import { buildLiveMirror, type LiveMirrorRow } from './mirror'
 import { formatRowNotation, rowNotationToken } from './rowNotation'
 import { evaluateLiveStitchOperations, type EvaluatedLiveStitchOperation } from './stitchCounts'
 
@@ -21,10 +22,10 @@ export interface LiveWrittenInstructions {
   }[]
 }
 
-export function buildLiveWrittenInstructions(project: LiveProject, t: Translate, number: (value: number) => string = String): LiveWrittenInstructions {
+export function liveInstructionFormatter(t: Translate, number: (value: number) => string = String) {
   const label = (key: string, params: Record<string, string> = {}) => t(`livePattern.written.${key}`, params)
 
-  function operationLines({ operation, start, cursor }: EvaluatedLiveStitchOperation, total = ''): string[] {
+  function operationLines({ operation, start, cursor }: Pick<EvaluatedLiveStitchOperation, 'operation' | 'start' | 'cursor'>, total = ''): string[] {
     const { kind, quantity, technique, position, note, delta } = operation
     const count = number(quantity)
     const withPosition = (text: string, placement: string) => label('positioned', { text, placement })
@@ -39,7 +40,8 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
     if (technique) text = quantity === 1 ? technique : `${technique} × ${count}`
     else if (kind === 'increase' || kind === 'decrease' || kind === 'custom') {
       text = label('unknownTechnique', { text: t(`livePattern.stitches.operations.${kind}`, { count, delta: number(delta ?? 0) }) })
-    } else text = notation({ operation, start, cursor }) ?? t(`livePattern.stitches.operations.${kind}`, { count })
+    } else text = (position || (kind !== 'hold' && kind !== 'resume') ? notation({ operation, start, cursor }) : undefined)
+      ?? t(`livePattern.stitches.operations.${kind}`, { count })
 
     if (placement) text = withPosition(text, placement)
     else if (['increase', 'decrease', 'hold', 'resume', 'custom'].includes(kind)) text = withPosition(text, label('unknownPlacement'))
@@ -57,21 +59,31 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
     return token
   }
 
-  function formatRow(entries: EvaluatedLiveStitchOperation[]): WrittenRow {
+  function formatRow(entries: EvaluatedLiveStitchOperation[], showTotal = true, compactOffset = false): WrittenRow {
     const first = entries[0]!
     const last = entries.at(-1)!
     const steps = entries.filter(({ operation }) => operation.kind !== 'note')
     const ordinaryEndNotes = entries.slice(steps.length).every(({ operation }) => operation.kind === 'note' && !operation.position)
-    const tokens = steps.map(({ operation, ...entry }) => rowNotationToken(operation) === undefined || operation.note
-      ? undefined : notation({ ...entry, operation }))
+    const firstPosition = steps[0]?.operation.position
+    const offset = compactOffset && firstPosition?.from === 'start' ? firstPosition.count : undefined
+    const tokens = steps.map((entry, index) => {
+      const { operation } = entry
+      if (operation.note || (rowNotationToken(operation) === undefined && !(index === 0 && offset !== undefined))) return undefined
+      return notation(entry)
+    })
     const compact = ordinaryEndNotes && tokens.every(token => token !== undefined)
     const shaped = steps.some(({ operation }) => operation.kind === 'increase' || operation.kind === 'decrease'
       || (operation.kind === 'custom' && operation.delta !== 0))
-    const total = shaped ? ` (${number(last.after.active)})` : ''
+    const transfers = steps.some(({ operation }) => operation.kind === 'hold' || operation.kind === 'resume')
+    const total = !showTotal ? '' : transfers ? ` (${label('transferTotal', { active: number(last.after.active), held: number(last.after.held) })})`
+      : shaped ? ` (${number(last.after.active)})` : ''
     const lines: string[] = []
     if (!steps.length) lines.push(label('unrecorded'))
     if (compact) {
-      if (steps.length) lines.push(`${formatRowNotation(tokens as string[])}${total}`)
+      if (steps.length) {
+        const text = `${formatRowNotation(tokens as string[])}${total}`
+        lines.push(offset === undefined ? text : label('startAfter', { count: number(offset), text }))
+      }
       lines.push(...entries.slice(steps.length).flatMap(entry => operationLines(entry)))
     } else {
       const lastStep = steps.at(-1)
@@ -82,15 +94,30 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
       first: first.operation.row,
       last: first.operation.row,
       lines,
-      repeatable: compact && steps.length === entries.length && last.cursor === first.incoming
+      repeatable: compact && offset === undefined && steps.length === entries.length && last.cursor === first.incoming
         && steps.every(({ operation }) => ['knit', 'purl', 'knitToLast', 'purlToLast'].includes(operation.kind)),
     }
   }
 
-  function partRows(part: LivePart) {
+  function formatMirrorRow(row: LiveMirrorRow): WrittenRow {
+    const formatted = row.entries?.length ? formatRow(row.entries, !row.review, true) : undefined
+    const lines = formatted?.lines ?? (row.operations.length ? row.operations.flatMap(operation => operationLines({ operation, cursor: 0 }))
+      : [label('unrecorded')])
+    if (row.review) lines.unshift(t('livePattern.mirror.review', {}))
+    return { first: row.number, last: row.number, lines,
+      repeatable: !row.review && row.override === undefined && formatted?.repeatable }
+  }
+
+  return { label, formatRow, formatMirrorRow }
+}
+
+export function buildLiveWrittenInstructions(project: LiveProject, t: Translate, number: (value: number) => string = String): LiveWrittenInstructions {
+  const { label, formatRow, formatMirrorRow } = liveInstructionFormatter(t, number)
+
+  function partRows(part: LivePart, mirrored = false) {
     const rows: WrittenRow[] = [{ first: 0, last: 0, lines: [t('livePattern.stitches.castOn', { count: number(part.castOnStitches) })] }]
     const groups = new Map<number, EvaluatedLiveStitchOperation[]>()
-    for (const entry of evaluateLiveStitchOperations(part.castOnStitches, part.stitchOperations)) {
+    for (const entry of mirrored ? [] : evaluateLiveStitchOperations(part.castOnStitches, part.stitchOperations)) {
       const group = groups.get(entry.operation.row)
       if (group) group.push(entry)
       else groups.set(entry.operation.row, [entry])
@@ -99,12 +126,12 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
       const first = rows.at(-1)!.last + 1
       if (first <= last) rows.push({ first, last, lines: [label('unrecorded')] })
     }
-    for (const [row, entries] of groups) {
-      addGap(row - 1)
-      const next = formatRow(entries)
+    const formatted = mirrored ? buildLiveMirror(part).map(formatMirrorRow) : [...groups.values()].map(entries => formatRow(entries))
+    for (const next of formatted) {
+      addGap(next.first - 1)
       const previous = rows.at(-1)!
       if (previous.repeatable && next.repeatable && previous.lines.every((line, i) => line === next.lines[i]) && previous.lines.length === next.lines.length) {
-        previous.last = row
+        previous.last = next.last
       } else rows.push(next)
     }
     addGap(part.completedRows)
@@ -117,7 +144,10 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
 
   return {
     title: label('title', { name: project.name }),
-    parts: project.parts.map(part => ({ id: part.id, title: label('partTitle', { title: part.title }), note: part.note, rows: partRows(part) })),
+    parts: project.parts.flatMap(part => [
+      { id: `${part.id}:original`, title: label(part.mirror ? 'originalTitle' : 'partTitle', { title: part.title }), note: part.note, rows: partRows(part) },
+      ...(part.mirror ? [{ id: `${part.id}:mirror`, title: label('mirrorTitle', { title: part.title }), note: part.note, rows: partRows(part, true) }] : []),
+    ]),
   }
 }
 
