@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { PrintMode, WrittenInstructionFormat } from '../../../types/pattern'
+import WrittenExportMenuItems from './WrittenExportMenuItems.vue'
 
 defineProps<{
   includeAnnotations: boolean
@@ -72,29 +73,5 @@ const { t } = useI18n({ useScope: 'global' })
       />{{ t('editor.print.symbolChart') }}
     </button>
   </li>
-  <li class="menu-title mt-1">
-    {{ t('editor.print.instructionsTitle') }}
-  </li>
-  <li>
-    <button
-      type="button"
-      @click="emit('instructions', 'pdf')"
-    >
-      <span
-        class="mdi mdi-file-pdf-box"
-        aria-hidden="true"
-      />{{ t('editor.print.instructionsPdf') }}
-    </button>
-  </li>
-  <li>
-    <button
-      type="button"
-      @click="emit('instructions', 'text')"
-    >
-      <span
-        class="mdi mdi-text-box-outline"
-        aria-hidden="true"
-      />{{ t('editor.print.instructionsText') }}
-    </button>
-  </li>
+  <WrittenExportMenuItems @instructions="emit('instructions', $event)" />
 </template>

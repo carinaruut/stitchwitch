@@ -172,8 +172,8 @@ function instruction(operation: LiveStitchOperation) {
 </script>
 
 <template>
-  <section class="rounded-box border border-base-300 bg-base-100 shadow-sm">
-    <div class="app-card-body">
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body app-card-body">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/65">

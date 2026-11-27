@@ -36,7 +36,7 @@ function save() {
 </script>
 
 <template>
-  <section class="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+  <section class="card border border-base-300 bg-base-100 app-card-body">
     <div class="flex flex-wrap items-end gap-2">
       <label class="grid min-w-0 flex-1 gap-1 sm:max-w-xs">
         <span class="text-xs font-bold uppercase tracking-wider text-base-content/70">{{ t('livePattern.parts.active') }}</span>
@@ -70,7 +70,7 @@ function save() {
     </div>
     <p
       v-if="active.note"
-      class="mt-3 whitespace-pre-wrap break-words text-sm text-base-content/75"
+      class="whitespace-pre-wrap break-words text-sm text-base-content/75"
     >
       {{ active.note }}
     </p>

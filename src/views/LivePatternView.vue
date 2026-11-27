@@ -3,7 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import LivePatternNavbar from '../features/live-pattern/components/LivePatternNavbar.vue'
+import ProjectExportDropdown from '../features/export/components/ProjectExportDropdown.vue'
 import WorkspaceNavigation from '../shell/components/WorkspaceNavigation.vue'
+import WorkspaceProjectHeader from '../shell/components/WorkspaceProjectHeader.vue'
+import WorkspaceSaveButton from '../shell/components/WorkspaceSaveButton.vue'
 import LiveProjectTabs from '../features/live-pattern/components/LiveProjectTabs.vue'
 import LivePartPicker from '../features/live-pattern/components/LivePartPicker.vue'
 import LiveRowCounter from '../features/live-pattern/components/LiveRowCounter.vue'
@@ -13,7 +16,9 @@ import NewLiveProjectModal from '../features/live-pattern/components/NewLiveProj
 import { useLiveProjects } from '../features/live-pattern/composables/useLiveProjects'
 import { downloadLiveProject, downloadLiveWrittenText, readLiveProjectFile } from '../features/live-pattern/composables/useLiveProjectFiles'
 import { buildLiveWrittenInstructions, formatLiveWrittenText, type LiveWrittenInstructions } from '../features/live-pattern/domain/writtenInstructions'
+import { asLiveProject } from '../features/live-pattern/domain/liveProject'
 import type { NewLiveProject } from '../types/livePattern'
+import type { WrittenInstructionFormat } from '../types/pattern'
 import { useTheme } from '../shared/composables/useTheme'
 import { useNotifications } from '../shared/composables/useNotifications'
 import { localizedErrorMessage } from '../utils/appError'
@@ -26,6 +31,7 @@ const projects = useLiveProjects(t('livePattern.newProject.defaultName'))
 const { theme, toggleTheme } = useTheme()
 const { notifications, notify, dismiss } = useNotifications()
 const fileInput = ref<HTMLInputElement | null>(null)
+const projectHeader = ref<InstanceType<typeof WorkspaceProjectHeader> | null>(null)
 const newProjectOpen = ref(false)
 const guideOpen = ref(false)
 const pendingCloseId = ref<string | null>(null)
@@ -61,9 +67,22 @@ async function selectFile(event: Event) {
   }
 }
 
-function saveProject() {
+function renameProject(name: string) {
+  const project = activeSession.value?.project
+  if (!project || name === project.value.name) return
+  try {
+    project.value = asLiveProject({ ...project.value, name })
+  } catch (error) {
+    notify(localizeError(error, 'livePattern.errors.rename'), 'error')
+  }
+}
+
+async function saveProject() {
   const session = activeSession.value
   if (!session) return
+  projectHeader.value?.saveName()
+  // Flush the name edit's autosave watcher before marking the backup downloaded.
+  await nextTick()
   const autosaved = session.flushAutosave()
   try {
     downloadLiveProject(session.project.value)
@@ -75,7 +94,8 @@ function saveProject() {
   }
 }
 
-async function exportInstructions(format: 'text' | 'print') {
+async function exportInstructions(format: WrittenInstructionFormat) {
+  projectHeader.value?.saveName()
   const project = activeSession.value?.project.value
   if (!project) return
   try {
@@ -169,6 +189,7 @@ onBeforeUnmount(() => {
       @new="newProjectOpen = true"
       @open="fileInput?.click()"
       @save="saveProject"
+      @instructions="exportInstructions"
       @guide="guideOpen = true"
       @theme="toggleTheme"
     />
@@ -193,65 +214,45 @@ onBeforeUnmount(() => {
           @create="newProjectOpen = true"
         />
 
-        <main
+        <div
           v-if="activeSession"
           id="live-project-workspace"
-          class="app-page"
+          class="app-page min-w-0"
           role="tabpanel"
           :aria-labelledby="`live-project-tab-${activeSession.id}`"
         >
-          <div class="app-page-stack mx-auto max-w-5xl">
-            <header class="flex flex-wrap items-start justify-between gap-4 px-1 py-2">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-secondary-content/70">
-                  {{ t('livePattern.workspace.eyebrow') }}
-                </p>
-                <h1 class="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
+          <main class="app-page-stack mx-auto max-w-360">
+            <section class="card min-w-0 border border-base-300 bg-base-100">
+              <div class="card-body app-card-body">
+                <h1 class="sr-only">
                   {{ activeSession.project.value.name }}
                 </h1>
-                <p class="mt-1 max-w-2xl text-sm text-base-content/60">
-                  {{ t('livePattern.workspace.description') }}
-                </p>
-              </div>
-              <div class="flex flex-col items-end gap-1">
-                <span
-                  class="badge gap-1"
-                  :class="activeSession.autosaveStatus.value === 'error' ? 'badge-error' : activeSession.autosaveStatus.value === 'saving' ? 'badge-ghost' : 'badge-success badge-outline'"
-                  role="status"
+                <WorkspaceProjectHeader
+                  :key="activeSession.id"
+                  ref="projectHeader"
+                  :name="activeSession.project.value.name"
+                  :autosave-status="activeSession.autosaveStatus.value"
+                  :download-backup-needed="activeSession.downloadBackupNeeded.value"
+                  status-key="livePattern.autosave"
+                  @rename="renameProject"
                 >
-                  <span
-                    class="mdi"
-                    :class="activeSession.autosaveStatus.value === 'error' ? 'mdi-alert-circle-outline' : activeSession.autosaveStatus.value === 'saving' ? 'mdi-loading mdi-spin' : 'mdi-content-save-check-outline'"
-                    aria-hidden="true"
-                  />
-                  {{ t(`livePattern.autosave.${activeSession.autosaveStatus.value}`) }}
-                </span>
-                <span
-                  v-if="activeSession.downloadBackupNeeded.value"
-                  class="text-xs text-base-content/55"
-                >{{ t('livePattern.autosave.changed') }}</span>
-                <div
-                  class="mt-2 flex flex-wrap gap-2"
-                  role="group"
-                  :aria-label="t('livePattern.written.actions')"
-                >
-                  <button
-                    class="btn btn-outline btn-sm"
-                    type="button"
-                    @click="exportInstructions('text')"
-                  >
-                    {{ t('livePattern.written.download') }}
-                  </button>
-                  <button
-                    class="btn btn-outline btn-sm"
-                    type="button"
-                    @click="exportInstructions('print')"
-                  >
-                    {{ t('livePattern.written.print') }}
-                  </button>
-                </div>
+                  <template #actions>
+                    <div
+                      class="flex shrink-0 items-center gap-1"
+                      role="toolbar"
+                      :aria-label="t('livePattern.nav.actions')"
+                    >
+                      <WorkspaceSaveButton @save="saveProject" />
+                      <ProjectExportDropdown
+                        variant="workspace"
+                        written-only
+                        @instructions="exportInstructions"
+                      />
+                    </div>
+                  </template>
+                </WorkspaceProjectHeader>
               </div>
-            </header>
+            </section>
 
             <LivePartPicker
               :key="activeSession.id"
@@ -265,8 +266,8 @@ onBeforeUnmount(() => {
               :key="`stitches-${activeSession.id}-${activeSession.project.value.activePartId}`"
               :session="activeSession"
             />
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   </div>

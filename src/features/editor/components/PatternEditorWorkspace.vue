@@ -11,7 +11,7 @@ import { pickScreenColor } from '../../../utils/eyeDropper'
 import ColorLegend from '../../palette/components/ColorLegend.vue'
 import PatternPreview from './PatternPreview.vue'
 import EditorCanvasPanel from './EditorCanvasPanel.vue'
-import EditorProjectHeader from './EditorProjectHeader.vue'
+import WorkspaceProjectHeader from '../../../shell/components/WorkspaceProjectHeader.vue'
 import EditorToolbar from './EditorToolbar.vue'
 import { calculateMaterialRequirements } from '../../materials/domain/materialCalculations'
 import { useMaterialUnitPreference } from '../../materials/composables/useMaterialUnitPreference'
@@ -41,7 +41,7 @@ const emit = defineEmits<{
 const { t } = useI18n({ useScope: 'global' })
 const { unit: materialUnit } = useMaterialUnitPreference()
 const pattern = props.pattern
-const projectHeader = ref<InstanceType<typeof EditorProjectHeader> | null>(null)
+const projectHeader = ref<InstanceType<typeof WorkspaceProjectHeader> | null>(null)
 const editorCanvas = ref<InstanceType<typeof EditorCanvasPanel> | null>(null)
 const placingSelection = ref(false)
 const referenceOpen = ref(false)
@@ -151,7 +151,7 @@ defineExpose({
 <template>
   <section class="card border border-base-300 bg-base-100">
     <div class="card-body app-card-body">
-      <EditorProjectHeader
+      <WorkspaceProjectHeader
         ref="projectHeader"
         :name="pattern.project.value.name"
         :autosave-status="pattern.autosaveStatus.value"
