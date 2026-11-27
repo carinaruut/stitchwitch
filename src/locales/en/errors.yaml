@@ -45,6 +45,9 @@ liveProject:
   unsupportedFile: This is not a supported Stitch Witch live-project file.
   name: The live-project name is invalid.
   completedRows: The completed live row count is invalid.
+  parts: The live project parts or active selection are invalid.
+  partTitle: Enter a valid part name.
+  partNote: The part note is invalid or too long.
   castOnStitches: The starting cast-on stitch count is invalid.
   stitchOperations: The live-project stitch changes are invalid.
   stitchPosition: 'Row {row}: instructions overlap, are out of order, or use more stitches than the row starts with.'

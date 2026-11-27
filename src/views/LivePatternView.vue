@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import LivePatternNavbar from '../features/live-pattern/components/LivePatternNavbar.vue'
 import WorkspaceNavigation from '../shell/components/WorkspaceNavigation.vue'
 import LiveProjectTabs from '../features/live-pattern/components/LiveProjectTabs.vue'
+import LivePartPicker from '../features/live-pattern/components/LivePartPicker.vue'
 import LiveRowCounter from '../features/live-pattern/components/LiveRowCounter.vue'
 import LiveStitchCounter from '../features/live-pattern/components/LiveStitchCounter.vue'
 import NewLiveProjectModal from '../features/live-pattern/components/NewLiveProjectModal.vue'
@@ -202,12 +203,16 @@ onBeforeUnmount(() => {
               </div>
             </header>
 
-            <LiveRowCounter
+            <LivePartPicker
               :key="activeSession.id"
               :session="activeSession"
             />
+            <LiveRowCounter
+              :key="`counter-${activeSession.id}-${activeSession.project.value.activePartId}`"
+              :session="activeSession"
+            />
             <LiveStitchCounter
-              :key="`stitches-${activeSession.id}`"
+              :key="`stitches-${activeSession.id}-${activeSession.project.value.activePartId}`"
               :session="activeSession"
             />
           </div>

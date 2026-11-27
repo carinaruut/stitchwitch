@@ -25,6 +25,15 @@ livePattern:
   workspace:
     eyebrow: Reaalajas muster
     description: Salvesta töö käigus iga lõpetatud rida.
+  parts:
+    active: Aktiivne osa
+    new: Uus osa
+    edit: Muuda osa
+    title: Osa nimi
+    note: Osa märkus (valikuline)
+    startingStitches: Algsilmused
+    startingStitchesHelp: Arvesta ka selle osa jaoks juba ootele jäetud silmuseid.
+    save: Salvesta osa
   counter:
     completed: Tehtud
     rowsWorked: rida tehtud
@@ -36,7 +45,7 @@ livePattern:
     completeNext: Lõpeta +1
     reset: Lähtesta reaalajas loendur
     confirmResetTitle: Kas lähtestada reaalajas loendur?
-    confirmResetMessage: Tehtud arv muutub nulliks. Joonistatud muster ega tööjärg ei muutu.
+    confirmResetMessage: Aktiivse osa tehtud ridade arv läheb nulli. Reajuhised säilivad.
     confirmResetAction: Lähtesta loendur
   stitches:
     title: Silmuste arv

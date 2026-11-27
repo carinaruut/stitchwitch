@@ -2,27 +2,27 @@ import { ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS, type LiveProject } from '../../../types/livePattern'
 import { createTrackerState } from '../../../utils/project'
-import { createLiveProject } from '../domain/liveProject'
+import { activeLivePart, createLiveProject } from '../domain/liveProject'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { useLivePattern } from './useLivePattern'
 
 describe('useLivePattern', () => {
   it('keeps written instructions and knits all active stitches on blank rows', () => {
     const project = ref(createLiveProject({ name: 'Sleeve', castOnStitches: 30 }))
-    project.value.stitchOperations = [
+    activeLivePart(project.value).stitchOperations = [
       { id: 'increase', row: 1, kind: 'increase', technique: 'YO', quantity: 2 },
       { id: 'note', row: 2, kind: 'note', quantity: 1, note: 'Work the yarn overs twisted.' },
     ]
     const live = useLivePattern(project)
     live.increment()
     live.increment()
-    const timeline = evaluateLiveStitchOperations(30, project.value.stitchOperations)
+    const timeline = evaluateLiveStitchOperations(30, activeLivePart(project.value).stitchOperations)
     expect(timeline.map(entry => entry.operation.kind)).toEqual(['increase', 'note', 'knitToLast'])
     expect(timeline.at(-1)).toMatchObject({ cursor: 32, after: { active: 32 } })
-    expect(evaluateLiveStitchOperations(33, project.value.stitchOperations).at(-1)?.cursor).toBe(35)
+    expect(evaluateLiveStitchOperations(33, activeLivePart(project.value).stitchOperations).at(-1)?.cursor).toBe(35)
     live.decrement()
     live.increment()
-    expect(project.value.stitchOperations).toHaveLength(3)
+    expect(activeLivePart(project.value).stitchOperations).toHaveLength(3)
   })
 
   it('counts live rows without touching drawn Tracker state', () => {
@@ -36,23 +36,21 @@ describe('useLivePattern', () => {
     expect(live.decrement()).toBe(false)
     expect(live.increment()).toBe(true)
 
-    expect(project.value.completedRows).toBe(1)
+    expect(activeLivePart(project.value).completedRows).toBe(1)
     expect(drawnTracker.progress.completedCells).toEqual([])
     expect(drawnTracker.counters[0]?.value).toBe(3)
   })
 
   it('resets and enforces the upper bound', () => {
-    const project = ref<LiveProject>({
-      ...createLiveProject({ name: 'Sock' }),
-      completedRows: 4,
-    })
+    const project = ref(createLiveProject({ name: 'Sock' }))
+    activeLivePart(project.value).completedRows = 4
     const live = useLivePattern(project)
 
     expect(live.reset()).toBe(true)
-    expect(project.value.completedRows).toBe(0)
+    expect(activeLivePart(project.value).completedRows).toBe(0)
 
-    project.value.completedRows = MAX_LIVE_PROJECT_COMPLETED_ROWS
+    activeLivePart(project.value).completedRows = MAX_LIVE_PROJECT_COMPLETED_ROWS
     expect(live.increment()).toBe(false)
-    expect(project.value.completedRows).toBe(MAX_LIVE_PROJECT_COMPLETED_ROWS)
+    expect(activeLivePart(project.value).completedRows).toBe(MAX_LIVE_PROJECT_COMPLETED_ROWS)
   })
 })

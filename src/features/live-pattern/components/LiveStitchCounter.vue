@@ -6,7 +6,7 @@ import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_STITCHES, type LiveStitchOper
 import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLiveStitches } from '../composables/useLiveStitches'
-import { asLiveProject } from '../domain/liveProject'
+import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 
@@ -14,7 +14,8 @@ const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const project = props.session.project
 const stitches = useLiveStitches(project)
-const nextRow = computed(() => Math.min(project.value.completedRows + 1, MAX_LIVE_PROJECT_COMPLETED_ROWS))
+const part = computed(() => activeLivePart(project.value))
+const nextRow = computed(() => Math.min(part.value.completedRows + 1, MAX_LIVE_PROJECT_COMPLETED_ROWS))
 const rowEditorOpen = ref(false)
 const castOnOpen = ref(false)
 const setupError = ref('')
@@ -55,7 +56,7 @@ const editingRow = computed(() => rows.value.find(row => row.number === form.num
 const incoming = computed(() => {
   const entries = stitches.timeline.value
   return entries.find(entry => entry.operation.row >= form.number)?.before.active
-    ?? entries.at(-1)?.after.active ?? project.value.castOnStitches
+    ?? entries.at(-1)?.after.active ?? part.value.castOnStitches
 })
 
 function existingNote() {
@@ -69,7 +70,7 @@ const rowDraft = computed(() => {
     if (!old && !form.text.trim() && !form.note.trim()) return undefined
     const replaceSteps = old?.editable !== false && form.text.trim() !== (old?.notation ?? '')
     const replaceNote = form.note !== existingNote()
-    const operations = project.value.stitchOperations.filter(operation => operation.row !== form.number
+    const operations = part.value.stitchOperations.filter(operation => operation.row !== form.number
       || (isRowNote(operation) ? !replaceNote : !replaceSteps))
     if (replaceSteps && form.text.trim()) {
       operations.push(...parseRowNotation(form.text, form.number).map((step, index) => ({
@@ -79,7 +80,7 @@ const rowDraft = computed(() => {
     if (replaceNote && form.note.trim()) {
       operations.push({ id: crypto.randomUUID(), row: form.number, kind: 'note', quantity: 1, note: form.note })
     }
-    const validated = asLiveProject({ ...project.value, stitchOperations: operations })
+    const validated = activeLivePart(withActiveLivePart(project.value, { stitchOperations: operations }))
     const row = groupRows(evaluateLiveStitchOperations(validated.castOnStitches, validated.stitchOperations)).find(row => row.number === form.number)
     return { operations: validated.stitchOperations, row, error: '' }
   } catch (error) {
@@ -116,7 +117,7 @@ function removeRow() {
 }
 
 function openCastOn() {
-  castOn.value = project.value.castOnStitches
+  castOn.value = part.value.castOnStitches
   setupError.value = ''
   castOnOpen.value = true
 }
@@ -220,7 +221,7 @@ function instruction(operation: LiveStitchOperation) {
           class="flex flex-wrap items-baseline gap-x-4 gap-y-2 py-3 text-sm"
         >
           <strong class="min-w-20">{{ t('livePattern.counter.rowNumber', { count: n(0, 'integer') }) }}</strong>
-          <span>{{ t('livePattern.stitches.castOn', { count: n(project.castOnStitches, 'integer') }) }}</span>
+          <span>{{ t('livePattern.stitches.castOn', { count: n(part.castOnStitches, 'integer') }) }}</span>
           <button
             class="btn btn-ghost btn-xs ml-auto"
             type="button"
