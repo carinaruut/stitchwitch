@@ -1,6 +1,8 @@
 export const MAX_LIVE_PROJECT_NAME_LENGTH = 100
 export const MAX_LIVE_PROJECT_COMPLETED_ROWS = 1_000_000
 export const MAX_LIVE_PROJECT_TABS = 50
+export const MAX_LIVE_PARTS = 50
+export const MAX_LIVE_PART_NOTE_LENGTH = 500
 export const MAX_LIVE_STITCHES = 1_000_000
 export const MAX_LIVE_STITCH_OPERATIONS = 10_000
 export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
@@ -31,13 +33,21 @@ export interface LiveStitchOperation {
   delta?: number
 }
 
-export interface LiveProject {
-  format: 'stitch-live'
-  version: 1
-  name: string
+export interface LivePart {
+  id: string
+  title: string
+  note: string
   completedRows: number
   castOnStitches: number
   stitchOperations: LiveStitchOperation[]
+}
+
+export interface LiveProject {
+  format: 'stitch-live'
+  version: 2
+  name: string
+  activePartId: string
+  parts: LivePart[]
 }
 
 export interface NewLiveProject {

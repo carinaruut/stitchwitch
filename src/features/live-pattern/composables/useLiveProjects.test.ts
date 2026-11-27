@@ -1,7 +1,7 @@
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_LIVE_PROJECT_TABS } from '../../../types/livePattern'
-import { createLiveProject } from '../domain/liveProject'
+import { activeLivePart } from '../domain/liveProject'
 import { createLiveProjectManager, LIVE_PROJECT_KEY_PREFIX, LIVE_PROJECT_TABS_KEY } from './useLiveProjects'
 
 function memoryStorage(): Storage {
@@ -31,9 +31,9 @@ describe('live project manager', () => {
     const manager = createLiveProjectManager({ storage, createId: idFactory(), now: () => 1234 })
     const first = manager.sessions.value[0]
     first.project.value.name = 'First glove'
-    first.project.value.completedRows = 5
+    activeLivePart(first.project.value).completedRows = 5
     const second = manager.createProject({ name: 'Second glove' })
-    second.project.value.completedRows = 9
+    activeLivePart(second.project.value).completedRows = 9
     await nextTick()
 
     expect(first.autosaveStatus.value).toBe('saving')
@@ -45,7 +45,7 @@ describe('live project manager', () => {
 
     const restored = createLiveProjectManager({ storage, createId: idFactory('restored'), now: () => 5678 })
     expect(restored.restoredCount).toBe(2)
-    expect(restored.sessions.value.map(session => session.project.value.completedRows)).toEqual([5, 9])
+    expect(restored.sessions.value.map(session => activeLivePart(session.project.value).completedRows)).toEqual([5, 9])
     expect(restored.activeSession.value.id).toBe(second.id)
     expect(restored.activeSession.value.autosaveStatus.value).toBe('saved')
     restored.dispose()
@@ -57,16 +57,16 @@ describe('live project manager', () => {
     const session = manager.activeSession.value
     manager.flushAll()
     manager.markDownloaded()
-    session.project.value.completedRows = 3
+    activeLivePart(session.project.value).completedRows = 3
     await nextTick()
 
     expect(session.downloadBackupNeeded.value).toBe(true)
     expect(session.autosaveStatus.value).toBe('saving')
-    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 0 })
+    expect(activeLivePart(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).completedRows).toBe(0)
     vi.advanceTimersByTime(299)
-    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 0 })
+    expect(activeLivePart(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).completedRows).toBe(0)
     vi.advanceTimersByTime(1)
-    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 3 })
+    expect(activeLivePart(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).completedRows).toBe(3)
     expect(session.autosaveStatus.value).toBe('saved')
     manager.dispose()
   })
@@ -80,13 +80,13 @@ describe('live project manager', () => {
     }))
     storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}invalid`, '{')
     storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}valid`, JSON.stringify({
-      ...createLiveProject({ name: 'Recovered' }),
+      format: 'stitch-live', version: 1, name: 'Recovered',
       completedRows: 4,
     }))
 
     const manager = createLiveProjectManager({ storage, createId: idFactory() })
     expect(manager.restoredCount).toBe(1)
-    expect(manager.activeSession.value.project.value).toMatchObject({ name: 'Recovered', completedRows: 4 })
+    expect(manager.activeSession.value.project.value).toMatchObject({ name: 'Recovered', parts: [{ completedRows: 4 }] })
     manager.dispose()
   })
 
@@ -95,11 +95,11 @@ describe('live project manager', () => {
     storage.setItem = () => { throw new DOMException('Quota exceeded', 'QuotaExceededError') }
     const manager = createLiveProjectManager({ storage, createId: idFactory() })
     const session = manager.activeSession.value
-    session.project.value.completedRows = 6
+    activeLivePart(session.project.value).completedRows = 6
 
     expect(manager.flushAll()).toBe(false)
     expect(session.autosaveStatus.value).toBe('error')
-    expect(session.project.value.completedRows).toBe(6)
+    expect(activeLivePart(session.project.value).completedRows).toBe(6)
     expect(session.downloadBackupNeeded.value).toBe(true)
     manager.dispose()
   })
@@ -113,7 +113,7 @@ describe('live project manager', () => {
     }
     const manager = createLiveProjectManager({ storage, createId: idFactory() })
     const session = manager.activeSession.value
-    session.project.value.completedRows = 2
+    activeLivePart(session.project.value).completedRows = 2
     await nextTick()
     vi.advanceTimersByTime(300)
 
@@ -127,12 +127,12 @@ describe('live project manager', () => {
     const storage = memoryStorage()
     const manager = createLiveProjectManager({ storage, createId: idFactory(), autosaveDelay: 300 })
     const session = manager.activeSession.value
-    session.project.value.completedRows = 11
+    activeLivePart(session.project.value).completedRows = 11
     await nextTick()
 
     manager.dispose()
 
-    expect(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).toMatchObject({ completedRows: 11 })
+    expect(activeLivePart(JSON.parse(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${session.id}`)!)).completedRows).toBe(11)
   })
 
   it('enforces the live-project tab limit', () => {

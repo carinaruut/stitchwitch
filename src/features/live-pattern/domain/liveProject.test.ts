@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_NAME_LENGTH } from '../../../types/livePattern'
-import { asLiveProject, createLiveProject } from './liveProject'
+import { activeLivePart, asLiveProject, createLiveProject } from './liveProject'
 
 describe('live project validation', () => {
   it('assigns stable IDs to legacy operations without inventing techniques', () => {
-    const project = asLiveProject({ ...createLiveProject({ name: 'Sleeve', castOnStitches: 20 }), completedRows: 8,
-      stitchOperations: [{ row: 5, kind: 'increase', quantity: 4 }],
+    const project = asLiveProject({ format: 'stitch-live', version: 1, name: 'Sleeve', castOnStitches: 20, completedRows: 8,
+      stitchOperations: [{ row: 5, kind: 'increase', quantity: 4 }, { row: 5, kind: 'note', quantity: 1, note: 'Sleeve edge' }],
     })
-    expect(project.stitchOperations).toEqual([{ id: 'legacy-0', row: 5, kind: 'increase', quantity: 4 }])
+    expect(activeLivePart(project)).toMatchObject({ title: 'Sleeve', completedRows: 8, castOnStitches: 20,
+      stitchOperations: [{ id: 'legacy-0', row: 5, kind: 'increase', quantity: 4 }, { id: 'legacy-1', row: 5, kind: 'note', quantity: 1, note: 'Sleeve edge' }],
+    })
     expect(asLiveProject(project)).toEqual(project)
   })
 
@@ -25,23 +27,22 @@ describe('live project validation', () => {
 
     expect(project).toEqual({
       format: 'stitch-live',
-      version: 1,
+      version: 2,
       name: 'First glove',
-      completedRows: 12,
-      castOnStitches: 0,
-      stitchOperations: [],
+      activePartId: 'initial',
+      parts: [{ id: 'initial', title: 'First glove', note: '', completedRows: 12, castOnStitches: 0, stitchOperations: [] }],
     })
     expect(project).not.toHaveProperty('pattern')
     expect(project).not.toHaveProperty('tracker')
     expect(project).not.toHaveProperty('unit')
-    expect(createLiveProject({ name: 'Hat', castOnStitches: 20 })).toMatchObject({ completedRows: 0, castOnStitches: 20, stitchOperations: [] })
+    expect(activeLivePart(createLiveProject({ name: 'Hat', castOnStitches: 20 }))).toMatchObject({ completedRows: 0, castOnStitches: 20, stitchOperations: [] })
   })
 
   it.each([
     [null, 'errors.liveProject.invalid'],
     [[], 'errors.liveProject.invalid'],
     [{ format: 'stitch-project', version: 1 }, 'errors.liveProject.unsupportedFile'],
-    [{ format: 'stitch-live', version: 2 }, 'errors.liveProject.unsupportedFile'],
+    [{ format: 'stitch-live', version: 3 }, 'errors.liveProject.unsupportedFile'],
     [{ format: 'stitch-live', version: 1, name: ' ', completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'x'.repeat(MAX_LIVE_PROJECT_NAME_LENGTH + 1), completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'Glove', completedRows: -1 }, 'errors.liveProject.completedRows'],
@@ -55,5 +56,13 @@ describe('live project validation', () => {
       name: 'AppError',
       translationKey,
     }))
+  })
+
+  it('rejects duplicate part IDs or an active selection outside the project', () => {
+    const project = createLiveProject({ name: 'Sweater' })
+    const part = activeLivePart(project)
+    for (const invalid of [{ ...project, parts: [part, { ...part, title: 'Duplicate' }] }, { ...project, activePartId: 'missing' }]) {
+      expect(() => asLiveProject(invalid)).toThrowError(expect.objectContaining({ translationKey: 'errors.liveProject.parts' }))
+    }
   })
 })

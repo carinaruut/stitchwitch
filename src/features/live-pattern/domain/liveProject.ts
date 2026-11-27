@@ -1,25 +1,59 @@
-import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
+import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { evaluateLiveStitchOperations } from './stitchCounts'
+
+const INITIAL_PART_ID = 'initial'
 
 export function createLiveProject(input: NewLiveProject): LiveProject {
   return asLiveProject({
     format: 'stitch-live',
-    version: 1,
+    version: 2,
     name: input.name,
-    completedRows: 0,
-    castOnStitches: input.castOnStitches ?? 0,
-    stitchOperations: [],
+    activePartId: INITIAL_PART_ID,
+    parts: [{ id: INITIAL_PART_ID, title: input.name, note: '', completedRows: 0, castOnStitches: input.castOnStitches ?? 0, stitchOperations: [] }],
   })
 }
 
 export function asLiveProject(value: unknown): LiveProject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.invalid')
   const source = value as Record<string, unknown>
-  if (source.format !== 'stitch-live' || source.version !== 1) throw appError('liveProject.unsupportedFile')
+  if (source.format !== 'stitch-live' || (source.version !== 1 && source.version !== 2)) throw appError('liveProject.unsupportedFile')
 
   const name = typeof source.name === 'string' ? source.name.trim() : ''
   if (!name || name.length > MAX_LIVE_PROJECT_NAME_LENGTH) throw appError('liveProject.name')
+
+  const rawParts = source.version === 1 ? [{ ...source, id: INITIAL_PART_ID, title: name, note: '' }] : source.parts
+  const activePartId = source.version === 1 ? INITIAL_PART_ID : source.activePartId
+  if (!Array.isArray(rawParts) || rawParts.length === 0 || rawParts.length > MAX_LIVE_PARTS) throw appError('liveProject.parts')
+  const partIds = new Set<string>()
+  const parts = rawParts.map(value => {
+    const part = asLivePart(value)
+    if (partIds.has(part.id)) throw appError('liveProject.parts')
+    partIds.add(part.id)
+    return part
+  })
+  if (typeof activePartId !== 'string' || !partIds.has(activePartId)) throw appError('liveProject.parts')
+  const project: LiveProject = { format: 'stitch-live', version: 2, name, activePartId, parts }
+  if (new TextEncoder().encode(JSON.stringify(project)).length > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
+  return project
+}
+
+export function activeLivePart(project: LiveProject): LivePart {
+  return project.parts.find(part => part.id === project.activePartId)!
+}
+
+export function withActiveLivePart(project: LiveProject, changes: Partial<Omit<LivePart, 'id'>>): LiveProject {
+  return asLiveProject({ ...project, parts: project.parts.map(part => part.id === project.activePartId ? { ...part, ...changes } : part) })
+}
+
+function asLivePart(value: unknown): LivePart {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.parts')
+  const source = value as Record<string, unknown>
+  const { id, note } = source
+  const title = typeof source.title === 'string' ? source.title.trim() : ''
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw appError('liveProject.parts')
+  if (!title || title.length > MAX_LIVE_PROJECT_NAME_LENGTH) throw appError('liveProject.partTitle')
+  if (typeof note !== 'string' || note.length > MAX_LIVE_PART_NOTE_LENGTH) throw appError('liveProject.partNote')
   if (!Number.isSafeInteger(source.completedRows)
     || (source.completedRows as number) < 0
     || (source.completedRows as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS) throw appError('liveProject.completedRows')
@@ -77,14 +111,12 @@ export function asLiveProject(value: unknown): LiveProject {
   })
   const evaluated = evaluateLiveStitchOperations(castOnStitches as number, stitchOperations)
 
-  const project: LiveProject = {
-    format: 'stitch-live',
-    version: 1,
-    name,
+  return {
+    id,
+    title,
+    note: note.trim(),
     completedRows: source.completedRows as number,
     castOnStitches: castOnStitches as number,
     stitchOperations: evaluated.map(entry => entry.operation),
   }
-  if (new TextEncoder().encode(JSON.stringify(project)).length > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
-  return project
 }

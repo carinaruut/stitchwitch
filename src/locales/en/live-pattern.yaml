@@ -25,6 +25,15 @@ livePattern:
   workspace:
     eyebrow: Live Pattern
     description: Record each completed row as you work.
+  parts:
+    active: Active part
+    new: New part
+    edit: Edit part
+    title: Part name
+    note: Part note (optional)
+    startingStitches: Starting stitches
+    startingStitchesHelp: Include any stitches you already set aside for this part.
+    save: Save part
   counter:
     completed: Completed
     rowsWorked: rows worked
@@ -36,7 +45,7 @@ livePattern:
     completeNext: Complete +1
     reset: Reset live counter
     confirmResetTitle: Reset live counter?
-    confirmResetMessage: The completed count returns to zero. No drawn chart or Tracker progress will change.
+    confirmResetMessage: Reset the completed row count for the active part to zero. Its row instructions are kept.
     confirmResetAction: Reset counter
   stitches:
     title: Stitch count

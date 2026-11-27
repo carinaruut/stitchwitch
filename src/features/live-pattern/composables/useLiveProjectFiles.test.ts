@@ -1,23 +1,25 @@
+import { ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { createDefaultProject } from '../../editor/domain/patternFactory'
 import { readProjectFile } from '../../projects/composables/useProjectFiles'
-import { createLiveProject } from '../domain/liveProject'
+import { createLiveProject, withActiveLivePart } from '../domain/liveProject'
+import { useLiveParts } from './useLiveParts'
 import { createLiveProjectFile, MAX_LIVE_PROJECT_FILE_SIZE, readLiveProjectFile, safeLiveProjectFilename } from './useLiveProjectFiles'
 
 describe('live project files', () => {
   it('round trips through a dedicated .stitch-live file', async () => {
-    const project = {
-      ...createLiveProject({ name: 'First Glove', castOnStitches: 20 }),
+    const project = ref(withActiveLivePart(createLiveProject({ name: 'First Glove', castOnStitches: 20 }), {
       completedRows: 18,
       stitchOperations: [
         { id: 'row-5', row: 5, kind: 'increase' as const, technique: 'M1L' as const, position: { from: 'start' as const, count: 10 }, quantity: 4 },
         { id: 'row-11', row: 11, kind: 'decrease' as const, technique: 'K2tog' as const, position: { from: 'end' as const, count: 4 }, quantity: 2, note: 'Sleeve edge' },
       ],
-    }
-    const file = createLiveProjectFile(project)
+    }))
+    useLiveParts(project).add({ title: 'Thumb', note: 'Use the held stitches.', castOnStitches: 8 })
+    const file = createLiveProjectFile(project.value)
 
     expect(file.name).toBe('first-glove.stitch-live')
-    await expect(readLiveProjectFile(file)).resolves.toEqual(project)
+    await expect(readLiveProjectFile(file)).resolves.toEqual(project.value)
     expect(safeLiveProjectFilename('Õmbleja kinnas')).toBe('mbleja-kinnas.stitch-live')
   })
 
