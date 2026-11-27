@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
@@ -9,6 +9,7 @@ import { useLiveStitches } from '../composables/useLiveStitches'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
+import LiveShapingHelper from './LiveShapingHelper.vue'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -17,6 +18,9 @@ const stitches = useLiveStitches(project)
 const part = computed(() => activeLivePart(project.value))
 const nextRow = computed(() => Math.min(part.value.completedRows + 1, MAX_LIVE_PROJECT_COMPLETED_ROWS))
 const rowEditorOpen = ref(false)
+const shapingOpen = ref(false)
+const rowInstructions = ref<HTMLTextAreaElement | null>(null)
+const shapingButton = ref<HTMLButtonElement | null>(null)
 const castOnOpen = ref(false)
 const setupError = ref('')
 const saveError = ref('')
@@ -93,7 +97,19 @@ function openRow(number: number) {
   form.text = editingRow.value?.notation ?? ''
   form.note = existingNote()
   saveError.value = ''
+  shapingOpen.value = false
   rowEditorOpen.value = true
+}
+
+async function closeShaping(notation?: string) {
+  if (notation !== undefined) {
+    form.text = notation
+    saveError.value = ''
+  }
+  shapingOpen.value = false
+  await nextTick()
+  if (notation === undefined) shapingButton.value?.focus()
+  else rowInstructions.value?.focus()
 }
 
 function saveRow() {
@@ -236,12 +252,19 @@ function instruction(operation: LiveStitchOperation) {
 
   <AppModal
     :open="rowEditorOpen"
-    :title="t('livePattern.stitches.writeRow', { row: n(form.number, 'integer') })"
+    :title="t(shapingOpen ? 'livePattern.shaping.title' : 'livePattern.stitches.writeRow', { row: n(form.number, 'integer') })"
     :close-label="t('livePattern.common.closeDialog')"
     :backdrop-label="t('livePattern.common.close')"
-    @close="rowEditorOpen = false"
+    @close="shapingOpen ? closeShaping() : rowEditorOpen = false"
   >
+    <LiveShapingHelper
+      v-if="shapingOpen"
+      :incoming="incoming"
+      @cancel="closeShaping()"
+      @copy="closeShaping"
+    />
     <form
+      v-else
       id="live-row-notation-form"
       class="app-page-stack"
       @submit.prevent="saveRow"
@@ -261,6 +284,7 @@ function instruction(operation: LiveStitchOperation) {
       >
         <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
         <textarea
+          ref="rowInstructions"
           v-model="form.text"
           class="textarea textarea-bordered w-full"
           rows="3"
@@ -279,6 +303,15 @@ function instruction(operation: LiveStitchOperation) {
       >
         {{ t('livePattern.stitches.savedSteps') }}
       </p>
+      <button
+        v-if="editingRow?.editable !== false && incoming > 0"
+        ref="shapingButton"
+        type="button"
+        class="btn btn-outline btn-sm self-start"
+        @click="shapingOpen = true"
+      >
+        {{ t('livePattern.shaping.open') }}
+      </button>
       <label class="app-field">
         <span class="app-field-label">{{ t('livePattern.stitches.rowNote') }}</span>
         <textarea
@@ -308,7 +341,10 @@ function instruction(operation: LiveStitchOperation) {
         </template>
       </div>
     </form>
-    <template #actions>
+    <template
+      v-if="!shapingOpen"
+      #actions
+    >
       <button
         v-if="editingRow"
         type="button"

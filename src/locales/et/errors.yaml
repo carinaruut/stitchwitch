@@ -52,6 +52,9 @@ liveProject:
   stitchOperations: Reaalajas projekti silmuste muudatused ei sobi.
   stitchPosition: 'Rida {row}: juhised kattuvad, on vales järjekorras või vajavad rohkem silmuseid, kui rea alguses on.'
   rowStitchShortfall: 'Rea {row} alguses on {available} silmust, kuid juhis kasutab {needed} silmust.'
+  shapingCount: 'Vali 1 kuni {max} muudatust reale, millel on algsilmuseid.'
+  shapingFit: Need muudatused ei mahu olemasolevate silmuste ja servaseadete piiresse.
+  shapingPosition: Kontrolli asukohti. Muudatused ei tohi kattuda ning M1 vajab omaette vahet silmuste vahel.
   rowNotation: '„{token}” ei ole arusaadav. Kasuta kudumisjuhise lühendeid, näiteks k3, M1L, p5 või YO.'
   activeStitches: Selle muudatuse järel oleks aktiivsete silmuste arv negatiivne.
   heldStitches: See muudatus kasutaks rohkem ootel silmuseid, kui neid on.

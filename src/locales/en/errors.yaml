@@ -52,6 +52,9 @@ liveProject:
   stitchOperations: The live-project stitch changes are invalid.
   stitchPosition: 'Row {row}: instructions overlap, are out of order, or use more stitches than the row starts with.'
   rowStitchShortfall: 'Row {row} starts with {available} stitches, but this sequence uses {needed}.'
+  shapingCount: 'Choose 1 to {max} changes for a row with starting stitches.'
+  shapingFit: These changes do not fit the available stitches and edge settings.
+  shapingPosition: Check the positions. Changes must fit without overlap, and M1 needs its own gap between stitches.
   rowNotation: 'Could not read “{token}”. Use knitting notation such as k3, M1L, p5, or YO.'
   activeStitches: This change would make the active stitch count negative.
   heldStitches: This change would use more held stitches than are available.
