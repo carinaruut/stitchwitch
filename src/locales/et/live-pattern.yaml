@@ -47,6 +47,22 @@ livePattern:
     confirmResetTitle: Kas lähtestada reaalajas loendur?
     confirmResetMessage: Aktiivse osa tehtud ridade arv läheb nulli. Reajuhised säilivad.
     confirmResetAction: Lähtesta loendur
+  shaping:
+    title: 'Kavanda rea {row} kasvatamised ja kahandamised'
+    open: Jaota kasvatamised või kahandamised
+    count: Muudatuste arv
+    defaultTechnique: Algne võte
+    keepEdges: Koo esimene ja viimane silmus tavaliselt
+    redistribute: Taasta ühtlane jaotus
+    positionHint: Asukoht näitab, mitu algset silmust on enne muudatust. Rea alguse jaoks kasuta nulli. Ülal olevate seadete muutmine lähtestab asukohad ja võtted.
+    changes: Kasvatamised ja kahandamised
+    position: Pärast silmust
+    technique: Võte
+    changePosition: 'Muudatuse {number} asukoht'
+    changeTechnique: 'Muudatuse {number} võte'
+    preview: Rea eelvaade
+    copyHint: Kopeerimine asendab rea mustandis kudumisjuhise. Muudatuste rakendamiseks salvesta rida.
+    copy: Kopeeri reale
   stitches:
     title: Silmuste arv
     active: aktiivset
