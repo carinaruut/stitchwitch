@@ -5,6 +5,7 @@ import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 
 export function useLiveStitches(project: Ref<LiveProject>) {
   const part = computed(() => activeLivePart(project.value))
+  const canResetRows = computed(() => part.value.completedRows > 0 || part.value.stitchOperations.length > 0)
   const timeline = computed(() => evaluateLiveStitchOperations(part.value.castOnStitches, part.value.stitchOperations))
   const current = computed(() => {
     const entries = timeline.value
@@ -35,7 +36,12 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     })
   }
 
-  return { current, timeline, commit, setCastOn, removeRow }
+  function resetRows() {
+    if (!canResetRows.value) return
+    project.value = withActiveLivePart(project.value, { completedRows: 0, stitchOperations: [] })
+  }
+
+  return { current, timeline, commit, setCastOn, removeRow, canResetRows, resetRows }
 }
 
 export type LiveStitchesController = ReturnType<typeof useLiveStitches>

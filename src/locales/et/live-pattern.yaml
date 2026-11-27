@@ -76,6 +76,9 @@ livePattern:
     writeRow: Kirjuta rea {row} juhis
     editRow: Muuda rea juhist
     removeRow: Eemalda rida
+    resetRows: Lähtesta kõik read
+    confirmResetRowsTitle: Kas lähtestada kõik read?
+    confirmResetRowsMessage: 'See kustutab osa „{part}“ kõik reajuhised ja reamärkmed ning nullib loenduri. Loodud algsilmused (rida 0) säilivad.'
     saveRow: Salvesta rea juhis
     editCastOn: Muuda algset silmuste arvu
     saveCastOn: Salvesta algne silmuste arv
