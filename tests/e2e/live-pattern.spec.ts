@@ -17,6 +17,20 @@ async function clickLiveButton(page: Page, name: string) {
   await page.getByRole('menu').getByRole('button', { name, exact: true }).click()
 }
 
+async function exportLiveInstructions(page: Page, format: 'pdf' | 'text', fromNavbar = false) {
+  if (!fromNavbar) {
+    await page.getByRole('toolbar', { name: 'Live project actions' }).getByRole('button', { name: 'Download', exact: true }).click()
+  } else if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await page.locator('header').getByRole('button', { name: 'Download', exact: true }).click()
+  } else {
+    await page.getByRole('button', { name: 'Live project actions' }).click()
+  }
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('button', { name: /^Instructions / })).toHaveCount(2)
+  await menu.getByRole('button', { name: format === 'pdf' ? 'Instructions PDF' : 'Instructions plain text', exact: true }).click()
+  await expect(menu).toBeHidden()
+}
+
 async function openDrawPattern(page: Page) {
   if ((page.viewportSize()?.width ?? 0) >= 1024) await page.locator('aside').getByRole('link', { name: 'Draw Pattern', exact: true }).click()
   else await page.locator('nav.fixed').getByRole('link', { name: 'Draw Pattern', exact: true }).click()
@@ -30,7 +44,7 @@ async function openLivePattern(page: Page) {
 test('standalone live counter persists and creates no drawn project', async ({ page }) => {
   await page.goto('/#/live')
 
-  await expect(page.getByRole('heading', { name: 'My live pattern' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('My live pattern')
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
   await expect(page.getByText('Row 1', { exact: true })).toBeVisible()
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
@@ -62,6 +76,33 @@ test('standalone live counter persists and creates no drawn project', async ({ p
   await expect(page.getByRole('list', { name: 'Row instructions' }).getByRole('listitem')).toHaveCount(3)
   await expect(page.getByRole('button', { name: 'Reset all rows' })).toBeEnabled()
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
+})
+
+test('renames the live project inline and saves it from the workspace toolbar', async ({ page }) => {
+  await page.goto('/#/live')
+  const name = page.getByRole('textbox', { name: 'Project name' })
+  const backupWarning = page.getByText('Latest changes not downloaded', { exact: true })
+  await name.fill('Discard this draft')
+  await name.press('Escape')
+  await expect(name).toHaveValue('My live pattern')
+  await name.fill('  Winter mittens  ')
+  await name.press('Enter')
+  await expect(name).toHaveValue('Winter mittens')
+  await expect(page.getByRole('tab', { name: 'Winter mittens', exact: true })).toBeVisible()
+  await expect(backupWarning).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('toolbar', { name: 'Live project actions' }).getByRole('button', { name: 'Save project' }).click()
+  expect((await download).suggestedFilename()).toBe('winter-mittens.stitch-live')
+  await expect(backupWarning).toBeHidden()
+
+  await name.fill('Winter gloves')
+  const shortcutDownload = page.waitForEvent('download')
+  await name.press('Control+s')
+  expect((await shortcutDownload).suggestedFilename()).toBe('winter-gloves.stitch-live')
+  await expect(backupWarning).toBeHidden()
+  await page.reload()
+  await expect(name).toHaveValue('Winter gloves')
 })
 
 test('resets all rows for the active part while keeping its cast-on and other parts', async ({ page }) => {
@@ -180,7 +221,7 @@ test('previews and copies individually positioned shaping changes into a row dra
 test('cast-on and shaping recompute active stitches without completing rows', async ({ page }) => {
   await page.goto('/#/live')
   await clickLiveButton(page, 'New')
-  await page.getByRole('textbox', { name: 'Project name' }).fill('Shaped sleeve')
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Project name' }).fill('Shaped sleeve')
   await page.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('20')
   await page.getByRole('button', { name: 'Create live project' }).click()
   await expect(page.locator('output[aria-label="Active stitches: 20"]')).toBeVisible()
@@ -201,7 +242,7 @@ test('cast-on and shaping recompute active stitches without completing rows', as
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Shaped sleeve' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Shaped sleeve')
   await expect(page.locator('output[aria-label="Active stitches: 22"]')).toBeVisible()
   const rows = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li')
   await expect(rows).toHaveCount(12)
@@ -217,7 +258,7 @@ test('cast-on and shaping recompute active stitches without completing rows', as
 test('edits a row note without adding stitches and preserves it in the project file', async ({ page }) => {
   await page.goto('/#/live')
   await clickLiveButton(page, 'New')
-  await page.getByRole('textbox', { name: 'Project name' }).fill('Sweater')
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Project name' }).fill('Sweater')
   await page.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('30')
   await page.getByRole('button', { name: 'Create live project' }).click()
   const dialog = page.getByRole('dialog')
@@ -328,13 +369,13 @@ test('compares a mirror, retains corrections through source edits and import, an
   await page.getByRole('button', { name: 'Hide mirror' }).click()
   await expect(comparison).toBeHidden()
   const textDownload = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download instructions (.txt)' }).click()
+  await exportLiveInstructions(page, 'text')
   const text = await readFile(await (await textDownload).path(), 'utf8')
   expect(text).toContain('Original: My live pattern\nRow 0:')
   expect(text).toContain('Mirror: My live pattern\nRow 0:')
   expect(text).toContain('k18, hold 8, k6 (24 active, 8 held)')
   await page.evaluate(() => { window.print = () => {} })
-  await page.getByRole('button', { name: 'Print instructions / PDF' }).click()
+  await exportLiveInstructions(page, 'pdf')
   await page.emulateMedia({ media: 'print' })
   const print = page.getByRole('article', { name: /Written instructions/ })
   await expect(print.getByRole('heading', { level: 2 })).toHaveText(['Original: My live pattern', 'Mirror: My live pattern'])
@@ -399,12 +440,12 @@ test('exports imported live instructions in cast-on-first order for text and pri
       ],
     })),
   })
-  await expect(page.getByRole('heading', { name: 'Export Sample', exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Export Sample')
   const liveRows = page.getByRole('list', { name: 'Row instructions' })
   await expect(liveRows.getByRole('listitem').locator('strong')).toHaveText(['Row 2', 'Row 1', 'Row 0'])
 
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download instructions (.txt)' }).click()
+  await exportLiveInstructions(page, 'text', true)
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('export-sample-instructions.txt')
   const text = await readFile(await download.path(), 'utf8')
@@ -418,7 +459,7 @@ test('exports imported live instructions in cast-on-first order for text and pri
   await page.evaluate(() => {
     window.print = () => document.body.setAttribute('data-print-requested', 'true')
   })
-  await page.getByRole('button', { name: 'Print instructions / PDF' }).click()
+  await exportLiveInstructions(page, 'pdf', true)
   await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'true')
   await page.emulateMedia({ media: 'print' })
   const printout = page.getByRole('article', { name: 'Export Sample — Written instructions' })
@@ -444,7 +485,7 @@ test('live tabs, files, and drawn projects stay independent', async ({ page }) =
   await openLivePattern(page)
   await expect(page).toHaveURL(/#\/live$/)
   await clickLiveButton(page, 'New')
-  await page.getByRole('textbox', { name: 'Project name' }).fill('Second glove')
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Project name' }).fill('Second glove')
   await page.getByRole('button', { name: 'Create live project' }).click()
   await page.getByRole('button', { name: 'Complete next row' }).click()
   await expect(page.locator('output[aria-label="Completed rows: 1"]')).toHaveText('1')
@@ -469,11 +510,11 @@ test('live tabs, files, and drawn projects stay independent', async ({ page }) =
       stitchOperations: [{ row: 5, kind: 'increase', quantity: 4 }],
     })),
   })
-  await expect(page.getByRole('heading', { name: 'Imported hat' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Imported hat')
   await expect(page.locator('output[aria-label="Completed rows: 7"]')).toHaveText('7')
   await expect(page.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Imported hat' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Imported hat')
   await expect(page.getByRole('tab', { name: 'Second glove' })).toBeVisible()
   await expect(page.locator('output[aria-label="Completed rows: 7"]')).toHaveText('7')
   await expect(page.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
@@ -487,6 +528,6 @@ test('live tabs, files, and drawn projects stay independent', async ({ page }) =
 
   page.once('dialog', dialog => dialog.accept())
   await openLivePattern(page)
-  await expect(page.getByRole('heading', { name: 'Imported hat' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Imported hat')
   await expect(page.locator('output[aria-label="Completed rows: 7"]')).toHaveText('7')
 })

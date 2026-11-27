@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PrintMode, WrittenInstructionFormat } from '../../types/pattern'
 import ProjectExportDropdown from '../../features/export/components/ProjectExportDropdown.vue'
+import WorkspaceSaveButton from './WorkspaceSaveButton.vue'
 
 const props = defineProps<{
   context: 'editor' | 'tracker'
@@ -45,23 +46,7 @@ const switchIcon = computed(() => props.context === 'editor' ? 'mdi-progress-che
       </button>
     </div>
     <slot name="settings" />
-    <div
-      class="tooltip"
-      :data-tip="t('editor.nav.saveProject')"
-    >
-      <button
-        class="btn btn-ghost btn-sm"
-        type="button"
-        :aria-label="t('editor.nav.saveProject')"
-        aria-keyshortcuts="Control+S Meta+S"
-        @click="emit('save')"
-      >
-        <span
-          class="mdi mdi-content-save-outline text-xl text-success"
-          aria-hidden="true"
-        />
-      </button>
-    </div>
+    <WorkspaceSaveButton @save="emit('save')" />
     <ProjectExportDropdown
       variant="workspace"
       :include-annotations="includeAnnotations"

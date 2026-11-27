@@ -28,7 +28,7 @@ function confirmReset() {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-box border border-primary/40 bg-base-100 shadow-sm">
+  <section class="card overflow-hidden border border-base-300 bg-base-100">
     <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">
       <div class="relative overflow-hidden bg-primary p-5 text-primary-content sm:p-8">
         <span

@@ -4,11 +4,14 @@ import { useI18n } from 'vue-i18n'
 import AppDropdown from '../../../shared/ui/AppDropdown.vue'
 import type { PrintMode, WrittenInstructionFormat } from '../../../types/pattern'
 import ProjectExportMenuItems from './ProjectExportMenuItems.vue'
+import WrittenExportMenuItems from './WrittenExportMenuItems.vue'
 
 withDefaults(defineProps<{
-  includeAnnotations: boolean
+  includeAnnotations?: boolean
   variant?: 'navbar' | 'workspace'
+  writtenOnly?: boolean
 }>(), {
+  includeAnnotations: false,
   variant: 'navbar',
 })
 
@@ -78,7 +81,12 @@ function requestInstructions(format: WrittenInstructionFormat) {
       </button>
     </template>
     <ul class="menu app-menu w-64">
+      <WrittenExportMenuItems
+        v-if="writtenOnly"
+        @instructions="requestInstructions"
+      />
       <ProjectExportMenuItems
+        v-else
         :include-annotations="includeAnnotations"
         divider
         @update:include-annotations="emit('update:includeAnnotations', $event)"

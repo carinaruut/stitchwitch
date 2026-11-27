@@ -195,6 +195,7 @@ livePattern:
     closeMessage: Projekti {name} sulgemine eemaldab selle brauseri taastekoopia. Kui soovid seda säilitada, laadi see esmalt alla.
     closeAction: Sulge projekt
   errors:
+    rename: Reaalajas projekti nime ei saanud muuta.
     create: Reaalajas projekti ei saanud luua.
     open: Valitud reaalajas projekti ei saanud avada.
     save: Reaalajas projekti ei saanud salvestada.

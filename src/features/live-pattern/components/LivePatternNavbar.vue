@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import AppDropdown from '../../../shared/ui/AppDropdown.vue'
+import ProjectExportDropdown from '../../export/components/ProjectExportDropdown.vue'
+import WrittenExportMenuItems from '../../export/components/WrittenExportMenuItems.vue'
 import LanguageSwitcher from '../../../shell/components/LanguageSwitcher.vue'
 import ThemeToggle from '../../../shell/components/ThemeToggle.vue'
 import type { Theme } from '../../../shared/composables/useTheme'
+import type { WrittenInstructionFormat } from '../../../types/pattern'
 
 defineProps<{ theme: Theme }>()
-const emit = defineEmits<{ new: []; open: []; save: []; guide: []; theme: [] }>()
+const emit = defineEmits<{ new: []; open: []; save: []; guide: []; theme: []; instructions: [format: WrittenInstructionFormat] }>()
 const { t } = useI18n({ useScope: 'global' })
 </script>
 
@@ -51,6 +54,10 @@ const { t } = useI18n({ useScope: 'global' })
             aria-hidden="true"
           />{{ t('livePattern.nav.save') }}
         </button>
+        <ProjectExportDropdown
+          written-only
+          @instructions="emit('instructions', $event)"
+        />
       </nav>
       <div class="navbar-end gap-1">
         <AppDropdown
@@ -69,13 +76,13 @@ const { t } = useI18n({ useScope: 'global' })
               :aria-expanded="open"
             >
               <span
-                class="mdi mdi-dots-vertical text-xl"
+                class="mdi mdi-dots-vertical text-lg"
                 aria-hidden="true"
               />
             </button>
           </template>
           <template #default="{ close }">
-            <ul class="menu w-56 p-1">
+            <ul class="menu app-menu w-64">
               <li>
                 <button
                   type="button"
@@ -101,6 +108,7 @@ const { t } = useI18n({ useScope: 'global' })
               <li>
                 <button
                   type="button"
+                  aria-keyshortcuts="Control+S Meta+S"
                   @click="emit('save'); close(true)"
                 >
                   <span
@@ -109,6 +117,7 @@ const { t } = useI18n({ useScope: 'global' })
                   />{{ t('livePattern.nav.save') }}
                 </button>
               </li>
+              <WrittenExportMenuItems @instructions="close(true); emit('instructions', $event)" />
             </ul>
           </template>
         </AppDropdown>
