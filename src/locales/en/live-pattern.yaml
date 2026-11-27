@@ -136,6 +136,20 @@ livePattern:
       knitToLast: Knit to last {count}
       purlToLast: Purl to last {count}
       custom: 'Custom: use {count} stitches, change by {delta}'
+  written:
+    actions: Written instruction exports
+    download: Download instructions (.txt)
+    print: Print instructions / PDF
+    title: '{name} — Written instructions'
+    partTitle: 'Part: {title}'
+    rowRange: 'Rows {first}–{last}'
+    unrecorded: No stitch instructions recorded.
+    note: 'Note: {note}'
+    unknownTechnique: '{text} (technique not recorded)'
+    unknownPlacement: placement not recorded
+    positioned: '{text} — {placement}'
+    sequence: next in sequence
+    error: The live instructions could not be exported.
   autosave:
     saving: Saving in browser
     saved: Saved in browser
