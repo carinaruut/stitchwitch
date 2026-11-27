@@ -76,6 +76,9 @@ livePattern:
     writeRow: Write row {row}
     editRow: Edit row
     removeRow: Remove row
+    resetRows: Reset all rows
+    confirmResetRowsTitle: Reset all rows?
+    confirmResetRowsMessage: 'This deletes all row instructions and row notes for {part} and resets its counter to zero. The cast-on (Row 0) is kept.'
     saveRow: Save row instructions
     editCastOn: Edit cast-on
     saveCastOn: Save cast-on

@@ -22,6 +22,8 @@ const shapingOpen = ref(false)
 const rowInstructions = ref<HTMLTextAreaElement | null>(null)
 const shapingButton = ref<HTMLButtonElement | null>(null)
 const castOnOpen = ref(false)
+const resetRowsOpen = ref(false)
+const writeRowButton = ref<HTMLButtonElement | null>(null)
 const setupError = ref('')
 const saveError = ref('')
 const castOn = ref(0)
@@ -132,6 +134,13 @@ function removeRow() {
   }
 }
 
+async function confirmResetRows() {
+  stitches.resetRows()
+  resetRowsOpen.value = false
+  await nextTick()
+  writeRowButton.value?.focus()
+}
+
 function openCastOn() {
   castOn.value = part.value.castOnStitches
   setupError.value = ''
@@ -178,13 +187,25 @@ function instruction(operation: LiveStitchOperation) {
             >{{ n(stitches.current.value.held, 'integer') }} <span class="text-sm font-semibold">{{ t('livePattern.stitches.held') }}</span></output>
           </div>
         </div>
-        <button
-          class="btn btn-secondary btn-sm"
-          type="button"
-          @click="openRow(nextRow)"
-        >
-          {{ t('livePattern.stitches.writeRow', { row: n(nextRow, 'integer') }) }}
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button
+            class="btn btn-ghost btn-sm text-error"
+            type="button"
+            aria-haspopup="dialog"
+            :disabled="!stitches.canResetRows.value"
+            @click="resetRowsOpen = true"
+          >
+            {{ t('livePattern.stitches.resetRows') }}
+          </button>
+          <button
+            ref="writeRowButton"
+            class="btn btn-secondary btn-sm"
+            type="button"
+            @click="openRow(nextRow)"
+          >
+            {{ t('livePattern.stitches.writeRow', { row: n(nextRow, 'integer') }) }}
+          </button>
+        </div>
       </div>
 
       <ol
@@ -249,6 +270,35 @@ function instruction(operation: LiveStitchOperation) {
       </ol>
     </div>
   </section>
+
+  <AppModal
+    :open="resetRowsOpen"
+    :title="t('livePattern.stitches.confirmResetRowsTitle')"
+    :close-label="t('livePattern.common.closeDialog')"
+    :backdrop-label="t('livePattern.common.close')"
+    :show-close-button="false"
+    size="sm"
+    @close="resetRowsOpen = false"
+  >
+    <p>{{ t('livePattern.stitches.confirmResetRowsMessage', { part: part.title }) }}</p>
+    <template #actions>
+      <button
+        class="btn"
+        type="button"
+        autofocus
+        @click="resetRowsOpen = false"
+      >
+        {{ t('livePattern.common.cancel') }}
+      </button>
+      <button
+        class="btn btn-error"
+        type="button"
+        @click="confirmResetRows"
+      >
+        {{ t('livePattern.stitches.resetRows') }}
+      </button>
+    </template>
+  </AppModal>
 
   <AppModal
     :open="rowEditorOpen"
