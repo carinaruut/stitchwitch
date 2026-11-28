@@ -21,8 +21,8 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     project.value = withActiveLivePart(project.value, { stitchOperations: operations })
   }
 
-  function setCastOn(castOnStitches: number) {
-    project.value = withActiveLivePart(project.value, { castOnStitches })
+  function setCastOn(castOnStitches: number, castOnNote = part.value.castOnNote) {
+    project.value = withActiveLivePart(project.value, { castOnStitches, castOnNote })
   }
 
   function removeRow(row: number) {

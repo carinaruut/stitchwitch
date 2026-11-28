@@ -25,6 +25,19 @@ describe('live project manager', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
+  it('uses the current language for the replacement project after closing the last tab', () => {
+    let name = 'My live pattern'
+    const manager = createLiveProjectManager({ storage: memoryStorage(), createId: idFactory(), defaultName: () => name })
+    const first = manager.activeSession.value
+    name = 'Minu reaalajas muster'
+
+    expect(first.project.value.name).toBe('My live pattern')
+    manager.closeProject(first.id)
+    expect(manager.activeSession.value.project.value.name).toBe('Minu reaalajas muster')
+    expect(activeLivePart(manager.activeSession.value.project.value).title).toBe('Minu reaalajas muster')
+    manager.dispose()
+  })
+
   it('autosaves independent tabs and restores the active live project', async () => {
     const storage = memoryStorage()
     storage.setItem('stitch-project-autosave:drawn', 'drawn-project-data')

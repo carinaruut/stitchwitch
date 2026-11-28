@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import { MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES } from '../../../types/livePattern'
@@ -10,8 +10,11 @@ import { useLiveParts } from '../composables/useLiveParts'
 const props = defineProps<{ session: LiveProjectSession }>()
 const { t } = useI18n({ useScope: 'global' })
 const project = props.session.project
-const { active, canAdd, select, add, edit } = useLiveParts(project)
-const mode = ref<'new' | 'edit' | null>(null)
+const { active, canAdd, canRemove, select, add, edit, remove } = useLiveParts(project)
+const mode = ref<'new' | 'edit' | 'remove' | null>(null)
+const removeTarget = ref<{ id: string; title: string }>()
+const removeButton = ref<HTMLButtonElement>()
+const cancelRemoveButton = ref<HTMLButtonElement>()
 const form = reactive({ title: '', note: '', castOnStitches: 0 })
 const error = ref('')
 
@@ -29,6 +32,31 @@ function save() {
     if (mode.value === 'new') add(form)
     else if (mode.value === 'edit') edit(form.title, form.note)
     mode.value = null
+  } catch (cause) {
+    error.value = localizedErrorMessage(cause, t) ?? t('errors.liveProject.parts')
+  }
+}
+
+async function requestRemove() {
+  removeTarget.value = { id: active.value.id, title: active.value.title }
+  error.value = ''
+  mode.value = 'remove'
+  await nextTick()
+  cancelRemoveButton.value?.focus()
+}
+
+async function cancelRemove() {
+  mode.value = 'edit'
+  error.value = ''
+  await nextTick()
+  removeButton.value?.focus()
+}
+
+function confirmRemove() {
+  if (!removeTarget.value) return
+  try {
+    if (remove(removeTarget.value.id)) mode.value = null
+    else error.value = t('errors.liveProject.parts')
   } catch (cause) {
     error.value = localizedErrorMessage(cause, t) ?? t('errors.liveProject.parts')
   }
@@ -78,13 +106,17 @@ function save() {
 
   <AppModal
     :open="mode !== null"
-    :title="t(mode === 'edit' ? 'livePattern.parts.edit' : 'livePattern.parts.new')"
+    :title="t(mode === 'remove' ? 'livePattern.parts.removeTitle' : mode === 'edit' ? 'livePattern.parts.edit' : 'livePattern.parts.new')"
     :close-label="t('livePattern.common.closeDialog')"
     :backdrop-label="t('livePattern.common.close')"
     size="sm"
-    @close="mode = null"
+    @close="mode === 'remove' ? cancelRemove() : mode = null"
   >
+    <p v-if="mode === 'remove'">
+      {{ t('livePattern.parts.removeMessage', { name: removeTarget?.title }) }}
+    </p>
     <form
+      v-else
       id="live-part-form"
       class="app-page-stack"
       @submit.prevent="save"
@@ -129,22 +161,50 @@ function save() {
           :maxlength="MAX_LIVE_PART_NOTE_LENGTH"
         />
       </label>
-      <p
-        v-if="error"
-        class="alert alert-error text-sm"
-        role="alert"
-      >
-        {{ error }}
-      </p>
     </form>
+    <p
+      v-if="error"
+      class="alert alert-error mt-3 text-sm"
+      role="alert"
+    >
+      {{ error }}
+    </p>
     <template #actions>
-      <button
-        type="submit"
-        form="live-part-form"
-        class="btn btn-secondary"
-      >
-        {{ t('livePattern.parts.save') }}
-      </button>
+      <template v-if="mode === 'remove'">
+        <button
+          ref="cancelRemoveButton"
+          type="button"
+          class="btn"
+          @click="cancelRemove"
+        >
+          {{ t('livePattern.common.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-error"
+          @click="confirmRemove"
+        >
+          {{ t('livePattern.parts.remove') }}
+        </button>
+      </template>
+      <template v-else>
+        <button
+          v-if="mode === 'edit' && canRemove"
+          ref="removeButton"
+          type="button"
+          class="btn btn-outline btn-error mr-auto"
+          @click="requestRemove"
+        >
+          {{ t('livePattern.parts.remove') }}
+        </button>
+        <button
+          type="submit"
+          form="live-part-form"
+          class="btn btn-secondary"
+        >
+          {{ t('livePattern.parts.save') }}
+        </button>
+      </template>
     </template>
   </AppModal>
 </template>

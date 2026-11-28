@@ -34,6 +34,9 @@ livePattern:
     startingStitches: Starting stitches
     startingStitchesHelp: Include any stitches you already set aside for this part.
     save: Save part
+    remove: Remove part
+    removeTitle: Remove part?
+    removeMessage: 'This permanently removes “{name}” and its progress, instructions, notes, and mirror from this project.'
   counter:
     completed: Completed
     rowsWorked: rows worked
@@ -168,6 +171,8 @@ livePattern:
     transferTotal: '{active} active, {held} held'
     rowRange: 'Rows {first}–{last}'
     unrecorded: No stitch instructions recorded.
+    knitRemaining: Knit the remaining stitches
+    purlRemaining: Purl the remaining stitches
     note: 'Note: {note}'
     unknownTechnique: '{text} (technique not recorded)'
     unknownPlacement: placement not recorded

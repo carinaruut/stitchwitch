@@ -34,6 +34,9 @@ livePattern:
     startingStitches: Algsilmused
     startingStitchesHelp: Arvesta ka selle osa jaoks juba ootele jäetud silmuseid.
     save: Salvesta osa
+    remove: Eemalda osa
+    removeTitle: Kas eemaldada osa?
+    removeMessage: 'See eemaldab projektist jäädavalt osa „{name}“ koos selle edenemise, juhiste, märkmete ja peegelpildiga.'
   counter:
     completed: Tehtud
     rowsWorked: rida tehtud
@@ -80,8 +83,8 @@ livePattern:
     confirmResetRowsTitle: Kas lähtestada kõik read?
     confirmResetRowsMessage: 'See kustutab osa „{part}“ kõik reajuhised ja reamärkmed ning nullib loenduri. Loodud algsilmused (rida 0) säilivad.'
     saveRow: Salvesta rea juhis
-    editCastOn: Muuda algset silmuste arvu
-    saveCastOn: Salvesta algne silmuste arv
+    editCastOn: Muuda rea 0 andmeid
+    saveCastOn: Salvesta rida 0
     notation: Kudumisjuhis
     notationHint: 'Eralda sammud komadega. k30 tähendab 30 parempidist silmust, p5 viit pahempidist silmust ja [k1, YO] × 8 kordust. Kasuta hold 8, et tõsta 8 silmust abilõngale, ja resume 8, et need uuesti töösse võtta.'
     stitchTotal: '{count} s'
@@ -168,6 +171,8 @@ livePattern:
     transferTotal: '{active} töös, {held} ootel'
     rowRange: 'Read {first}–{last}'
     unrecorded: Kudumisjuhiseid pole salvestatud.
+    knitRemaining: Koo ülejäänud silmused parempidi
+    purlRemaining: Koo ülejäänud silmused pahempidi
     note: 'Märkus: {note}'
     unknownTechnique: '{text} (võte on märkimata)'
     unknownPlacement: asukoht on märkimata

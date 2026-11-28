@@ -3,6 +3,7 @@ export const MAX_LIVE_PROJECT_COMPLETED_ROWS = 1_000_000
 export const MAX_LIVE_PROJECT_TABS = 50
 export const MAX_LIVE_PARTS = 50
 export const MAX_LIVE_PART_NOTE_LENGTH = 500
+export const MAX_LIVE_ROW_NOTE_LENGTH = 500
 export const MAX_LIVE_STITCHES = 1_000_000
 export const MAX_LIVE_STITCH_OPERATIONS = 10_000
 export const MAX_LIVE_MIRROR_NOTATION_LENGTH = 120_000
@@ -40,6 +41,7 @@ export interface LivePart {
   note: string
   completedRows: number
   castOnStitches: number
+  castOnNote?: string
   stitchOperations: LiveStitchOperation[]
   mirror?: { mode?: LiveMirrorMode; overrides: LiveMirrorOverride[] }
 }

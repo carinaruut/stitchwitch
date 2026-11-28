@@ -2,7 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
-import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
+import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLiveStitches } from '../composables/useLiveStitches'
@@ -29,6 +29,7 @@ const writeRowButton = ref<HTMLButtonElement | null>(null)
 const setupError = ref('')
 const saveError = ref('')
 const castOn = ref(0)
+const castOnNote = ref('')
 const form = reactive({ number: 1, text: '', note: '' })
 
 function isRowNote(operation: LiveStitchOperation) {
@@ -147,13 +148,14 @@ async function confirmResetRows() {
 
 function openCastOn() {
   castOn.value = part.value.castOnStitches
+  castOnNote.value = part.value.castOnNote ?? ''
   setupError.value = ''
   castOnOpen.value = true
 }
 
 function saveCastOn() {
   try {
-    stitches.setCastOn(castOn.value)
+    stitches.setCastOn(castOn.value, castOnNote.value)
     castOnOpen.value = false
   } catch (error) {
     setupError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
@@ -280,6 +282,12 @@ function instruction(operation: LiveStitchOperation) {
           >
             {{ t('livePattern.stitches.editCastOn') }}
           </button>
+          <p
+            v-if="part.castOnNote"
+            class="w-full whitespace-pre-wrap break-words italic"
+          >
+            {{ part.castOnNote }}
+          </p>
         </li>
       </ol>
     </div>
@@ -382,7 +390,7 @@ function instruction(operation: LiveStitchOperation) {
           v-model="form.note"
           class="textarea textarea-bordered w-full"
           rows="2"
-          maxlength="500"
+          :maxlength="MAX_LIVE_ROW_NOTE_LENGTH"
         />
       </label>
       <div aria-live="polite">
@@ -453,6 +461,15 @@ function instruction(operation: LiveStitchOperation) {
           required
           autofocus
         >
+      </label>
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.stitches.rowNote') }}</span>
+        <textarea
+          v-model="castOnNote"
+          class="textarea textarea-bordered w-full"
+          rows="2"
+          :maxlength="MAX_LIVE_ROW_NOTE_LENGTH"
+        />
       </label>
       <p
         v-if="setupError"

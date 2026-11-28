@@ -27,7 +27,7 @@ import NotificationToast from '../shared/ui/NotificationToast.vue'
 import UserGuideModal from '../features/help/components/UserGuideModal.vue'
 
 const { n, t } = useI18n({ useScope: 'global' })
-const projects = useLiveProjects(t('livePattern.newProject.defaultName'))
+const projects = useLiveProjects(() => t('livePattern.newProject.defaultName'))
 const { theme, toggleTheme } = useTheme()
 const { notifications, notify, dismiss } = useNotifications()
 const fileInput = ref<HTMLInputElement | null>(null)

@@ -53,8 +53,10 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     // A recorded "work to last 0" means work the rest of this row, using its actual incoming count.
     const { kind, quantity } = operation
     const token = rowNotationToken({ ...operation, position: { from: 'sequence' } })
-    if (start !== undefined && cursor > start && quantity === 0 && (kind === 'knitToLast' || kind === 'purlToLast')) {
-      return `${kind === 'knitToLast' ? 'k' : 'p'}${cursor - start}`
+    if (kind === 'knitToLast' || kind === 'purlToLast') {
+      if (quantity === 0 && start !== undefined && cursor > start) return `${kind === 'knitToLast' ? 'k' : 'p'}${cursor - start}`
+      if (quantity === 0) return label(kind === 'knitToLast' ? 'knitRemaining' : 'purlRemaining')
+      return t(`livePattern.stitches.operations.${kind}`, { count: number(quantity) })
     }
     return token
   }
@@ -115,7 +117,9 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
   const { label, formatRow, formatMirrorRow } = liveInstructionFormatter(t, number)
 
   function partRows(part: LivePart, mirrored = false) {
-    const rows: WrittenRow[] = [{ first: 0, last: 0, lines: [t('livePattern.stitches.castOn', { count: number(part.castOnStitches) })] }]
+    const castOn = [t('livePattern.stitches.castOn', { count: number(part.castOnStitches) })]
+    if (part.castOnNote) castOn.push(label('note', { note: part.castOnNote }))
+    const rows: WrittenRow[] = [{ first: 0, last: 0, lines: castOn }]
     const groups = new Map<number, EvaluatedLiveStitchOperation[]>()
     for (const entry of mirrored ? [] : evaluateLiveStitchOperations(part.castOnStitches, part.stitchOperations)) {
       const group = groups.get(entry.operation.row)

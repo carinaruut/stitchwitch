@@ -49,6 +49,7 @@ liveProject:
   partTitle: Enter a valid part name.
   partNote: The part note is invalid or too long.
   castOnStitches: The starting cast-on stitch count is invalid.
+  castOnNote: The Row 0 note must be text with at most 500 characters.
   stitchOperations: The live-project stitch changes are invalid.
   stitchPosition: 'Row {row}: instructions overlap, are out of order, or use more stitches than the row starts with.'
   rowStitchShortfall: 'Row {row} starts with {available} stitches, but this sequence uses {needed}.'
