@@ -49,6 +49,7 @@ liveProject:
   partTitle: Sisesta sobiv osa nimi.
   partNote: Osa märkus ei sobi või on liiga pikk.
   castOnStitches: Algne silmuste arv ei sobi.
+  castOnNote: Rea 0 märkus peab olema kuni 500 tähemärgi pikkune tekst.
   stitchOperations: Reaalajas projekti silmuste muudatused ei sobi.
   stitchPosition: 'Rida {row}: juhised kattuvad, on vales järjekorras või vajavad rohkem silmuseid, kui rea alguses on.'
   rowStitchShortfall: 'Rea {row} alguses on {available} silmust, kuid juhis kasutab {needed} silmust.'

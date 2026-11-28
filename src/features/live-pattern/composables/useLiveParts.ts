@@ -5,6 +5,7 @@ import { activeLivePart, asLiveProject, withActiveLivePart } from '../domain/liv
 export function useLiveParts(project: Ref<LiveProject>) {
   const active = computed(() => activeLivePart(project.value))
   const canAdd = computed(() => project.value.parts.length < MAX_LIVE_PARTS)
+  const canRemove = computed(() => project.value.parts.length > 1)
 
   function select(id: string) {
     if (id !== project.value.activePartId && project.value.parts.some(part => part.id === id)) {
@@ -25,5 +26,17 @@ export function useLiveParts(project: Ref<LiveProject>) {
     project.value = withActiveLivePart(project.value, { title, note })
   }
 
-  return { active, canAdd, select, add, edit }
+  function remove(id: string) {
+    const current = project.value
+    const index = current.parts.findIndex(part => part.id === id)
+    if (!canRemove.value || index < 0) return false
+    const parts = current.parts.filter(part => part.id !== id)
+    const activePartId = current.activePartId === id
+      ? parts[Math.min(index, parts.length - 1)]!.id
+      : current.activePartId
+    project.value = asLiveProject({ ...current, parts, activePartId })
+    return true
+  }
+
+  return { active, canAdd, canRemove, select, add, edit, remove }
 }

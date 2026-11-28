@@ -29,7 +29,7 @@ interface LiveProjectManagerOptions {
   createId?: () => string
   now?: () => number
   autosaveDelay?: number
-  defaultName?: string
+  defaultName?: () => string
 }
 
 function liveProjectKey(id: string) {
@@ -67,7 +67,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
   const createId = options.createId ?? (() => crypto.randomUUID())
   const now = options.now ?? Date.now
   const autosaveDelay = options.autosaveDelay ?? 300
-  const defaultName = options.defaultName ?? 'My live pattern'
+  const defaultName = options.defaultName ?? (() => 'My live pattern')
   const sessions = shallowRef<LiveProjectSession[]>([])
   const activeProjectId = ref('')
   let restoredCount = 0
@@ -157,7 +157,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     }
     if (sessions.value.some(session => session.id === storedTabs.activeProjectId)) activeProjectId.value = storedTabs.activeProjectId
   }
-  if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName }))
+  if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName() }))
   persistTabs()
 
   const activeSession = computed(() => sessions.value.find(session => session.id === activeProjectId.value) ?? sessions.value[0])
@@ -193,7 +193,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
       // Closing the tab still succeeds when browser storage is unavailable.
     }
     if (activeProjectId.value === id) activeProjectId.value = sessions.value[Math.min(index, sessions.value.length - 1)]?.id ?? ''
-    if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName }))
+    if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName() }))
     persistTabs()
     return true
   }
@@ -233,7 +233,7 @@ export type LiveProjectManager = ReturnType<typeof createLiveProjectManager>
 
 let sharedLiveProjects: LiveProjectManager | undefined
 
-export function useLiveProjects(defaultName?: string) {
+export function useLiveProjects(defaultName?: () => string) {
   sharedLiveProjects ??= createLiveProjectManager({ defaultName })
   return sharedLiveProjects
 }

@@ -1,4 +1,4 @@
-import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_MIRROR_NOTATION_LENGTH, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
+import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_MIRROR_NOTATION_LENGTH, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { parseRowNotation } from './rowNotation'
 import { evaluateLiveStitchOperations } from './stitchCounts'
@@ -80,6 +80,8 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
     || (source.completedRows as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS) throw appError('liveProject.completedRows')
 
   const castOnStitches = source.castOnStitches ?? 0
+  const castOnNote = source.castOnNote === undefined ? '' : source.castOnNote
+  if (typeof castOnNote !== 'string' || castOnNote.length > MAX_LIVE_ROW_NOTE_LENGTH) throw appError('liveProject.castOnNote')
   if (!Number.isSafeInteger(castOnStitches)
     || (castOnStitches as number) < 0
     || (castOnStitches as number) > MAX_LIVE_STITCHES) throw appError('liveProject.castOnStitches')
@@ -119,7 +121,7 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
       } else throw appError('liveProject.stitchOperations')
     }
     if (operation.note !== undefined) {
-      if (typeof operation.note !== 'string' || operation.note.length > 500) throw appError('liveProject.stitchOperations')
+      if (typeof operation.note !== 'string' || operation.note.length > MAX_LIVE_ROW_NOTE_LENGTH) throw appError('liveProject.stitchOperations')
       if (operation.note.trim()) clean.note = operation.note.trim()
     }
     if (kind === 'note' && !clean.note) throw appError('liveProject.stitchOperations')
@@ -138,6 +140,7 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
     note: note.trim(),
     completedRows: source.completedRows as number,
     castOnStitches: castOnStitches as number,
+    ...(castOnNote.trim() && { castOnNote: castOnNote.trim() }),
     stitchOperations: evaluated.map(entry => entry.operation),
     ...(acceptsMirror && source.mirror !== undefined ? { mirror: asMirror(source.mirror) } : {}),
   }

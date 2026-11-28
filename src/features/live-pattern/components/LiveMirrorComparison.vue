@@ -221,6 +221,12 @@ function save(reset = false) {
       >
         {{ t('livePattern.stitches.editCastOn') }}
       </button>
+      <p
+        v-if="part.castOnNote"
+        class="w-full whitespace-pre-wrap break-words italic"
+      >
+        {{ part.castOnNote }}
+      </p>
     </li>
   </ol>
 
