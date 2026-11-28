@@ -3,21 +3,22 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveStitchTechnique } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
-import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange } from '../domain/shaping'
+import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingMode } from '../domain/shaping'
 
-const props = defineProps<{ incoming: number }>()
+const props = defineProps<{ incoming: number; initialMode?: ShapingMode }>()
 const emit = defineEmits<{ cancel: []; copy: [notation: string] }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const count = ref(1)
 const countInput = ref<HTMLInputElement | null>(null)
 const technique = ref<LiveStitchTechnique>('M1L')
 const keepEdges = ref(false)
+const mode = ref<ShapingMode>(props.initialMode ?? 'flat')
 const changes = ref<ShapingChange[]>([])
 const layoutError = ref('')
 
 function distribute() {
   try {
-    changes.value = distributeShaping(props.incoming, count.value, technique.value, keepEdges.value)
+    changes.value = distributeShaping(props.incoming, count.value, technique.value, keepEdges.value, mode.value)
     layoutError.value = ''
   } catch (error) {
     changes.value = []
@@ -25,7 +26,7 @@ function distribute() {
   }
 }
 
-watch([() => props.incoming, count, technique, keepEdges], distribute, { immediate: true })
+watch([() => props.incoming, count, technique, keepEdges, mode], distribute, { immediate: true })
 onMounted(() => countInput.value?.focus())
 
 const preview = computed<
@@ -34,7 +35,7 @@ const preview = computed<
 >(() => {
   if (layoutError.value) return { error: layoutError.value }
   try {
-    return formatShapingRow(props.incoming, changes.value, keepEdges.value)
+    return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value)
   } catch (error) {
     return { error: localizedErrorMessage(error, t) ?? t('errors.liveProject.shapingFit') }
   }
@@ -80,9 +81,22 @@ function copy() {
           >{{ option }}</option>
         </select>
       </label>
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.knittingMode.label') }}</span>
+        <select
+          v-model="mode"
+          class="select w-full"
+        >
+          <option value="flat">{{ t('livePattern.knittingMode.flat') }}</option>
+          <option value="circular">{{ t('livePattern.knittingMode.circular') }}</option>
+        </select>
+      </label>
     </div>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <label class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <label
+        v-if="mode === 'flat'"
+        class="flex items-center gap-2"
+      >
         <input
           v-model="keepEdges"
           class="checkbox checkbox-sm"
@@ -91,7 +105,7 @@ function copy() {
         {{ t('livePattern.shaping.keepEdges') }}
       </label>
       <button
-        class="btn btn-ghost btn-sm"
+        class="btn btn-ghost btn-sm ml-auto"
         type="button"
         @click="distribute"
       >
@@ -99,7 +113,7 @@ function copy() {
       </button>
     </div>
     <p class="text-sm text-base-content/75">
-      {{ t('livePattern.shaping.positionHint') }}
+      {{ t(mode === 'circular' ? 'livePattern.shaping.circularPositionHint' : 'livePattern.shaping.positionHint') }}
     </p>
     <ol
       v-if="changes.length"

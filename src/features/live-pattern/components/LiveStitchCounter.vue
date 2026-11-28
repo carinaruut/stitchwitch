@@ -332,6 +332,7 @@ function instruction(operation: LiveStitchOperation) {
     <LiveShapingHelper
       v-if="shapingOpen"
       :incoming="incoming"
+      :initial-mode="part.mirror?.mode"
       @cancel="closeShaping()"
       @copy="closeShaping"
     />
