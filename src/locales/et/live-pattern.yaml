@@ -50,6 +50,10 @@ livePattern:
     confirmResetTitle: Kas lähtestada reaalajas loendur?
     confirmResetMessage: Aktiivse osa tehtud ridade arv läheb nulli. Reajuhised säilivad.
     confirmResetAction: Lähtesta loendur
+  knittingMode:
+    label: Kudumisviis
+    flat: Edasi-tagasi
+    circular: Ringselt
   shaping:
     title: 'Kavanda rea {row} kasvatamised ja kahandamised'
     open: Jaota kasvatamised või kahandamised
@@ -58,6 +62,7 @@ livePattern:
     keepEdges: Koo esimene ja viimane silmus tavaliselt
     redistribute: Taasta ühtlane jaotus
     positionHint: Asukoht näitab, mitu algset silmust on enne muudatust. Rea alguse jaoks kasuta nulli. Ülal olevate seadete muutmine lähtestab asukohad ja võtted.
+    circularPositionHint: Ühtlane jaotus arvestab ka ringimärki ületavat vahet. Asukohta loetakse algsetes silmustes alates ringimärgist. Ülal olevate seadete muutmine lähtestab asukohad ja võtted.
     changes: Kasvatamised ja kahandamised
     position: Pärast silmust
     technique: Võte
@@ -149,9 +154,6 @@ livePattern:
     comparison: Algse juhise ja peegelpildi võrdlus
     original: Algne
     side: Peegelpilt
-    knittingMode: Kudumisviis
-    flat: Edasi-tagasi
-    circular: Ringselt
     custom: Muudetud peegelpilt
     edit: Muuda peegelpilti
     editTitle: 'Muuda rea {row} peegelpilti'

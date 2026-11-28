@@ -232,6 +232,9 @@ test('previews and copies individually positioned shaping changes into a row dra
   await openHelper.click()
   await dialog.getByRole('spinbutton', { name: 'Number of changes' }).fill('4')
   await expect(dialog.getByText('k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4', { exact: true })).toBeVisible()
+  await dialog.getByRole('combobox', { name: 'Knitting mode' }).selectOption('circular')
+  await expect(dialog.getByText('k2, M1L, k5, M1L, k5, M1L, k5, M1L, k3', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('checkbox', { name: 'Keep first and last stitches plain' })).toBeHidden()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(instructions).toHaveValue('k20')
 

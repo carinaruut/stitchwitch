@@ -6,6 +6,22 @@ import { evaluateLiveStitchOperations } from './stitchCounts'
 
 describe('live shaping helper', () => {
   it.each([
+    [20, 4, 'M1L', 'k2, M1L, k5, M1L, k5, M1L, k5, M1L, k3', 24],
+    [24, 2, 'K2tog', 'k5, K2tog, k10, K2tog, k5', 22],
+  ] as const)('balances shaping gaps across the marker in a %i-stitch round', (incoming, count, technique, notation, result) => {
+    const changes = distributeShaping(incoming, count, technique, false, 'circular')
+    expect(formatShapingRow(incoming, changes, false, 'circular')).toEqual({ notation, result })
+    expect(evaluateLiveStitchOperations(incoming, parseRowNotation(notation, 1)).at(-1)).toMatchObject({ cursor: incoming, after: { active: result } })
+  })
+
+  it('allows a make-one at the round marker but treats the start and end as the same gap', () => {
+    const changes = distributeShaping(2, 2, 'M1R', false, 'circular')
+    expect(formatShapingRow(2, changes, false, 'circular')).toEqual({ notation: '[M1R, k1] × 2', result: 4 })
+    expect(() => formatShapingRow(2, changes, false)).toThrow()
+    expect(() => formatShapingRow(2, [{ after: 0, technique: 'M1L' }, { after: 2, technique: 'M1R' }], false, 'circular')).toThrow()
+  })
+
+  it.each([
     [20, 4, 'M1L', 24, 'k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4'],
     [24, 2, 'K2tog', 22, 'k7, K2tog, k6, K2tog, k7'],
     [11, 3, 'KFB', 14, 'k2, KFB, k2, KFB, k2, KFB, k2'],

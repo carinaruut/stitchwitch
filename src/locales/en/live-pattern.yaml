@@ -50,6 +50,10 @@ livePattern:
     confirmResetTitle: Reset live counter?
     confirmResetMessage: Reset the completed row count for the active part to zero. Its row instructions are kept.
     confirmResetAction: Reset counter
+  knittingMode:
+    label: Knitting mode
+    flat: Flat
+    circular: In the round
   shaping:
     title: 'Plan shaping for Row {row}'
     open: Space increases or decreases
@@ -58,6 +62,7 @@ livePattern:
     keepEdges: Keep first and last stitches plain
     redistribute: Reset to even spacing
     positionHint: A position is the number of original stitches before the change. Use 0 for the start of the row. Changing the settings above resets the positions and techniques.
+    circularPositionHint: Spacing includes the gap across the round marker. Positions count original stitches from the marker. Changing the settings above resets the positions and techniques.
     changes: Shaping changes
     position: After stitch
     technique: Technique
@@ -149,9 +154,6 @@ livePattern:
     comparison: Original and mirror comparison
     original: Original
     side: Mirror
-    knittingMode: Knitting mode
-    flat: Flat
-    circular: In the round
     custom: Custom mirror
     edit: Edit mirror
     editTitle: 'Edit mirror for Row {row}'

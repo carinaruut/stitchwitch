@@ -115,13 +115,13 @@ function save(reset = false) {
         v-if="shown"
         class="flex items-center gap-2 text-sm"
       >
-        <span>{{ t('livePattern.mirror.knittingMode') }}</span>
+        <span>{{ t('livePattern.knittingMode.label') }}</span>
         <select
           v-model="mode"
           class="select select-bordered select-sm w-auto"
         >
-          <option value="flat">{{ t('livePattern.mirror.flat') }}</option>
-          <option value="circular">{{ t('livePattern.mirror.circular') }}</option>
+          <option value="flat">{{ t('livePattern.knittingMode.flat') }}</option>
+          <option value="circular">{{ t('livePattern.knittingMode.circular') }}</option>
         </select>
       </label>
     </template>

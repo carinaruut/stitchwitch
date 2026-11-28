@@ -4,6 +4,7 @@ import { formatRowNotation } from './rowNotation'
 
 export const MAX_SHAPING_CHANGES = 100
 export const shapingTechniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
+export type ShapingMode = 'flat' | 'circular'
 
 export interface ShapingChange {
   technique: LiveStitchTechnique
@@ -22,10 +23,23 @@ function checkCount(incoming: number, count: number) {
   }
 }
 
-export function distributeShaping(incoming: number, count: number, technique: LiveStitchTechnique, keepEdges: boolean): ShapingChange[] {
+export function distributeShaping(incoming: number, count: number, technique: LiveStitchTechnique, keepEdges: boolean, mode: ShapingMode = 'flat'): ShapingChange[] {
   checkCount(incoming, count)
   const { consumes } = LIVE_STITCH_TECHNIQUES[technique]
   const between = Number(isMakeOne(technique))
+  if (mode === 'circular') {
+    const remaining = incoming - count * (consumes + between)
+    if (remaining < 0 || (between && incoming < 2)) throw appError('liveProject.shapingFit')
+
+    // The gaps before the first and after the last change are one gap across the round marker.
+    const gap = (index: number) => between + Math.round((index + 1) * remaining / count) - Math.round(index * remaining / count)
+    let after = Math.floor(gap(0) / 2)
+    return Array.from({ length: count }, (_, index) => {
+      if (index > 0) after += consumes + gap(index)
+      return { after, technique }
+    })
+  }
+
   const edge = Number(keepEdges || between > 0)
   const remaining = incoming - count * consumes - 2 * edge - (count - 1) * between
   if (remaining < 0) throw appError('liveProject.shapingFit')
@@ -40,7 +54,7 @@ export function distributeShaping(incoming: number, count: number, technique: Li
   })
 }
 
-export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean) {
+export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean, mode: ShapingMode = 'flat') {
   checkCount(incoming, changes.length)
   const tokens: string[] = []
   const makeOnePositions = new Set<number>()
@@ -54,11 +68,13 @@ export function formatShapingRow(incoming: number, changes: ShapingChange[], kee
     if (!Number.isSafeInteger(after) || after < cursor || after + consumes > incoming) {
       throw appError('liveProject.shapingPosition')
     }
-    if ((keepEdges && (after < 1 || after + consumes > incoming - 1))
-      || (isMakeOne(technique) && (after === 0 || after === incoming || makeOnePositions.has(after)))) {
+    const gap = mode === 'circular' ? after % incoming : after
+    if ((mode === 'flat' && keepEdges && (after < 1 || after + consumes > incoming - 1))
+      || (isMakeOne(technique) && (incoming < 2 || makeOnePositions.has(gap)
+        || (mode === 'flat' && (after === 0 || after === incoming))))) {
       throw appError('liveProject.shapingPosition')
     }
-    if (isMakeOne(technique)) makeOnePositions.add(after)
+    if (isMakeOne(technique)) makeOnePositions.add(gap)
     if (after > cursor) tokens.push(`k${after - cursor}`)
     tokens.push(technique)
     cursor = after + consumes
