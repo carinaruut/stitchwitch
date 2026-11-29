@@ -407,9 +407,14 @@ test('writes readable rows and corrects the cast-on count when a row is short', 
   await dialog.getByRole('button', { name: 'Save row instructions' }).click()
   await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
+  await writeRow(page, 2, 'k40')
+  const writeNext = page.getByRole('button', { name: 'Write row 3', exact: true })
+  await expect(writeNext).toBeVisible()
+  await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
   await page.reload()
   await expect(castOnRow).toContainText('Cast on 30 stitches')
   await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
+  await expect(writeNext).toBeVisible()
 })
 
 test('compares a mirror, retains corrections through source edits and import, and can reset or remove it', async ({ page }) => {
