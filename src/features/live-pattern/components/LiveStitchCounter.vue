@@ -17,7 +17,12 @@ const { n, t } = useI18n({ useScope: 'global' })
 const project = props.session.project
 const stitches = useLiveStitches(project)
 const part = computed(() => activeLivePart(project.value))
-const nextRow = computed(() => Math.min(part.value.completedRows + 1, MAX_LIVE_PROJECT_COMPLETED_ROWS))
+const nextUnwrittenRow = computed(() => {
+  const written = new Set(part.value.stitchOperations.filter(operation => operation.kind !== 'note').map(operation => operation.row))
+  let row = part.value.completedRows + 1
+  while (written.has(row)) row++
+  return row <= MAX_LIVE_PROJECT_COMPLETED_ROWS ? row : undefined
+})
 const rowEditorOpen = ref(false)
 const shapingOpen = ref(false)
 const rowInstructions = ref<HTMLTextAreaElement | null>(null)
@@ -204,12 +209,13 @@ function instruction(operation: LiveStitchOperation) {
             {{ t('livePattern.stitches.resetRows') }}
           </button>
           <button
+            v-if="nextUnwrittenRow !== undefined"
             ref="writeRowButton"
             class="btn btn-secondary btn-sm"
             type="button"
-            @click="openRow(nextRow)"
+            @click="openRow(nextUnwrittenRow!)"
           >
-            {{ t('livePattern.stitches.writeRow', { row: n(nextRow, 'integer') }) }}
+            {{ t('livePattern.stitches.writeRow', { row: n(nextUnwrittenRow, 'integer') }) }}
           </button>
         </div>
       </div>
