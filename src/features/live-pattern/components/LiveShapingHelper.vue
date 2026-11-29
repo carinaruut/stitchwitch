@@ -3,17 +3,24 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveStitchTechnique } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
-import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingMode } from '../domain/shaping'
+import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingDivision, type ShapingMode } from '../domain/shaping'
 
-const props = defineProps<{ incoming: number; initialMode?: ShapingMode }>()
+const props = defineProps<{
+  incoming: number
+  initialMode?: ShapingMode
+  existingDivision?: ShapingDivision
+}>()
 const emit = defineEmits<{ cancel: []; copy: [notation: string] }>()
 const { n, t } = useI18n({ useScope: 'global' })
-const count = ref(1)
+const existing = props.existingDivision
+const count = ref(existing?.changes.length ?? 1)
 const countInput = ref<HTMLInputElement | null>(null)
-const technique = ref<LiveStitchTechnique>('M1L')
+const technique = ref<LiveStitchTechnique>(existing?.changes[0]?.technique ?? 'M1L')
 const keepEdges = ref(false)
-const mode = ref<ShapingMode>(props.initialMode ?? 'flat')
-const changes = ref<ShapingChange[]>([])
+const hasMakeOneAtMarker = existing?.changes.some(({ after, technique }) =>
+  (technique === 'M1L' || technique === 'M1R') && (after === 0 || after === props.incoming))
+const mode = ref<ShapingMode>(hasMakeOneAtMarker ? 'circular' : (props.initialMode ?? 'flat'))
+const changes = ref<ShapingChange[]>(existing?.changes.map(change => ({ ...change })) ?? [])
 const layoutError = ref('')
 
 function distribute() {
@@ -26,7 +33,7 @@ function distribute() {
   }
 }
 
-watch([() => props.incoming, count, technique, keepEdges, mode], distribute, { immediate: true })
+watch([() => props.incoming, count, technique, keepEdges, mode], distribute, { immediate: !existing })
 onMounted(() => countInput.value?.focus())
 
 const preview = computed<
@@ -34,6 +41,10 @@ const preview = computed<
   | { error: string; notation?: never; result?: never }
 >(() => {
   if (layoutError.value) return { error: layoutError.value }
+  if (existing?.notation && changes.value.length === existing.changes.length && changes.value.every((change, index) =>
+    change.after === existing.changes[index]?.after && change.technique === existing.changes[index]?.technique)) {
+    return { notation: existing.notation, result: existing.result }
+  }
   try {
     return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value)
   } catch (error) {

@@ -323,6 +323,19 @@ test('previews and copies individually positioned shaping changes into a row dra
   await dialog.getByRole('button', { name: 'Save row instructions' }).click()
   await expect(rows.locator('li[value="1"]')).toContainText(`${notation} — 22 sts`)
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
+
+  await rows.locator('li[value="1"]').getByRole('button', { name: 'Edit row' }).click()
+  await openHelper.click()
+  await expect(dialog.getByRole('spinbutton', { name: 'Number of changes' })).toHaveValue('4')
+  await expect(dialog.getByRole('spinbutton', { name: 'Change 1 position' })).toHaveValue('0')
+  await expect(dialog.getByRole('combobox', { name: 'Change 1 technique' })).toHaveValue('YO')
+  await expect(dialog.getByRole('spinbutton', { name: 'Change 2 position' })).toHaveValue('8')
+  await expect(dialog.getByRole('combobox', { name: 'Change 2 technique' })).toHaveValue('K2tog')
+  await expect(dialog.getByText(notation, { exact: true })).toBeVisible()
+  await dialog.getByRole('spinbutton', { name: 'Change 2 position' }).fill('6')
+  await copy.click()
+  await expect(instructions).toHaveValue('YO, k6, K2tog, k4, M1L, k4, M1L, k4')
+  await expect(dialog.getByRole('textbox', { name: 'Row note (optional)' })).toHaveValue('Keep this note.')
 })
 
 test('cast-on and shaping recompute active stitches without completing rows', async ({ page }) => {
@@ -483,6 +496,42 @@ test('writes readable rows and corrects the cast-on count when a row is short', 
   await expect(castOnRow).toContainText('Cast on 30 stitches')
   await expect(page.getByText('[k3, M1L] × 10 — 40 sts', { exact: true })).toBeVisible()
   await expect(writeNext).toBeVisible()
+})
+
+test('opens the shaping helper with the mirrored division and saves changes as a mirror correction', async ({ page }) => {
+  await page.goto('/#/live')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Edit cast-on' }).click()
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('20')
+  await dialog.getByRole('button', { name: 'Save cast-on' }).click()
+  const original = 'k3, M1L, k15, K2tog'
+  await writeRow(page, 1, original)
+  await page.getByRole('button', { name: 'Create mirror' }).click()
+  await page.getByRole('button', { name: 'Show mirror' }).click()
+
+  const row = page.getByRole('list', { name: 'Original and mirror comparison' }).locator('li[value="1"]')
+  const edit = row.getByRole('button', { name: 'Edit mirror' })
+  const helper = dialog.getByRole('button', { name: 'Space increases or decreases' })
+  const position = dialog.getByRole('spinbutton', { name: 'Change 2 position' })
+  await edit.click()
+  await helper.click()
+  await expect(dialog.getByRole('spinbutton', { name: 'Number of changes' })).toHaveValue('2')
+  await expect(dialog.getByRole('combobox', { name: 'Change 1 technique' })).toHaveValue('SSK')
+  await expect(dialog.getByRole('combobox', { name: 'Change 2 technique' })).toHaveValue('M1R')
+  await expect(position).toHaveValue('17')
+  await position.fill('15')
+  await dialog.getByRole('button', { name: 'Copy to row' }).click()
+  const correction = 'SSK, k13, M1R, k5'
+  await expect(dialog.getByRole('textbox', { name: 'Knitting instructions' })).toHaveValue(correction)
+  await expect(row.getByText('Custom mirror')).toBeHidden()
+  await dialog.getByRole('button', { name: 'Save mirror row' }).click()
+  await expect(row.getByRole('group', { name: 'Original' })).toContainText(original)
+  await expect(row).toContainText(correction)
+
+  await edit.click()
+  await helper.click()
+  await expect(position).toHaveValue('15')
+  await expect(dialog.getByText(correction, { exact: true })).toBeVisible()
 })
 
 test('compares a mirror, retains corrections through source edits and import, and can reset or remove it', async ({ page }) => {

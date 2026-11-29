@@ -1,6 +1,7 @@
 import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCHES, type LiveStitchTechnique } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { formatRowNotation } from './rowNotation'
+import type { EvaluatedLiveStitchOperation } from './stitchCounts'
 
 export const MAX_SHAPING_CHANGES = 100
 export const shapingTechniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
@@ -10,6 +11,25 @@ export interface ShapingChange {
   technique: LiveStitchTechnique
   /** Number of original stitches before the change. */
   after: number
+}
+
+export interface ShapingDivision {
+  changes: ShapingChange[]
+  notation: string
+  result: number
+}
+
+export function readShapingChanges(entries: readonly EvaluatedLiveStitchOperation[]): ShapingChange[] {
+  const changes: ShapingChange[] = []
+  for (const { operation: { kind, technique, quantity }, start } of entries) {
+    if (kind !== 'increase' && kind !== 'decrease') continue
+    if (start === undefined || !technique || changes.length + quantity > MAX_SHAPING_CHANGES) return []
+    const { consumes } = LIVE_STITCH_TECHNIQUES[technique]
+    for (let index = 0; index < quantity; index++) {
+      changes.push({ after: start + index * consumes, technique })
+    }
+  }
+  return changes
 }
 
 function isMakeOne(technique: LiveStitchTechnique) {
