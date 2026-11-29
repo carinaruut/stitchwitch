@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
@@ -17,6 +17,17 @@ const { n, t } = useI18n({ useScope: 'global' })
 const project = props.session.project
 const stitches = useLiveStitches(project)
 const part = computed(() => activeLivePart(project.value))
+const patternSection = ref<HTMLElement | null>(null)
+
+watch(() => part.value.completedRows, () => {
+  const activeRow = patternSection.value?.querySelector('[aria-current="step"]')
+  activeRow?.scrollIntoView({
+    block: 'center',
+    inline: 'nearest',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+}, { flush: 'post' })
+
 const nextUnwrittenRow = computed(() => {
   const written = new Set(part.value.stitchOperations.filter(operation => operation.kind !== 'note').map(operation => operation.row))
   let row = part.value.completedRows + 1
@@ -179,7 +190,10 @@ function instruction(operation: LiveStitchOperation) {
 </script>
 
 <template>
-  <section class="card border border-base-300 bg-base-100">
+  <section
+    ref="patternSection"
+    class="card border border-base-300 bg-base-100"
+  >
     <div class="card-body app-card-body">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>

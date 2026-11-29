@@ -23,6 +23,12 @@ export function useLivePattern(project: Ref<LiveProject>) {
     return true
   }
 
+  function setCompletedRows(count: number) {
+    if (!Number.isSafeInteger(count) || count < 0 || count > MAX_LIVE_PROJECT_COMPLETED_ROWS) return false
+    part.value.completedRows = count
+    return true
+  }
+
   function decrement() {
     if (!canDecrement.value) return false
     part.value.completedRows -= 1
@@ -35,7 +41,7 @@ export function useLivePattern(project: Ref<LiveProject>) {
     return true
   }
 
-  return { completedRows, nextRow, canDecrement, canIncrement, increment, decrement, reset }
+  return { completedRows, nextRow, canDecrement, canIncrement, increment, decrement, reset, setCompletedRows }
 }
 
 export type LivePatternController = ReturnType<typeof useLivePattern>

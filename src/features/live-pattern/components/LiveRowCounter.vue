@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import { localizedErrorMessage } from '../../../utils/appError'
+import { MAX_LIVE_PROJECT_COMPLETED_ROWS } from '../../../types/livePattern'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLivePattern } from '../composables/useLivePattern'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const resetOpen = ref(false)
+const editingCount = ref(false)
+const countInput = ref<HTMLInputElement | null>(null)
+const countTrigger = ref<HTMLButtonElement | null>(null)
 const completeError = ref('')
 const live = useLivePattern(props.session.project)
 const mainCounter = ref<HTMLElement | null>(null)
@@ -38,6 +42,31 @@ function confirmReset() {
   live.reset()
   resetOpen.value = false
 }
+
+async function editCount() {
+  editingCount.value = true
+  await nextTick()
+  countInput.value?.focus()
+  countInput.value?.select()
+}
+
+async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
+  const input = countInput.value
+  if (!editingCount.value || !input) return
+  if (action !== 'cancel') {
+    if (input.validity.valid && live.setCompletedRows(input.valueAsNumber)) {
+      completeError.value = ''
+    } else if (action === 'enter') {
+      input.reportValidity()
+      return
+    }
+  }
+  editingCount.value = false
+  if (action !== 'blur') {
+    await nextTick()
+    countTrigger.value?.focus()
+  }
+}
 </script>
 
 <template>
@@ -55,10 +84,35 @@ function confirmReset() {
           <p class="text-xs font-bold uppercase tracking-[0.2em] opacity-70">
             {{ t('livePattern.counter.completed') }}
           </p>
-          <output
-            class="mt-2 block font-mono text-7xl font-black leading-none tracking-tighter tabular-nums sm:text-8xl"
-            :aria-label="t('livePattern.counter.completedRowsValue', { count: n(live.completedRows.value, 'integer') })"
-          >{{ n(live.completedRows.value, 'integer') }}</output>
+          <div class="mt-2 font-mono text-7xl font-black leading-none tracking-tighter tabular-nums sm:text-8xl">
+            <input
+              v-if="editingCount"
+              ref="countInput"
+              class="block w-full rounded-sm bg-transparent p-0 leading-none outline-2 outline-primary-content/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              type="number"
+              inputmode="numeric"
+              :aria-label="t('livePattern.counter.countLabel')"
+              :value="live.completedRows.value"
+              min="0"
+              :max="MAX_LIVE_PROJECT_COMPLETED_ROWS"
+              step="1"
+              required
+              @keydown.enter.prevent="finishCountEdit('enter')"
+              @keydown.esc.prevent="finishCountEdit('cancel')"
+              @blur="finishCountEdit('blur')"
+            >
+            <button
+              v-else
+              ref="countTrigger"
+              class="block cursor-text rounded-sm text-left decoration-2 underline-offset-8 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+              type="button"
+              :aria-label="t('livePattern.counter.editCount', { count: n(live.completedRows.value, 'integer') })"
+              :title="t('livePattern.counter.editCount', { count: n(live.completedRows.value, 'integer') })"
+              @click="editCount"
+            >
+              <output :aria-label="t('livePattern.counter.completedRowsValue', { count: n(live.completedRows.value, 'integer') })">{{ n(live.completedRows.value, 'integer') }}</output>
+            </button>
+          </div>
           <p class="mt-3 text-lg font-semibold opacity-80">
             {{ t('livePattern.counter.rowsWorked') }}
           </p>
