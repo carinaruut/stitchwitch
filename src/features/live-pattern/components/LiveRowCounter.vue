@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import { localizedErrorMessage } from '../../../utils/appError'
@@ -11,6 +11,19 @@ const { n, t } = useI18n({ useScope: 'global' })
 const resetOpen = ref(false)
 const completeError = ref('')
 const live = useLivePattern(props.session.project)
+const mainCounter = ref<HTMLElement | null>(null)
+const showFloating = ref(false)
+let observer: IntersectionObserver | undefined
+
+onMounted(() => {
+  if (!mainCounter.value) return
+  observer = new IntersectionObserver(([entry]) => {
+    if (entry) showFloating.value = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+  })
+  observer.observe(mainCounter.value)
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 
 function completeRow() {
   completeError.value = ''
@@ -28,7 +41,10 @@ function confirmReset() {
 </script>
 
 <template>
-  <section class="card overflow-hidden border border-base-300 bg-base-100">
+  <section
+    ref="mainCounter"
+    class="card overflow-hidden border border-base-300 bg-base-100"
+  >
     <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">
       <div class="relative overflow-hidden bg-primary p-5 text-primary-content sm:p-8">
         <span
@@ -101,7 +117,7 @@ function confirmReset() {
           </button>
         </div>
         <p
-          v-if="completeError"
+          v-if="completeError && !showFloating"
           class="alert alert-error text-sm"
           role="alert"
         >
@@ -110,6 +126,55 @@ function confirmReset() {
       </div>
     </div>
   </section>
+
+  <div
+    v-if="showFloating"
+    class="screen-only fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 max-w-[calc(100vw-1.5rem)] rounded-box border border-base-300 bg-base-100 p-2 shadow-lg lg:right-5 lg:bottom-5"
+    role="group"
+    :aria-label="t('livePattern.counter.floating')"
+  >
+    <div class="flex items-start justify-center gap-2">
+      <button
+        class="btn btn-square btn-sm min-h-11 min-w-11"
+        type="button"
+        :disabled="!live.canDecrement.value"
+        :aria-label="t('livePattern.counter.undoRow', { count: n(live.completedRows.value, 'integer') })"
+        @click="live.decrement"
+      >
+        <span
+          class="mdi mdi-minus text-lg"
+          aria-hidden="true"
+        />
+      </button>
+      <div class="min-w-16 text-center tabular-nums">
+        <output class="block text-xl font-bold leading-tight">
+          <span class="sr-only">{{ t('livePattern.counter.completed') }}: </span>{{ n(live.completedRows.value, 'integer') }}
+        </output>
+        <p class="text-xs text-base-content/70">
+          {{ t('livePattern.counter.nextCompact', { count: n(live.nextRow.value, 'integer') }) }}
+        </p>
+      </div>
+      <button
+        class="btn btn-secondary btn-square btn-sm min-h-11 min-w-11"
+        type="button"
+        :disabled="!live.canIncrement.value"
+        :aria-label="t('livePattern.counter.completeRow', { count: n(live.nextRow.value, 'integer') })"
+        @click="completeRow"
+      >
+        <span
+          class="mdi mdi-plus text-lg"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+    <p
+      v-if="completeError"
+      class="mt-2 max-w-xs text-sm text-error"
+      role="alert"
+    >
+      {{ completeError }}
+    </p>
+  </div>
 
   <AppModal
     :open="resetOpen"

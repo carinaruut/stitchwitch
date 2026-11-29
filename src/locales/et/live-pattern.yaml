@@ -42,6 +42,10 @@ livePattern:
     rowsWorked: rida tehtud
     completedRowsValue: 'Tehtud ridu: {count}'
     nextRow: Järgmisena
+    floating: Ujuv realoendur
+    nextCompact: 'Järgmine: {count}'
+    completeRow: Lõpeta rida {count}
+    undoRow: Märgi rida {count} lõpetamata
     rowNumber: Rida {count}
     decrementRow: Vähenda tehtud ridade arvu ühe võrra
     incrementRow: Lõpeta järgmine rida

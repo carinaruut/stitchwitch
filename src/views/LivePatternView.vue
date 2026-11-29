@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
           role="tabpanel"
           :aria-labelledby="`live-project-tab-${activeSession.id}`"
         >
-          <main class="app-page-stack mx-auto max-w-360">
+          <main class="app-page-stack mx-auto max-w-360 pb-20">
             <section class="card min-w-0 border border-base-300 bg-base-100">
               <div class="card-body app-card-body">
                 <h1 class="sr-only">

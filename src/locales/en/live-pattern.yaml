@@ -42,6 +42,10 @@ livePattern:
     rowsWorked: rows worked
     completedRowsValue: 'Completed rows: {count}'
     nextRow: Up next
+    floating: Floating row counter
+    nextCompact: 'Next: {count}'
+    completeRow: Complete row {count}
+    undoRow: Mark row {count} incomplete
     rowNumber: Row {count}
     decrementRow: Mark one fewer completed row
     incrementRow: Complete next row

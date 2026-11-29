@@ -78,6 +78,33 @@ test('standalone live counter persists and creates no drawn project', async ({ p
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
 })
 
+test('shows a floating row counter below the main counter and keeps them in sync', async ({ page }) => {
+  await page.goto('/#/live')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'long-pattern.stitch-live', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      format: 'stitch-live', version: 1, name: 'Long pattern', castOnStitches: 20, completedRows: 20,
+      stitchOperations: Array.from({ length: 40 }, (_, index) => ({ row: index + 1, kind: 'knit', quantity: 20 })),
+    })),
+  })
+  const floating = page.getByRole('group', { name: 'Floating row counter' })
+  await expect(page.locator('output[aria-label="Completed rows: 20"]')).toBeVisible()
+  await expect(floating).toBeHidden()
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(floating.getByRole('status')).toHaveText('Completed: 20')
+  await expect(floating.getByText('Next: 21', { exact: true })).toBeVisible()
+  await floating.getByRole('button', { name: 'Complete row 21' }).click()
+  await expect(floating.getByText('Next: 22', { exact: true })).toBeVisible()
+  await expect(page.locator('li[value="22"]')).toHaveAttribute('aria-current', 'step')
+  await floating.getByRole('button', { name: 'Mark row 21 incomplete' }).click()
+  await expect(floating.getByText('Next: 21', { exact: true })).toBeVisible()
+  await floating.getByRole('button', { name: 'Complete row 21' }).click()
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(floating).toBeHidden()
+  await expect(page.locator('output[aria-label="Completed rows: 21"]')).toBeVisible()
+})
+
 test('renames the live project inline and saves it from the workspace toolbar', async ({ page }) => {
   await page.goto('/#/live')
   const name = page.getByRole('textbox', { name: 'Project name' })
