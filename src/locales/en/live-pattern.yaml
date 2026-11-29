@@ -27,7 +27,7 @@ livePattern:
       title: Row counter
       progress:
         title: Track your progress
-        text: Plus marks the next row complete and minus moves back one row. If the row you’re working on already has an entry, it’s highlighted in the list.
+        text: Plus marks the next row complete and minus moves back one row. Click or tap the completed count to type a new number. Press Enter or tap away to save, or press Escape to cancel. The instructions stay in place.
       floating:
         title: Count while you scroll
         text: When you scroll past the main counter, the floating counter shows how many rows are complete and which row is next. Its plus and minus buttons update the same count.
@@ -109,6 +109,8 @@ livePattern:
     completed: Completed
     rowsWorked: rows worked
     completedRowsValue: 'Completed rows: {count}'
+    editCount: 'Edit completed row count: {count}'
+    countLabel: Completed rows
     nextRow: Up next
     floating: Floating row counter
     nextCompact: 'Next: {count}'

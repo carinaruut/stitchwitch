@@ -27,7 +27,7 @@ livePattern:
       title: Realoendur
       progress:
         title: Jälgi edenemist
-        text: Plussmärk märgib järgmise rea tehtuks ja miinusmärk viib ühe rea tagasi. Kui käsilolev rida on loendis olemas, tõstetakse see esile.
+        text: Plussmärk märgib järgmise rea tehtuks ja miinusmärk viib ühe rea tagasi. Uue arvu sisestamiseks klõpsa või puuduta tehtud ridade arvu. Salvestamiseks vajuta Enterit või puuduta mujale. Tühistamiseks vajuta Esc-klahvi. Juhised jäävad alles.
       floating:
         title: Kasuta loendurit ka kerides
         text: Kui põhiloendur jääb ülespoole vaateväljast välja, näitab ujuv loendur tehtud ridade arvu ja järgmist rida. Selle pluss- ja miinusnupp muudavad sama loendurit.
@@ -109,6 +109,8 @@ livePattern:
     completed: Tehtud
     rowsWorked: rida tehtud
     completedRowsValue: 'Tehtud ridu: {count}'
+    editCount: 'Muuda tehtud ridade arvu: {count}'
+    countLabel: Tehtud ridade arv
     nextRow: Järgmisena
     floating: Ujuv realoendur
     nextCompact: 'Järgmine: {count}'
