@@ -237,7 +237,9 @@ function instruction(operation: LiveStitchOperation) {
           v-for="row in rows"
           :key="row.number"
           :value="row.number"
+          :aria-current="row.number === part.completedRows + 1 ? 'step' : undefined"
           class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-3 text-sm sm:grid-cols-[5rem_minmax(0,1fr)_auto]"
+          :class="{ 'bg-primary/10 inset-shadow-[3px_0_0_var(--color-primary)] pl-3': row.number === part.completedRows + 1 }"
         >
           <strong>{{ t('livePattern.counter.rowNumber', { count: n(row.number, 'integer') }) }}</strong>
           <div class="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
