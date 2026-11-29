@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
 import ConfirmModal from '../../../shared/ui/ConfirmModal.vue'
@@ -9,8 +9,10 @@ import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { buildLiveMirror, type LiveMirrorRow } from '../domain/mirror'
 import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { liveInstructionFormatter } from '../domain/writtenInstructions'
+import LiveShapingHelper from './LiveShapingHelper.vue'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const shown = defineModel<boolean>('shown', { required: true })
@@ -21,6 +23,10 @@ const part = computed(() => activeLivePart(project.value))
 const rows = computed(() => shown.value ? buildLiveMirror(part.value).reverse() : [])
 const editing = ref<number>()
 const notation = ref('')
+const notationInput = ref<HTMLTextAreaElement | null>(null)
+const shapingButton = ref<HTMLButtonElement | null>(null)
+const shapingOpen = ref(false)
+const existingDivision = ref<ShapingDivision>()
 const editorError = ref('')
 const actionError = ref('')
 const removing = ref(false)
@@ -57,11 +63,45 @@ function changeMirror(enable: boolean) {
   }
 }
 
-function edit(row: LiveMirrorRow) {
+function mirrorNotation(row: LiveMirrorRow) {
   const tokens = row.operations.filter(operation => operation.kind !== 'note').map(rowNotationToken)
-  notation.value = row.override ?? (tokens.every(token => token !== undefined) ? formatRowNotation(tokens) : '')
+  return row.override ?? (tokens.every(token => token !== undefined) ? formatRowNotation(tokens) : '')
+}
+
+function edit(row: LiveMirrorRow) {
+  notation.value = mirrorNotation(row)
   editorError.value = ''
+  shapingOpen.value = false
   editing.value = row.number
+}
+
+function openShaping() {
+  const row = editingRow.value
+  if (!row?.before) return
+  const text = notation.value.trim()
+  existingDivision.value = undefined
+  try {
+    // Use the evaluated mirror when the draft still matches it, including positioned steps without shorthand.
+    const entries = text === mirrorNotation(row) ? row.entries
+      : text ? evaluateLiveStitchOperations(row.before, parseRowNotation(text, row.number)) : undefined
+    const result = entries?.at(-1)?.after.active
+    const changes = entries ? readShapingChanges(entries) : []
+    if (changes.length && result !== undefined) existingDivision.value = { changes, notation: text, result }
+  } catch {
+    // An invalid draft can still be replaced with instructions from the helper.
+  }
+  shapingOpen.value = true
+}
+
+async function closeShaping(text?: string) {
+  if (text !== undefined) {
+    notation.value = text
+    editorError.value = ''
+  }
+  shapingOpen.value = false
+  await nextTick()
+  if (text === undefined) shapingButton.value?.focus()
+  else notationInput.value?.focus()
 }
 
 function save(reset = false) {
@@ -234,12 +274,21 @@ function save(reset = false) {
 
   <AppModal
     :open="editing !== undefined"
-    :title="t('livePattern.mirror.editTitle', { row: n(editing ?? 0, 'integer') })"
+    :title="t(shapingOpen ? 'livePattern.shaping.title' : 'livePattern.mirror.editTitle', { row: n(editing ?? 0, 'integer') })"
     :close-label="t('livePattern.common.closeDialog')"
     :backdrop-label="t('livePattern.common.close')"
-    @close="editing = undefined"
+    @close="shapingOpen ? closeShaping() : editing = undefined"
   >
+    <LiveShapingHelper
+      v-if="shapingOpen && editingRow?.before"
+      :incoming="editingRow.before.active"
+      :initial-mode="mode"
+      :existing-division="existingDivision"
+      @cancel="closeShaping()"
+      @copy="closeShaping"
+    />
     <form
+      v-else
       id="live-mirror-form"
       class="app-page-stack"
       @submit.prevent="save()"
@@ -247,6 +296,7 @@ function save(reset = false) {
       <label class="app-field">
         <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
         <textarea
+          ref="notationInput"
           v-model="notation"
           class="textarea textarea-bordered w-full"
           :maxlength="MAX_LIVE_MIRROR_NOTATION_LENGTH"
@@ -258,6 +308,15 @@ function save(reset = false) {
       <p class="text-sm">
         {{ t('livePattern.stitches.notationHint') }}
       </p>
+      <button
+        v-if="editingRow?.before && editingRow.before.active > 0"
+        ref="shapingButton"
+        class="btn btn-outline btn-sm self-start"
+        type="button"
+        @click="openShaping"
+      >
+        {{ t('livePattern.shaping.open') }}
+      </button>
       <p
         v-if="editingRow?.review"
         class="text-sm"
@@ -272,7 +331,10 @@ function save(reset = false) {
         {{ editorError }}
       </p>
     </form>
-    <template #actions>
+    <template
+      v-if="!shapingOpen"
+      #actions
+    >
       <button
         v-if="editingRow?.override !== undefined"
         class="btn btn-outline"

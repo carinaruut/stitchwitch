@@ -8,6 +8,7 @@ import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLiveStitches } from '../composables/useLiveStitches'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
 import LiveMirrorComparison from './LiveMirrorComparison.vue'
@@ -36,6 +37,7 @@ const nextUnwrittenRow = computed(() => {
 })
 const rowEditorOpen = ref(false)
 const shapingOpen = ref(false)
+const existingDivision = ref<ShapingDivision>()
 const rowInstructions = ref<HTMLTextAreaElement | null>(null)
 const shapingButton = ref<HTMLButtonElement | null>(null)
 const castOnOpen = ref(false)
@@ -122,6 +124,13 @@ function openRow(number: number) {
   saveError.value = ''
   shapingOpen.value = false
   rowEditorOpen.value = true
+}
+
+function openShaping() {
+  const row = rowDraft.value?.row
+  const changes = row ? readShapingChanges(row.entries) : []
+  existingDivision.value = row && changes.length ? { changes, notation: form.text, result: row.after } : undefined
+  shapingOpen.value = true
 }
 
 async function closeShaping(notation?: string) {
@@ -355,6 +364,7 @@ function instruction(operation: LiveStitchOperation) {
       v-if="shapingOpen"
       :incoming="incoming"
       :initial-mode="part.mirror?.mode"
+      :existing-division="existingDivision"
       @cancel="closeShaping()"
       @copy="closeShaping"
     />
@@ -403,7 +413,7 @@ function instruction(operation: LiveStitchOperation) {
         ref="shapingButton"
         type="button"
         class="btn btn-outline btn-sm self-start"
-        @click="shapingOpen = true"
+        @click="openShaping"
       >
         {{ t('livePattern.shaping.open') }}
       </button>
