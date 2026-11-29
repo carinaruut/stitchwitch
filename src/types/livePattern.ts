@@ -9,7 +9,7 @@ export const MAX_LIVE_STITCH_OPERATIONS = 10_000
 export const MAX_LIVE_MIRROR_NOTATION_LENGTH = 120_000
 export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
 
-export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'custom', 'note'] as const
+export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'custom', 'note'] as const
 export const LIVE_STITCH_TECHNIQUES = {
   M1L: { kind: 'increase', consumes: 0 },
   M1R: { kind: 'increase', consumes: 0 },

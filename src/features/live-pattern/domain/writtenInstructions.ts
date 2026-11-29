@@ -40,11 +40,11 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     if (technique) text = quantity === 1 ? technique : `${technique} × ${count}`
     else if (kind === 'increase' || kind === 'decrease' || kind === 'custom') {
       text = label('unknownTechnique', { text: t(`livePattern.stitches.operations.${kind}`, { count, delta: number(delta ?? 0) }) })
-    } else text = (position || (kind !== 'hold' && kind !== 'resume') ? notation({ operation, start, cursor }) : undefined)
+    } else text = (position || !['hold', 'resume', 'castOn', 'castOff'].includes(kind) ? notation({ operation, start, cursor }) : undefined)
       ?? t(`livePattern.stitches.operations.${kind}`, { count })
 
     if (placement) text = withPosition(text, placement)
-    else if (['increase', 'decrease', 'hold', 'resume', 'custom'].includes(kind)) text = withPosition(text, label('unknownPlacement'))
+    else if (['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'custom'].includes(kind)) text = withPosition(text, label('unknownPlacement'))
     text += total
     return note ? [text, label('note', { note })] : [text]
   }
@@ -74,7 +74,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
       return notation(entry)
     })
     const compact = ordinaryEndNotes && tokens.every(token => token !== undefined)
-    const shaped = steps.some(({ operation }) => operation.kind === 'increase' || operation.kind === 'decrease'
+    const shaped = steps.some(({ operation }) => ['increase', 'decrease', 'castOn', 'castOff'].includes(operation.kind)
       || (operation.kind === 'custom' && operation.delta !== 0))
     const transfers = steps.some(({ operation }) => operation.kind === 'hold' || operation.kind === 'resume')
     const total = !showTotal ? '' : transfers ? ` (${label('transferTotal', { active: number(last.after.active), held: number(last.after.held) })})`

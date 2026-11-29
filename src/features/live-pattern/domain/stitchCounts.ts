@@ -21,8 +21,8 @@ function copyCounts(counts: LiveStitchCounts): LiveStitchCounts {
 
 export function applyLiveStitchOperation(counts: LiveStitchCounts, operation: LiveStitchOperation): LiveStitchCounts {
   const next = copyCounts(counts)
-  if (operation.kind === 'increase') next.active += operation.quantity
-  if (operation.kind === 'decrease') next.active -= operation.quantity
+  if (operation.kind === 'increase' || operation.kind === 'castOn') next.active += operation.quantity
+  if (operation.kind === 'decrease' || operation.kind === 'castOff') next.active -= operation.quantity
   if (operation.kind === 'custom') next.active += operation.delta ?? 0
   if (operation.kind === 'hold') {
     next.active -= operation.quantity
@@ -56,7 +56,7 @@ export function evaluateLiveStitchOperations(castOnStitches: number | LiveStitch
       const toLast = kind === 'knitToLast' || kind === 'purlToLast'
       const work = kind === 'knit' || kind === 'purl' || toLast
       const consumes = technique ? LIVE_STITCH_TECHNIQUES[technique].consumes * quantity
-        : work || kind === 'hold' || kind === 'custom' || kind === 'decrease' ? quantity : 0
+        : work || kind === 'hold' || kind === 'custom' || kind === 'decrease' || kind === 'castOff' ? quantity : 0
       // Unpositioned legacy changes affect totals without claiming a location in the row.
       let start: number | undefined
       if (position || work) {

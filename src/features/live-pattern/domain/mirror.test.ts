@@ -8,6 +8,40 @@ import { buildLiveWrittenInstructions, formatLiveWrittenText } from './writtenIn
 const glove = (castOnStitches: number) => createLiveProject({ name: 'Glove', castOnStitches })
 
 describe('live mirror', () => {
+  it('casts off stitches at the recorded position and preserves the resulting total when mirrored', () => {
+    const project = withActiveLivePart(glove(20), {
+      mirror: { overrides: [] }, stitchOperations: [
+        ...parseRowNotation('k5, cast off 8, k7', 1),
+        ...parseRowNotation('bind off 12', 2),
+      ],
+    })
+    const [partial, final] = buildLiveMirror(activeLivePart(project))
+    expect(partial?.entries?.[1]).toMatchObject({ operation: { kind: 'castOff', quantity: 8 }, start: 7, cursor: 15 })
+    expect(final?.entries?.at(-1)?.after).toEqual({ active: 0, held: 0 })
+    const written = buildLiveWrittenInstructions(project, translate)
+    expect(written.parts.map(part => part.rows.slice(1).map(row => row.lines))).toEqual([
+      [['k5, BO 8, k7 (12)'], ['BO 12 (0)']],
+      [['k7, BO 8, k5 (12)'], ['BO 12 (0)']],
+    ])
+    expect(() => withActiveLivePart(glove(20), { stitchOperations: parseRowNotation('k15, BO 8', 1) }))
+      .toThrowError(expect.objectContaining({ translationKey: 'errors.liveProject.rowStitchShortfall' }))
+  })
+
+  it('casts new stitches onto the needle without consuming incoming or held stitches', () => {
+    const project = withActiveLivePart(glove(20), {
+      mirror: { overrides: [] }, stitchOperations: parseRowNotation('k5, cast on 8, k15', 1),
+    })
+    const [row] = buildLiveMirror(activeLivePart(project))
+    expect(row?.original[1]).toMatchObject({ operation: { kind: 'castOn', quantity: 8 }, start: 5, cursor: 5, after: { active: 28, held: 0 } })
+    expect(row?.entries?.at(-1)).toMatchObject({ cursor: 20, after: { active: 28, held: 0 } })
+    const written = buildLiveWrittenInstructions(project, translate)
+    expect(written.parts.map(part => part.rows[1]?.lines)).toEqual([
+      ['k5, CO 8, k15 (28)'], ['k15, CO 8, k5 (28)'],
+    ])
+    expect(parseRowNotation('CO 8', 1)[0]).toMatchObject({ kind: 'castOn', quantity: 8 })
+    expect(() => parseRowNotation('CO 0', 1)).toThrow()
+  })
+
   it('reverses consumed stitch positions and swaps directional techniques', () => {
     const part = activeLivePart(withActiveLivePart(glove(18), {
       mirror: { overrides: [] }, stitchOperations: [

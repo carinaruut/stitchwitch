@@ -91,7 +91,7 @@ livePattern:
     editCastOn: Edit cast-on
     saveCastOn: Save cast-on
     notation: Knitting instructions
-    notationHint: 'Separate steps with commas. Use k30 to knit 30, p5 to purl 5, [k1, YO] × 8 to repeat, or hold 8 and resume 8 to move stitches onto or off waste yarn.'
+    notationHint: 'Separate steps with commas. Use k30 to knit 30, p5 to purl 5, and [k1, YO] × 8 to repeat. Use CO 8 to cast on 8 new stitches and BO 8 to cast off 8 stitches. Use hold 8 and resume 8 to move stitches onto or off waste yarn.'
     stitchTotal: '{count} sts'
     rowStartsWith: 'Stitches at the start of this row: {count}'
     remainingIncoming: 'Stitches not yet covered by this instruction: {count}'
@@ -135,6 +135,8 @@ livePattern:
       custom: Custom technique
       note: Row note
     operations:
+      castOn: Cast on {count} new stitches
+      castOff: Cast off {count} stitches
       increase: Increase by {count}
       decrease: Decrease by {count}
       hold: Put {count} on hold

@@ -26,6 +26,16 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
     }
     const steps = tokens.map((token): LiveStitchOperation => {
       const base = { row, position: { from: 'sequence' } as const }
+      const castOn = /^(?:CO|cast\s+on)\s*(\d+)(?:\s+sts)?$/i.exec(token.trim())
+      if (castOn) {
+        const quantity = Number(castOn[1])
+        if (quantity >= 1 && quantity <= MAX_LIVE_STITCHES) return { ...base, kind: 'castOn', quantity }
+      }
+      const castOff = /^(?:BO|cast\s+off|bind\s+off)\s*(\d+)(?:\s+sts)?$/i.exec(token.trim())
+      if (castOff) {
+        const quantity = Number(castOff[1])
+        if (quantity >= 1 && quantity <= MAX_LIVE_STITCHES) return { ...base, kind: 'castOff', quantity }
+      }
       const transfer = /^(hold|resume)\s+(\d+)(?:\s+sts)?$/i.exec(token.trim())
       if (transfer) {
         const quantity = Number(transfer[2])
@@ -55,6 +65,8 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
 export function rowNotationToken(operation: LiveStitchOperation): string | undefined {
   if (operation.position && operation.position.from !== 'sequence') return undefined
   const { kind, quantity, technique } = operation
+  if (kind === 'castOn' && operation.position) return `CO ${quantity}`
+  if (kind === 'castOff' && operation.position) return `BO ${quantity}`
   if ((kind === 'hold' || kind === 'resume') && operation.position) return `${kind} ${quantity}`
   if (technique && operation.position) return quantity === 1 ? technique : `${technique} × ${quantity}`
   if (kind === 'knit' || kind === 'purl') return `${kind === 'knit' ? 'k' : 'p'}${quantity}`
