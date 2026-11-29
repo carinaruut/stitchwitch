@@ -8,7 +8,75 @@ livePattern:
     new: Uus
     open: Ava
     save: Salvesta
-    guide: Ava kasutusjuhend
+    guide: Ava reaalajas mustri juhend
+  guide:
+    title: Reaalajas mustri juhend
+    start:
+      title: Alusta kudumist
+      intro: Hoia kudumise ajal ridade ja silmuste arv ning kudumisjuhised ühes kohas.
+      castOn:
+        title: Sea üles rida 0
+        text: Sisesta loodud silmuste arv ja soovi korral märkus silmuste loomise kohta.
+      write:
+        title: Kirjuta rea juhis
+        text: Lisa juhis järgmisele reale, millel seda veel pole. Juhiseid saad ette kirjutada ka loendurit muutmata.
+      complete:
+        title: Märgi rida tehtuks
+        text: Kui rida on kootud, vajuta plussmärki. Loendur näitab, milline rida tuleb järgmisena.
+    counter:
+      title: Realoendur
+      progress:
+        title: Jälgi edenemist
+        text: Plussmärk märgib järgmise rea tehtuks ja miinusmärk viib ühe rea tagasi. Kui käsilolev rida on loendis olemas, tõstetakse see esile.
+      floating:
+        title: Kasuta loendurit ka kerides
+        text: Kui põhiloendur jääb ülespoole vaateväljast välja, näitab ujuv loendur tehtud ridade arvu ja järgmist rida. Selle pluss- ja miinusnupp muudavad sama loendurit.
+    rows:
+      title: Reajuhised
+      castOn:
+        title: Muuda rea 0 andmeid
+        text: Rea 0 muutmisel saad täpsustada loodud silmuste arvu või lisada märkuse. Rida 0 ei lähe tehtud ridade hulka.
+      instructions:
+        title: Lisa ja muuda reajuhiseid
+        text: Kirjuta juhis uuele reale või muuda olemasoleva rea juhist ja märkust. Kui märgid juhiseta rea tehtuks, salvestatakse see parempidise reana.
+      notation:
+        title: Kasuta kudumislühendeid
+        text: 'Eralda sammud komadega. Näited: k12, p4, M1L, SSK, CO 8 (loo silmused), BO 8 (koo silmused maha), hold 8 (tõsta abilõngale), resume 8 (võta tagasi vardale) ja [k1, YO] × 8 (kordus).'
+      reset:
+        title: Alusta kudumist uuesti
+        text: Loenduri lähtestamisel jäävad reajuhised alles. Kõigi ridade lähtestamisel kustutatakse aktiivse osa edenemine ning reale 0 järgnevate ridade juhised ja märkmed. Rea 0 andmed jäävad alles.
+    shaping:
+      title: Kasvatamised ja kahandamised
+      spacing:
+        title: Jaota muudatused ühtlaselt
+        text: Vali rea muutmisel Jaota kasvatamised või kahandamised. Määra võte ja muudatuste arv ning vali Edasi-tagasi või Ringselt. Ringselt kududes arvestab jaotus ka ringimärki ületavat vahet.
+      preview:
+        title: Kontrolli eelvaadet
+        text: Muuda iga kasvatamise või kahandamise asukohta ja võtet ning kontrolli juhist ja lõplikku silmuste arvu. Kopeeri juhis reale ja salvesta see.
+    parts:
+      title: Kudumi osad
+      switching:
+        title: Vaheta kudumi osa
+        text: Lisa varruka, pöidla või muu detaili jaoks uus osa. Igal osal on oma algsilmused, juhised, märkmed ja edenemine.
+      removing:
+        title: Eemalda osa
+        text: Vali osa, ava Muuda osa ja vajuta Eemalda osa. Kinnitamisel kustutatakse osa koos juhistega. Projekti jääb alati vähemalt üks osa.
+    mirror:
+      title: Peegelpilt
+      comparison:
+        title: Võrdle mõlemat poolt
+        text: Vali Loo peegelpilt ja seejärel Näita peegelpilti, et võrrelda algset juhist peegelpildiga. Vali kudumisviisiks Edasi-tagasi või Ringselt.
+      corrections:
+        title: Paranda peegelpildi rida
+        text: Vaata üle kontrollimiseks märgitud read ja vali vajaduse korral Muuda peegelpilti. Sinu parandused säilivad, kuni valid Taasta automaatne peegelpilt.
+    saving:
+      title: Salvestamine ja eksport
+      backups:
+        title: Tee projektist varukoopia
+        text: Töö salvestatakse automaatselt brauserisse. Rohelise salvestusnupu või Ctrl/Cmd+S abil saad alla laadida .stitch-live-varukoopia. Faili uuesti avamiseks vali Ava.
+      exports:
+        title: Ekspordi kirjalikud juhised
+        text: Laadi sinise allalaadimisnupu kaudu juhised PDF- või tekstifailina alla. Iga osa algab reaga 0. Kui osal on peegelpilt, on selle juhised eraldi jaotises.
   tabs:
     label: Avatud reaalajas projektid
     new: Uus reaalajas projektikaart

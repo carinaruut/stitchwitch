@@ -24,7 +24,7 @@ import { useNotifications } from '../shared/composables/useNotifications'
 import { localizedErrorMessage } from '../utils/appError'
 import ConfirmModal from '../shared/ui/ConfirmModal.vue'
 import NotificationToast from '../shared/ui/NotificationToast.vue'
-import UserGuideModal from '../features/help/components/UserGuideModal.vue'
+import LivePatternGuideModal from '../features/live-pattern/components/LivePatternGuideModal.vue'
 
 const { n, t } = useI18n({ useScope: 'global' })
 const projects = useLiveProjects(() => t('livePattern.newProject.defaultName'))
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
     @create="createProject"
     @cancel="newProjectOpen = false"
   />
-  <UserGuideModal
+  <LivePatternGuideModal
     :open="guideOpen"
     @close="guideOpen = false"
   />

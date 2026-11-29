@@ -8,7 +8,75 @@ livePattern:
     new: New
     open: Open
     save: Save
-    guide: Open user guide
+    guide: Open Live Pattern guide
+  guide:
+    title: Live Pattern Guide
+    start:
+      title: Start knitting
+      intro: Keep your row count, stitch totals, and instructions together as you knit.
+      castOn:
+        title: Set up Row 0
+        text: Enter your cast-on stitch count and any notes about how you cast on.
+      write:
+        title: Write a row
+        text: Add instructions for the next unwritten row. You can plan ahead without changing your progress.
+      complete:
+        title: Mark a row complete
+        text: Tap plus when you finish knitting a row. The counter shows which row comes next.
+    counter:
+      title: Row counter
+      progress:
+        title: Track your progress
+        text: Plus marks the next row complete and minus moves back one row. If the row you’re working on already has an entry, it’s highlighted in the list.
+      floating:
+        title: Count while you scroll
+        text: When you scroll past the main counter, the floating counter shows how many rows are complete and which row is next. Its plus and minus buttons update the same count.
+    rows:
+      title: Row instructions
+      castOn:
+        title: Edit your cast-on
+        text: Use Edit cast-on in Row 0 to change the starting stitch count or add a note. Row 0 doesn’t count toward your progress.
+      instructions:
+        title: Write and edit rows
+        text: Use Write row to add instructions, or Edit row to change an existing entry and its note. Completing a row without instructions records a plain knit row.
+      notation:
+        title: Use knitting shorthand
+        text: 'Separate steps with commas. Examples: k12, p4, M1L, SSK, CO 8 (cast on), BO 8 (bind off), hold 8 (put on waste yarn), resume 8 (return to the needle), and [k1, YO] × 8 (repeat).'
+      reset:
+        title: Restart your knitting
+        text: Reset live counter keeps your written rows. Reset all rows clears the active part’s progress, row instructions, and row notes after Row 0. Your cast-on setup stays in place.
+    shaping:
+      title: Increases and decreases
+      spacing:
+        title: Space stitch changes evenly
+        text: Open Space increases or decreases in the row editor. Pick a technique and number of changes, then choose Flat or In the round. In-the-round spacing includes the gap across the round marker.
+      preview:
+        title: Check the preview
+        text: Adjust the position and technique of each change, then check the instructions and resulting stitch count. Copy to row fills the draft; Save row instructions applies it.
+    parts:
+      title: Knitting parts
+      switching:
+        title: Switch between parts
+        text: Use New part for a sleeve, thumb, or other piece. Each part has its own cast-on, instructions, notes, and progress.
+      removing:
+        title: Remove a part
+        text: Select the part, then use Edit part and Remove part. Confirming deletes that part and its instructions. A project always keeps at least one part.
+    mirror:
+      title: Mirrored instructions
+      comparison:
+        title: Compare both sides
+        text: Use Create mirror, then Show mirror to compare the original with the opposite side. Choose Flat or In the round to match how you knit the part.
+      corrections:
+        title: Correct a mirrored row
+        text: Review any rows flagged by the mirror and use Edit mirror to make corrections. Custom rows stay as written until you choose Reset to automatic mirror.
+    saving:
+      title: Saving and exporting
+      backups:
+        title: Back up your project
+        text: Your work autosaves in this browser. Use the green Save icon or Ctrl/Cmd+S to download a .stitch-live backup, and Open to load it again.
+      exports:
+        title: Export written instructions
+        text: Use the blue Download icon for PDF or plain text. Each part starts at Row 0, with mirrored instructions in a separate section when available.
   tabs:
     label: Open live projects
     new: New live project tab
