@@ -193,7 +193,7 @@ function save(reset = false) {
       :value="row.number"
       :aria-current="row.number === part.completedRows + 1 ? 'step' : undefined"
       class="grid gap-2 py-3 text-sm"
-      :class="{ 'bg-primary/10 inset-shadow-[3px_0_0_var(--color-primary)] pl-3': row.number === part.completedRows + 1 }"
+      :class="{ 'bg-info/25 inset-shadow-[5px_0_0_var(--color-info)] pl-3': row.number === part.completedRows + 1 }"
     >
       <strong>{{ t('livePattern.counter.rowNumber', { count: n(row.number, 'integer') }) }}</strong>
       <div class="grid sm:grid-cols-2">
