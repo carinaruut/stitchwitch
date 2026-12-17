@@ -61,13 +61,13 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     return token
   }
 
-  function formatRow(entries: EvaluatedLiveStitchOperation[], showTotal = true, compactOffset = false): WrittenRow {
+  function formatRow(entries: EvaluatedLiveStitchOperation[], showTotal = true, mirrored = false): WrittenRow {
     const first = entries[0]!
     const last = entries.at(-1)!
     const steps = entries.filter(({ operation }) => operation.kind !== 'note')
     const ordinaryEndNotes = entries.slice(steps.length).every(({ operation }) => operation.kind === 'note' && !operation.position)
     const firstPosition = steps[0]?.operation.position
-    const offset = compactOffset && firstPosition?.from === 'start' ? firstPosition.count : undefined
+    const offset = mirrored && firstPosition?.from === 'start' ? firstPosition.count : undefined
     const tokens = steps.map((entry, index) => {
       const { operation } = entry
       if (operation.note || (rowNotationToken(operation) === undefined && !(index === 0 && offset !== undefined))) return undefined
@@ -83,7 +83,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     if (!steps.length) lines.push(label('unrecorded'))
     if (compact) {
       if (steps.length) {
-        const text = `${formatRowNotation(tokens as string[])}${total}`
+        const text = `${formatRowNotation(tokens as string[], { compactBlocks: mirrored })}${total}`
         lines.push(offset === undefined ? text : label('startAfter', { count: number(offset), text }))
       }
       lines.push(...entries.slice(steps.length).flatMap(entry => operationLines(entry)))
