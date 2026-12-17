@@ -51,6 +51,23 @@ describe('live written instructions', () => {
     expect(second?.rows.map(row => row.label)).toEqual(['Row 0', 'Row 1'])
   })
 
+  it('compacts separate mirrored repeat blocks without reordering stitches', () => {
+    const original = '[K2tog, k1] × 12'
+    const correction = 'k1, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, k1, K2tog, k1'
+    const project = asLiveProject({
+      format: 'stitch-live', version: 3, name: 'Gloves', activePartId: 'hand', parts: [{
+        id: 'hand', title: 'Hand', note: '', castOnStitches: 36, completedRows: 16,
+        stitchOperations: parseRowNotation(original, 17), mirror: { overrides: [{ row: 17, notation: correction }] },
+      }],
+    })
+    const [part, mirror] = buildLiveWrittenInstructions(project, translate).parts
+    expect(part?.rows.at(-1)?.lines).toEqual([`${original} (24)`])
+    const mirrored = mirror?.rows.at(-1)?.lines[0]
+    const compact = '[k1, K2tog] × 6, [K2tog, k1] × 6'
+    expect(mirrored).toBe(`${compact} (24)`)
+    expect(parseRowNotation(compact, 17)).toEqual(parseRowNotation(correction, 17))
+  })
+
   it('preserves known placements and identifies missing details without inventing stitches', () => {
     const project = asLiveProject({
       format: 'stitch-live', version: 1, name: 'Legacy', castOnStitches: 20, completedRows: 1, stitchOperations: [

@@ -74,7 +74,7 @@ export function rowNotationToken(operation: LiveStitchOperation): string | undef
   return undefined
 }
 
-export function formatRowNotation(tokens: string[]): string {
+export function formatRowNotation(tokens: string[], { compactBlocks = false } = {}): string {
   // Find the smallest exact repeating unit without repeatedly scanning a long row.
   const prefix = [0]
   for (let index = 1; index < tokens.length; index++) {
@@ -85,6 +85,28 @@ export function formatRowNotation(tokens: string[]): string {
   const unit = tokens.length - (prefix.at(-1) ?? 0)
   if (unit && unit < tokens.length && tokens.length % unit === 0) {
     return `[${tokens.slice(0, unit).join(', ')}] × ${tokens.length / unit}`
+  }
+  if (compactBlocks) {
+    const blocks: string[] = []
+    for (let start = 0; start < tokens.length;) {
+      let best = { text: tokens[start]!, length: 1, saved: 0 }
+      // Bound the search for local motifs; whole-row repeats above have no width limit.
+      const maxWidth = Math.min(32, Math.floor((tokens.length - start) / 2))
+      for (let width = 1; width <= maxWidth; width++) {
+        if (tokens[start] !== tokens[start + width]) continue
+        let end = start + width + 1
+        while (end < tokens.length && tokens[end] === tokens[end - width]) end++
+        const times = Math.floor((end - start) / width)
+        if (times < 2) continue
+        const motif = tokens.slice(start, start + width).join(', ')
+        const text = `[${motif}] × ${times}`
+        const saved = times * (motif.length + 2) - 2 - text.length
+        if (saved > best.saved) best = { text, length: width * times, saved }
+      }
+      blocks.push(best.text)
+      start += best.length
+    }
+    return blocks.join(', ')
   }
   return tokens.join(', ')
 }
