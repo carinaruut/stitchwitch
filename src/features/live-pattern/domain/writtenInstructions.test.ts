@@ -9,9 +9,9 @@ describe('live written instructions', () => {
     const project = asLiveProject({
       format: 'stitch-live', version: 2, name: 'Cardigan', activePartId: 'sleeve', parts: [
         { id: 'body', title: 'Body', note: 'Work flat.\nUse a marker.', castOnStitches: 20, completedRows: 1, stitchOperations: [
+          { row: 2, kind: 'note', quantity: 1, note: 'Check fit.\nMeasure again.' },
           ...parseRowNotation('k7, SSK, k6, K2tog, k7', 2),
           ...parseRowNotation('[k4, M1L] × 4, k4', 1),
-          { row: 2, kind: 'note', quantity: 1, note: 'Check fit.\nMeasure again.' },
         ] },
         { id: 'sleeve', title: 'Sleeve', note: '', castOnStitches: 8, completedRows: 0, stitchOperations: [] },
       ],
@@ -46,7 +46,7 @@ describe('live written instructions', () => {
     expect(first?.rows.find(row => row.label === 'Row 5')?.lines).toEqual(['No stitch instructions recorded.'])
     expect(first?.rows.find(row => row.label === 'Row 8')?.lines).toEqual([
       'Put 1 on hold — placement not recorded',
-      'Return 1 held stitches — placement not recorded', 'k6 — next in sequence (6 active, 0 held)',
+      'Return 1 held stitches — placement not recorded', 'k6 (6 active, 0 held)',
     ])
     expect(second?.rows.map(row => row.label)).toEqual(['Row 0', 'Row 1'])
   })

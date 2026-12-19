@@ -255,7 +255,6 @@ livePattern:
     unknownTechnique: '{text} (võte on märkimata)'
     unknownPlacement: asukoht on märkimata
     positioned: '{text} — {placement}'
-    sequence: järgmine toiming reas
     startAfter: 'Alusta pärast {count} silmust rea algusest: {text}'
     error: Kudumisjuhiseid ei õnnestunud eksportida.
   autosave:
