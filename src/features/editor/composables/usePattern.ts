@@ -27,6 +27,7 @@ interface PatternOptions {
   autosaveStorage?: Storage
   preferenceStorage?: Storage
   recovered?: boolean
+  storedSnapshot?: string
 }
 
 export function createPattern(initialDocument: StitchProject, options: PatternOptions) {
@@ -191,7 +192,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     { immediate: true, flush: 'sync' },
   )
 
-  const autosave = usePatternAutosave(context, options.autosaveKey, recovered, options.autosaveStorage)
+  const autosave = usePatternAutosave(context, options.autosaveKey, recovered, options.autosaveStorage, options.storedSnapshot)
   const factoryCommands = usePatternFactoryCommands(context)
   const paletteCommands = usePatternPaletteCommands(context)
   const selectionCommands = usePatternSelectionCommands(context)
@@ -274,6 +275,9 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     restoredAutosave: autosave.restoredAutosave,
     replacementVersion,
     autosaveStatus: autosave.autosaveStatus,
+    autosaveConflict: autosave.autosaveConflict,
+    isAutosaveCurrent: autosave.isAutosaveCurrent,
+    removeAutosave: autosave.removeAutosave,
     lastSavedAt: autosave.lastSavedAt,
     rowCount: computed(() => project.value.cells.length),
     columnCount: computed(() => project.value.cells[0].length),

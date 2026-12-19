@@ -92,6 +92,25 @@ describe('live project manager', () => {
     manager.dispose()
   })
 
+  it('does not drop a peer’s newly opened project or delete a changed autosave from a stale tab', async () => {
+    const storage = memoryStorage()
+    const primary = createLiveProjectManager({ storage, createId: idFactory('primary') })
+    const original = primary.activeSession.value
+    const stale = createLiveProjectManager({ storage, createId: idFactory('stale') })
+    activeLivePart(original.project.value).completedRows = 1
+    expect(primary.flushAll()).toBe(true)
+    expect(stale.closeProject(original.id)).toBe(false)
+    expect(storage.getItem(`${LIVE_PROJECT_KEY_PREFIX}${original.id}`)).toContain('"completedRows":1')
+
+    const peerProject = primary.createProject({ name: 'Opened in primary' })
+    expect(stale.flushAll()).toBe(true)
+    const restored = createLiveProjectManager({ storage, createId: idFactory('restored') })
+    expect(restored.sessions.value.map(session => session.id)).toEqual([original.id, peerProject.id])
+    stale.dispose()
+    primary.dispose()
+    restored.dispose()
+  })
+
   it('skips invalid stored tabs without losing valid live projects', () => {
     const storage = memoryStorage()
     storage.setItem(LIVE_PROJECT_TABS_KEY, JSON.stringify({
