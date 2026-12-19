@@ -31,6 +31,7 @@ const projects = useLiveProjects(() => t('livePattern.newProject.defaultName'))
 const { theme, toggleTheme } = useTheme()
 const { notifications, notify, dismiss } = useNotifications()
 const fileInput = ref<HTMLInputElement | null>(null)
+const restoreWarning = ref(projects.restoreWarning)
 const projectHeader = ref<InstanceType<typeof WorkspaceProjectHeader> | null>(null)
 const newProjectOpen = ref(false)
 const guideOpen = ref(false)
@@ -166,7 +167,7 @@ onMounted(() => {
   window.addEventListener('pagehide', projects.flushAll)
   window.addEventListener('afterprint', clearPrintDocument)
   document.addEventListener('visibilitychange', flushHiddenProjects)
-  if (projects.restoredCount > 0) notify(t('livePattern.notifications.recovered'), 'success')
+  if (projects.restoredCount > 0 && !projects.restoreWarning) notify(t('livePattern.notifications.recovered'), 'success')
 })
 
 onBeforeUnmount(() => {
@@ -222,6 +223,30 @@ onBeforeUnmount(() => {
           :aria-labelledby="`live-project-tab-${activeSession.id}`"
         >
           <main class="app-page-stack mx-auto max-w-360 pb-20">
+            <div
+              v-if="restoreWarning"
+              class="alert alert-warning flex flex-wrap items-center justify-between gap-3"
+            >
+              <p role="alert">
+                {{ t(`livePattern.recovery.${restoreWarning}`) }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  class="btn btn-sm"
+                  type="button"
+                  @click="fileInput?.click()"
+                >
+                  {{ t('livePattern.recovery.openBackup') }}
+                </button>
+                <button
+                  class="btn btn-ghost btn-sm"
+                  type="button"
+                  @click="restoreWarning = undefined"
+                >
+                  {{ t('livePattern.notifications.dismiss') }}
+                </button>
+              </div>
+            </div>
             <section class="card min-w-0 border border-base-300 bg-base-100">
               <div class="card-body app-card-body">
                 <h1 class="sr-only">

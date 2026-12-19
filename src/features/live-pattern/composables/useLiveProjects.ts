@@ -36,20 +36,30 @@ function liveProjectKey(id: string) {
   return `${LIVE_PROJECT_KEY_PREFIX}${id}`
 }
 
-function readStoredTabs(storage: Storage): StoredLiveTabs | null {
+type StoredTabsRead =
+  | { status: 'absent' | 'unreadable' }
+  | { status: 'readable'; tabs: StoredLiveTabs; skippedEntries: boolean }
+
+function readStoredTabs(storage: Storage): StoredTabsRead {
   try {
-    const value = JSON.parse(storage.getItem(LIVE_PROJECT_TABS_KEY) ?? 'null') as Partial<StoredLiveTabs> | null
+    const raw = storage.getItem(LIVE_PROJECT_TABS_KEY)
+    if (raw === null) return { status: 'absent' }
+    const value = JSON.parse(raw) as Partial<StoredLiveTabs> | null
     if (value?.version !== 1 || typeof value.activeProjectId !== 'string' || !Array.isArray(value.projects)
-      || value.projects.length > MAX_LIVE_PROJECT_TABS) return null
+      || value.projects.length === 0 || value.projects.length > MAX_LIVE_PROJECT_TABS) return { status: 'unreadable' }
     const ids = new Set<string>()
     const projects = value.projects.filter((item): item is { id: string } => {
       if (typeof item?.id !== 'string' || !item.id || item.id.length > 100 || ids.has(item.id)) return false
       ids.add(item.id)
       return true
     })
-    return projects.length > 0 ? { version: 1, activeProjectId: value.activeProjectId, projects } : null
+    return {
+      status: 'readable',
+      tabs: { version: 1, activeProjectId: value.activeProjectId, projects },
+      skippedEntries: projects.length !== value.projects.length,
+    }
   } catch {
-    return null
+    return { status: 'unreadable' }
   }
 }
 
@@ -147,8 +157,9 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     return session
   }
 
-  const storedTabs = readStoredTabs(storage)
-  if (storedTabs) {
+  const stored = readStoredTabs(storage)
+  if (stored.status === 'readable') {
+    const { tabs: storedTabs } = stored
     for (const stored of storedTabs.projects) {
       const document = readStoredProject(storage, stored.id)
       if (!document) continue
@@ -157,6 +168,10 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     }
     if (sessions.value.some(session => session.id === storedTabs.activeProjectId)) activeProjectId.value = storedTabs.activeProjectId
   }
+  const restoreWarning = stored.status === 'absent' ? undefined
+    : restoredCount === 0 ? 'failed'
+      : stored.status === 'readable' && (stored.skippedEntries || restoredCount < stored.tabs.projects.length) ? 'partial'
+        : undefined
   if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName() }))
   persistTabs()
 
@@ -219,6 +234,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     activeProjectId,
     activeSession,
     restoredCount,
+    restoreWarning,
     activate,
     createProject,
     openProject,

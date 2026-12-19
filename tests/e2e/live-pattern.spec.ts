@@ -41,10 +41,43 @@ async function openLivePattern(page: Page) {
   else await page.locator('nav.fixed').getByRole('link', { name: 'Live Pattern', exact: true }).click()
 }
 
+test('warns about a partial restore and opens a downloaded backup from the warning', async ({ page }) => {
+  const project = { format: 'stitch-live', version: 1, name: 'Recovered glove', completedRows: 4 }
+  await page.addInitScript(saved => {
+    localStorage.setItem('stitch-live-tabs-v1', JSON.stringify({
+      version: 1, activeProjectId: 'missing', projects: [{ id: 'recovered' }, { id: 'missing' }],
+    }))
+    localStorage.setItem('stitch-live-autosave:recovered', JSON.stringify(saved))
+  }, project)
+  await page.goto('/#/live')
+
+  await expect(page.getByRole('tab', { name: 'Recovered glove' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('alert')).toContainText('Some Live Pattern projects could not be restored')
+  await expect(page.getByRole('alert')).toContainText('.stitch-live backup')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await chooser).setFiles({
+    name: 'second-glove.stitch-live', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...project, name: 'Second glove' })),
+  })
+  await expect(page.getByRole('tab', { name: 'Second glove' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Recovered glove' })).toBeVisible()
+})
+
+test('warns when Live Pattern cannot read the saved tab index', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('stitch-live-tabs-v1', '{'))
+  await page.goto('/#/live')
+
+  await expect(page.getByRole('tab', { name: 'My live pattern' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('alert')).toContainText('No Live Pattern projects could be restored')
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeVisible()
+})
+
 test('standalone live counter persists and creates no drawn project', async ({ page }) => {
   await page.goto('/#/live')
 
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('My live pattern')
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeHidden()
   await expect(page.locator('output[aria-label="Completed rows: 0"]')).toHaveText('0')
   await expect(page.getByText('Row 1', { exact: true })).toBeVisible()
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
@@ -66,6 +99,7 @@ test('standalone live counter persists and creates no drawn project', async ({ p
 
   await page.reload()
   await expect(page.locator('output[aria-label="Completed rows: 1"]')).toHaveText('1')
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeHidden()
   await page.getByRole('button', { name: 'Complete next row' }).click()
   await expect(page.locator('output[aria-label="Completed rows: 2"]')).toHaveText('2')
 

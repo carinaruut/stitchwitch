@@ -25,6 +25,13 @@ describe('live project manager', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
+  it('does not warn on a first visit with no saved tab index', () => {
+    const manager = createLiveProjectManager({ storage: memoryStorage(), createId: idFactory() })
+    expect(manager.restoreWarning).toBeUndefined()
+    expect(manager.activeSession.value.project.value.name).toBe('My live pattern')
+    manager.dispose()
+  })
+
   it('uses the current language for the replacement project after closing the last tab', () => {
     let name = 'My live pattern'
     const manager = createLiveProjectManager({ storage: memoryStorage(), createId: idFactory(), defaultName: () => name })
@@ -58,6 +65,7 @@ describe('live project manager', () => {
 
     const restored = createLiveProjectManager({ storage, createId: idFactory('restored'), now: () => 5678 })
     expect(restored.restoredCount).toBe(2)
+    expect(restored.restoreWarning).toBeUndefined()
     expect(restored.sessions.value.map(session => activeLivePart(session.project.value).completedRows)).toEqual([5, 9])
     expect(restored.activeSession.value.id).toBe(second.id)
     expect(restored.activeSession.value.autosaveStatus.value).toBe('saved')
@@ -88,7 +96,7 @@ describe('live project manager', () => {
     const storage = memoryStorage()
     storage.setItem(LIVE_PROJECT_TABS_KEY, JSON.stringify({
       version: 1,
-      activeProjectId: 'valid',
+      activeProjectId: 'invalid',
       projects: [{ id: 'invalid' }, { id: 'valid' }],
     }))
     storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}invalid`, '{')
@@ -99,9 +107,28 @@ describe('live project manager', () => {
 
     const manager = createLiveProjectManager({ storage, createId: idFactory() })
     expect(manager.restoredCount).toBe(1)
+    expect(manager.restoreWarning).toBe('partial')
     expect(manager.activeSession.value.project.value).toMatchObject({ name: 'Recovered', parts: [{ completedRows: 4 }] })
     manager.dispose()
   })
+
+  it.each(['invalid index', 'missing project', 'unsupported project'] as const)(
+    'warns and opens the default workspace after a failed restore (%s)', (scenario) => {
+      const storage = memoryStorage()
+      storage.setItem(LIVE_PROJECT_TABS_KEY, scenario === 'invalid index' ? '{' : JSON.stringify({
+        version: 1, activeProjectId: 'unreadable', projects: [{ id: 'unreadable' }],
+      }))
+      if (scenario === 'unsupported project') {
+        storage.setItem(`${LIVE_PROJECT_KEY_PREFIX}unreadable`, JSON.stringify({ format: 'stitch-live', version: 999 }))
+      }
+
+      const manager = createLiveProjectManager({ storage, createId: idFactory() })
+      expect(manager.restoredCount).toBe(0)
+      expect(manager.restoreWarning).toBe('failed')
+      expect(manager.activeSession.value.project.value.name).toBe('My live pattern')
+      manager.dispose()
+    },
+  )
 
   it('keeps in-memory edits available when browser storage fails', () => {
     const storage = memoryStorage()
