@@ -232,8 +232,12 @@ let autosaveErrorNotified = false
 watch(() => pattern.autosaveStatus.value, status => {
   if (status === 'error' && !autosaveErrorNotified) {
     autosaveErrorNotified = true
-    notify(t('editor.notifications.backupFailed'), 'error', 7000)
+    notify(t(pattern.autosaveConflict.value ? 'editor.notifications.autosaveConflict' : 'editor.notifications.backupFailed'), 'error', 7000)
   }
+  if (status === 'saved') autosaveErrorNotified = false
+})
+watch(projects.tabsSaveFailed, failed => {
+  if (failed) notify(t('editor.notifications.tabsSaveFailed'), 'warning', 9000)
 })
 watch(() => projects.activeProjectId.value, async () => {
   await nextTick()

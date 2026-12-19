@@ -153,9 +153,12 @@ function handleKeyboardShortcut(event: KeyboardEvent) {
 watch(() => activeSession.value?.autosaveStatus.value, status => {
   if (status === 'error' && !autosaveErrorNotified) {
     autosaveErrorNotified = true
-    notify(t('livePattern.notifications.autosaveFailed'), 'error', 7000)
+    notify(t(activeSession.value?.autosaveConflict.value ? 'editor.notifications.autosaveConflict' : 'livePattern.notifications.autosaveFailed'), 'error', 7000)
   }
   if (status === 'saved') autosaveErrorNotified = false
+})
+watch(projects.tabsSaveFailed, failed => {
+  if (failed) notify(t('editor.notifications.tabsSaveFailed'), 'warning', 9000)
 })
 
 onBeforeRouteLeave(() => {

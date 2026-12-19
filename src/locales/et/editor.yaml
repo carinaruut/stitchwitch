@@ -96,6 +96,8 @@ editor:
     colorSwitched: Värv {source} vahetati värviks {target}.
     referenceColorPicked: Viitepildilt valiti värv {color}.
     backupFailed: Kohalik varundamine nurjus. Muudatuste kaotsimineku vältimiseks laadi projekt alla.
+    autosaveConflict: Seda projekti muudeti teisel brauseri vahekaardil. Sinu muudatused on siin alles, kuid neid ei salvestatud automaatselt. Enne lehe uuesti laadimist laadi alla varukoopia.
+    tabsSaveFailed: Salvestatud projektide vahekaartide loendit ei õnnestunud uuendada. Enne lehe uuesti laadimist laadi säilitamist vajav töö varukoopiana alla.
     patternRecovered: Brauserisse salvestatud muster taastati.
     dismiss: 'Sulge teade: {message}'
     close: Sulge

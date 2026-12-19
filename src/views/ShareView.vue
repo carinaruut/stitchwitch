@@ -206,7 +206,7 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 function readDraft(key: string) {
   try {
     const value = sessionStorage.getItem(key)
-    return value ? validateSharedProject(JSON.parse(value)) : null
+    return value ? { document: validateSharedProject(JSON.parse(value)), raw: value } : null
   } catch {
     return null
   }
@@ -224,13 +224,14 @@ async function initialize() {
     const draftId = requestedDraft ?? crypto.randomUUID()
     const autosaveKey = `${DRAFT_KEY_PREFIX}${draftId}`
     const restored = readDraft(autosaveKey)
-    const document = restored ?? await decodeSharedProject(token)
+    const document = restored?.document ?? await decodeSharedProject(token)
     if (!requestedDraft) await router.replace({ name: 'share', query: { data: token, draft: draftId } })
     const state = createPattern(document, {
       autosaveKey,
       autosaveStorage: sessionStorage,
       preferenceStorage: sessionStorage,
       recovered: Boolean(restored),
+      storedSnapshot: restored?.raw,
     })
     pattern.value = state
     tracker.value = useTracker(state.project, state.tracker, state.scheduleAutosave)

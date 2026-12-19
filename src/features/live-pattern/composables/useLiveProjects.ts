@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_TABS, type LiveProject, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
+import { guardedAutosave, mergeAutosaveRename } from '../../../utils/guardedAutosave'
 import { asLiveProject, createLiveProject } from '../domain/liveProject'
 
 export const LIVE_PROJECT_TABS_KEY = 'stitch-live-tabs-v1'
@@ -12,6 +13,9 @@ export interface LiveProjectSession {
   id: string
   project: Ref<LiveProject>
   autosaveStatus: Ref<LiveProjectAutosaveStatus>
+  autosaveConflict: Ref<boolean>
+  isAutosaveCurrent: () => boolean
+  removeAutosave: () => void
   lastSavedAt: Ref<number | null>
   downloadBackupNeeded: Ref<boolean>
   flushAutosave: () => boolean
@@ -40,9 +44,8 @@ type StoredTabsRead =
   | { status: 'absent' | 'unreadable' }
   | { status: 'readable'; tabs: StoredLiveTabs; skippedEntries: boolean }
 
-function readStoredTabs(storage: Storage): StoredTabsRead {
+function readStoredTabs(raw: string | null): StoredTabsRead {
   try {
-    const raw = storage.getItem(LIVE_PROJECT_TABS_KEY)
     if (raw === null) return { status: 'absent' }
     const value = JSON.parse(raw) as Partial<StoredLiveTabs> | null
     if (value?.version !== 1 || typeof value.activeProjectId !== 'string' || !Array.isArray(value.projects)
@@ -63,10 +66,10 @@ function readStoredTabs(storage: Storage): StoredTabsRead {
   }
 }
 
-function readStoredProject(storage: Storage, id: string): LiveProject | null {
+function readStoredProject(storage: Storage, id: string): { document: LiveProject; raw: string } | null {
   try {
     const value = storage.getItem(liveProjectKey(id))
-    return value && value.length <= MAX_LIVE_PROJECT_FILE_SIZE ? asLiveProject(JSON.parse(value)) : null
+    return value && value.length <= MAX_LIVE_PROJECT_FILE_SIZE ? { document: asLiveProject(JSON.parse(value)), raw: value } : null
   } catch {
     return null
   }
@@ -82,6 +85,16 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
   const activeProjectId = ref('')
   let restoredCount = 0
   let tabsPersisted = true
+  const tabsSaveFailed = ref(false)
+  let initialTabs: string | null = null
+  let stored: StoredTabsRead
+  try {
+    initialTabs = storage.getItem(LIVE_PROJECT_TABS_KEY)
+    stored = readStoredTabs(initialTabs)
+  } catch {
+    stored = { status: 'unreadable' }
+  }
+  const tabsAutosave = guardedAutosave(storage, LIVE_PROJECT_TABS_KEY, initialTabs, null)
 
   function markStorageError() {
     sessions.value.forEach(session => { session.autosaveStatus.value = 'error' })
@@ -94,7 +107,13 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
         activeProjectId: activeProjectId.value,
         projects: sessions.value.map(session => ({ id: session.id })),
       }
-      storage.setItem(LIVE_PROJECT_TABS_KEY, JSON.stringify(value))
+      if (tabsAutosave.save(JSON.stringify(value)) === 'conflict') {
+        tabsSaveFailed.value = true
+        tabsPersisted = false
+        markStorageError()
+        return false
+      }
+      tabsSaveFailed.value = false
       tabsPersisted = true
       return true
     } catch {
@@ -104,24 +123,30 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     }
   }
 
-  function addSession(document: LiveProject, sessionOptions: { id?: string; recovered?: boolean; backupNeeded?: boolean } = {}) {
+  function addSession(document: LiveProject, sessionOptions: { id?: string; storedSnapshot?: string; backupNeeded?: boolean } = {}) {
     if (sessions.value.length >= MAX_LIVE_PROJECT_TABS) throw appError('liveProject.tabs')
     const id = sessionOptions.id ?? createId()
     const project = ref(structuredClone(asLiveProject(document)))
-    const autosaveStatus = ref<LiveProjectAutosaveStatus>(sessionOptions.recovered ? 'saved' : 'saving')
-    const lastSavedAt = ref<number | null>(sessionOptions.recovered ? now() : null)
+    const recovered = sessionOptions.storedSnapshot !== undefined
+    const autosaveStatus = ref<LiveProjectAutosaveStatus>(recovered ? 'saved' : 'saving')
+    const autosaveConflict = ref(false)
+    const lastSavedAt = ref<number | null>(recovered ? now() : null)
     const downloadBackupNeeded = ref(sessionOptions.backupNeeded ?? true)
     let autosaveTimer: ReturnType<typeof setTimeout> | null = null
+    const autosave = guardedAutosave(storage, liveProjectKey(id), sessionOptions.storedSnapshot ?? null,
+      recovered ? JSON.stringify(project.value) : null, mergeAutosaveRename('root', asLiveProject))
 
     function flushAutosave() {
       if (autosaveTimer) clearTimeout(autosaveTimer)
       autosaveTimer = null
       try {
         const validated = asLiveProject(project.value)
-        storage.setItem(liveProjectKey(id), JSON.stringify(validated))
-        lastSavedAt.value = now()
-        autosaveStatus.value = tabsPersisted ? 'saved' : 'error'
-        return tabsPersisted
+        const result = autosave.save(JSON.stringify(validated))
+        autosaveConflict.value = result === 'conflict'
+        if (result === 'saved') lastSavedAt.value = now()
+        const saved = tabsPersisted && !autosaveConflict.value
+        autosaveStatus.value = saved ? 'saved' : 'error'
+        return saved
       } catch {
         autosaveStatus.value = 'error'
         return false
@@ -142,6 +167,9 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
       id,
       project,
       autosaveStatus,
+      autosaveConflict,
+      isAutosaveCurrent: autosave.isCurrent,
+      removeAutosave: autosave.remove,
       lastSavedAt,
       downloadBackupNeeded,
       flushAutosave,
@@ -153,17 +181,16 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     }
     sessions.value = [...sessions.value, session]
     activeProjectId.value = id
-    if (!sessionOptions.recovered) flushAutosave()
+    if (!recovered) flushAutosave()
     return session
   }
 
-  const stored = readStoredTabs(storage)
   if (stored.status === 'readable') {
     const { tabs: storedTabs } = stored
     for (const stored of storedTabs.projects) {
       const document = readStoredProject(storage, stored.id)
       if (!document) continue
-      addSession(document, { id: stored.id, recovered: true })
+      addSession(document.document, { id: stored.id, storedSnapshot: document.raw })
       restoredCount += 1
     }
     if (sessions.value.some(session => session.id === storedTabs.activeProjectId)) activeProjectId.value = storedTabs.activeProjectId
@@ -199,17 +226,23 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
   function closeProject(id: string) {
     const index = sessions.value.findIndex(session => session.id === id)
     if (index < 0) return false
+    try {
+      if (!tabsAutosave.isCurrent() || !sessions.value[index].isAutosaveCurrent()) {
+        tabsSaveFailed.value = true
+        return false
+      }
+    } catch {
+      tabsSaveFailed.value = true
+      return false
+    }
     const [session] = sessions.value.splice(index, 1)
     session.dispose()
     sessions.value = [...sessions.value]
-    try {
-      storage.removeItem(liveProjectKey(id))
-    } catch {
-      // Closing the tab still succeeds when browser storage is unavailable.
-    }
     if (activeProjectId.value === id) activeProjectId.value = sessions.value[Math.min(index, sessions.value.length - 1)]?.id ?? ''
     if (sessions.value.length === 0) addSession(createLiveProject({ name: defaultName() }))
-    persistTabs()
+    if (persistTabs()) {
+      try { session.removeAutosave() } catch { /* Keep the browser copy. */ }
+    }
     return true
   }
 
@@ -235,6 +268,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     activeSession,
     restoredCount,
     restoreWarning,
+    tabsSaveFailed,
     activate,
     createProject,
     openProject,

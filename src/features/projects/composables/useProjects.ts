@@ -4,6 +4,7 @@ import type { StitchProject } from '../../../types/tracker'
 import { asStitchProject } from '../../../utils/project'
 import { createStableId } from '../../../utils/validation'
 import { createGrid } from '../../../utils/grid'
+import { guardedAutosave } from '../../../utils/guardedAutosave'
 import { createDefaultProject, createPattern, type PatternState } from '../../editor/composables/usePattern'
 import { useTracker, type TrackerController } from '../../tracker/composables/useTracker'
 
@@ -31,9 +32,9 @@ function projectKey(id: string) {
   return `${PROJECT_KEY_PREFIX}${id}`
 }
 
-function readStoredTabs(): StoredTabs | null {
+function readStoredTabs(raw: string | null): StoredTabs | null {
   try {
-    const value = JSON.parse(localStorage.getItem(TABS_KEY) ?? 'null') as Partial<StoredTabs> | null
+    const value = JSON.parse(raw ?? 'null') as Partial<StoredTabs> | null
     if (value?.version !== 1 || typeof value.activeProjectId !== 'string' || !Array.isArray(value.projects)) return null
     const projects = value.projects.filter((item): item is { id: string; workspace: ProjectWorkspace } => (
       typeof item?.id === 'string' && (item.workspace === 'editor' || item.workspace === 'tracker')
@@ -44,10 +45,10 @@ function readStoredTabs(): StoredTabs | null {
   }
 }
 
-function readDocument(key: string): StitchProject | null {
+function readDocument(key: string): { document: StitchProject; raw: string } | null {
   try {
     const value = localStorage.getItem(key)
-    return value ? asStitchProject(JSON.parse(value)) : null
+    return value ? { document: asStitchProject(JSON.parse(value)), raw: value } : null
   } catch {
     return null
   }
@@ -83,6 +84,10 @@ function createProjectManager() {
   const sessions = shallowRef<ProjectSession[]>([])
   const activeProjectId = ref('')
   let restoredCount = 0
+  const tabsSaveFailed = ref(false)
+  let initialTabs: string | null = null
+  try { initialTabs = localStorage.getItem(TABS_KEY) } catch { /* Report on save. */ }
+  const tabsAutosave = guardedAutosave(localStorage, TABS_KEY, initialTabs, null)
 
   function persistTabs() {
     try {
@@ -91,15 +96,16 @@ function createProjectManager() {
         activeProjectId: activeProjectId.value,
         projects: sessions.value.map((session) => ({ id: session.id, workspace: session.workspace.value })),
       }
-      localStorage.setItem(TABS_KEY, JSON.stringify(value))
+      tabsSaveFailed.value = tabsAutosave.save(JSON.stringify(value)) === 'conflict'
     } catch {
-      // Individual project autosave badges report storage failures.
+      tabsSaveFailed.value = true
     }
+    return !tabsSaveFailed.value
   }
 
-  function addSession(document: StitchProject, options: { id?: string; workspace?: ProjectWorkspace; recovered?: boolean; backupNeeded?: boolean } = {}) {
+  function addSession(document: StitchProject, options: { id?: string; workspace?: ProjectWorkspace; recovered?: boolean; backupNeeded?: boolean; storedSnapshot?: string } = {}) {
     const id = options.id ?? crypto.randomUUID()
-    const pattern = createPattern(document, { autosaveKey: projectKey(id), recovered: options.recovered })
+    const pattern = createPattern(document, { autosaveKey: projectKey(id), recovered: options.recovered, storedSnapshot: options.storedSnapshot })
     const session: ProjectSession = {
       id,
       pattern,
@@ -119,16 +125,16 @@ function createProjectManager() {
     }
     sessions.value = [...sessions.value, session]
     activeProjectId.value = id
-    persistTabs()
+    if (!options.recovered) persistTabs()
     return session
   }
 
-  const storedTabs = readStoredTabs()
+  const storedTabs = readStoredTabs(initialTabs)
   if (storedTabs) {
     for (const stored of storedTabs.projects) {
       const document = readDocument(projectKey(stored.id))
       if (document) {
-        addSession(document, { id: stored.id, workspace: stored.workspace, recovered: true })
+        addSession(document.document, { id: stored.id, workspace: stored.workspace, recovered: true, storedSnapshot: document.raw })
         restoredCount += 1
       }
     }
@@ -138,7 +144,7 @@ function createProjectManager() {
   if (sessions.value.length === 0) {
     const legacy = readDocument(LEGACY_AUTOSAVE_KEY)
     if (legacy) {
-      addSession(legacy, { recovered: true })
+      addSession(legacy.document, { recovered: true })
       restoredCount = 1
       try {
         sessions.value[0].pattern.flushAutosave()
@@ -169,19 +175,25 @@ function createProjectManager() {
   function closeProject(id: string) {
     const index = sessions.value.findIndex((session) => session.id === id)
     if (index < 0) return
+    try {
+      if (!tabsAutosave.isCurrent() || !sessions.value[index].pattern.isAutosaveCurrent()) {
+        tabsSaveFailed.value = true
+        return
+      }
+    } catch {
+      tabsSaveFailed.value = true
+      return
+    }
     const [session] = sessions.value.splice(index, 1)
     session.dispose()
     sessions.value = [...sessions.value]
     if (activeProjectId.value === id) {
       activeProjectId.value = sessions.value[Math.min(index, sessions.value.length - 1)]?.id ?? ''
     }
-    persistTabs()
-    try {
-      localStorage.removeItem(projectKey(id))
-    } catch {
-      // The tab is still closed when storage is unavailable.
-    }
     if (sessions.value.length === 0) addSession(newDocument())
+    if (persistTabs()) {
+      try { session.pattern.removeAutosave() } catch { /* Keep the browser copy. */ }
+    }
   }
 
   function flushAll() {
@@ -194,6 +206,7 @@ function createProjectManager() {
     activeProjectId,
     activeSession,
     restoredCount,
+    tabsSaveFailed,
     activate,
     createProject,
     openProject,
