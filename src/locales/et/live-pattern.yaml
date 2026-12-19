@@ -106,6 +106,7 @@ livePattern:
     removeTitle: Kas eemaldada osa?
     removeMessage: 'See eemaldab projektist jäädavalt osa „{name}“ koos selle edenemise, juhiste, märkmete ja peegelpildiga.'
   counter:
+    keyboardHint: Kui loendur on fookuses, märgi rida tehtuks klahviga + või liigu tagasi klahviga −.
     completed: Tehtud
     rowsWorked: rida tehtud
     completedRowsValue: 'Tehtud ridu: {count}'

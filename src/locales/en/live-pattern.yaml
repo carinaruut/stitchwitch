@@ -106,6 +106,7 @@ livePattern:
     removeTitle: Remove part?
     removeMessage: 'This permanently removes “{name}” and its progress, instructions, notes, and mirror from this project.'
   counter:
+    keyboardHint: With the counter focused, press + to complete a row or − to go back.
     completed: Completed
     rowsWorked: rows worked
     completedRowsValue: 'Completed rows: {count}'

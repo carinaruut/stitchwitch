@@ -128,7 +128,7 @@ function save(reset = false) {
   <div class="flex flex-wrap items-center gap-2">
     <button
       v-if="!part.mirror"
-      class="btn btn-outline btn-sm"
+      class="btn btn-outline min-h-11"
       type="button"
       @click="changeMirror(true)"
     >
@@ -136,7 +136,7 @@ function save(reset = false) {
     </button>
     <template v-else>
       <button
-        class="btn btn-outline btn-sm"
+        class="btn btn-outline min-h-11"
         type="button"
         :aria-expanded="shown"
         @click="shown = !shown"
@@ -144,7 +144,7 @@ function save(reset = false) {
         {{ t(shown ? 'livePattern.mirror.hide' : 'livePattern.mirror.show') }}
       </button>
       <button
-        class="btn btn-ghost btn-sm text-error"
+        class="btn btn-ghost min-h-11 text-error"
         type="button"
         aria-haspopup="dialog"
         @click="removing = true"
@@ -311,7 +311,7 @@ function save(reset = false) {
       <button
         v-if="editingRow?.before && editingRow.before.active > 0"
         ref="shapingButton"
-        class="btn btn-outline btn-sm self-start"
+        class="btn btn-outline min-h-11 self-start"
         type="button"
         @click="openShaping"
       >

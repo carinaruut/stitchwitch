@@ -199,12 +199,100 @@ test('renames the live project inline and saves it from the workspace toolbar', 
   await expect(backupWarning).toBeHidden()
 
   await name.fill('Winter gloves')
+  await name.press('Enter')
   const shortcutDownload = page.waitForEvent('download')
-  await name.press('Control+s')
+  await page.keyboard.press('Control+s')
   expect((await shortcutDownload).suggestedFilename()).toBe('winter-gloves.stitch-live')
   await expect(backupWarning).toBeHidden()
   await page.reload()
   await expect(name).toHaveValue('Winter gloves')
+})
+
+test('scopes row and save shortcuts to the right controls and keeps project tabs keyboard accessible', async ({ page }) => {
+  await page.goto('/#/live')
+  const completed = (count: number) => page.locator(`output[aria-label="Completed rows: ${count}"]`)
+  const complete = page.getByRole('button', { name: 'Complete next row' })
+  await complete.focus()
+  await page.keyboard.press('NumpadAdd')
+  await expect(completed(1)).toBeVisible()
+  await page.keyboard.press('-')
+  await expect(completed(0)).toBeVisible()
+
+  const downloads: string[] = []
+  page.on('download', download => downloads.push(download.suggestedFilename()))
+  const name = page.getByRole('textbox', { name: 'Project name' })
+  await name.focus()
+  await page.keyboard.press('Control+s')
+  await page.keyboard.press('End')
+  await page.keyboard.press('NumpadAdd')
+  await expect(name).toHaveValue(/\+$/)
+  await expect(completed(0)).toBeVisible()
+  await name.press('Escape')
+
+  const guide = page.getByRole('button', { name: 'Open Live Pattern guide' })
+  await guide.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Control+s')
+  await page.keyboard.press('NumpadAdd')
+  await expect(completed(0)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeFocused()
+  expect(downloads).toEqual([])
+
+  await clickLiveButton(page, 'New')
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('Another project')
+  await dialog.getByRole('button', { name: 'Create live project' }).click()
+  const second = page.getByRole('tab', { name: 'Another project' })
+  const first = page.getByRole('tab', { name: 'My live pattern' })
+  await second.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(first).toBeFocused()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('End')
+  await expect(second).toBeFocused()
+  await expect(second).toHaveAttribute('aria-selected', 'true')
+})
+
+test('keeps Draw Pattern usable with malformed and oversized Live Pattern storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('stitch-live-tabs-v1', JSON.stringify({
+      version: 1, activeProjectId: 'oversized', projects: [{ id: 'malformed' }, { id: 'oversized' }],
+    }))
+    localStorage.setItem('stitch-live-autosave:malformed', '{')
+    localStorage.setItem('stitch-live-autosave:oversized', JSON.stringify({
+      format: 'stitch-live', version: 1, name: 'Oversized glove', completedRows: 0,
+    }).padEnd(1_000_001))
+  })
+  await page.goto('/#/')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeHidden()
+  await openLivePattern(page)
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeVisible()
+  page.once('dialog', dialog => dialog.accept())
+  await openDrawPattern(page)
+  await expect(page.getByText('Saved locally')).toBeVisible()
+})
+
+test('fits the Live Pattern counter and independent project tabs on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/#/live')
+  const complete = page.getByRole('button', { name: 'Complete next row' })
+  for (const control of [complete, page.getByRole('button', { name: 'New part' })]) {
+    const box = await control.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+  }
+  await complete.click()
+  await clickLiveButton(page, 'New')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('Another phone project')
+  await dialog.getByRole('button', { name: 'Create live project' }).click()
+  await expect(page.locator('output[aria-label="Completed rows: 0"]')).toBeVisible()
+  await page.getByRole('tab', { name: 'My live pattern' }).click()
+  await expect(page.locator('output[aria-label="Completed rows: 1"]')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('resets all rows for the active part while keeping its cast-on and other parts', async ({ page }) => {
