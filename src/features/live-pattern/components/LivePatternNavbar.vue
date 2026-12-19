@@ -68,7 +68,7 @@ const { t } = useI18n({ useScope: 'global' })
         >
           <template #trigger="{ open, panelId }">
             <button
-              class="btn btn-ghost btn-square btn-sm"
+              class="btn btn-ghost btn-square size-11 touch-manipulation"
               type="button"
               :aria-label="t('livePattern.nav.actions')"
               aria-haspopup="menu"
@@ -82,7 +82,7 @@ const { t } = useI18n({ useScope: 'global' })
             </button>
           </template>
           <template #default="{ close }">
-            <ul class="menu app-menu w-64">
+            <ul class="menu app-menu w-64 max-w-[calc(100vw-1rem)] [&_button]:min-h-11">
               <li>
                 <button
                   type="button"
@@ -122,7 +122,7 @@ const { t } = useI18n({ useScope: 'global' })
           </template>
         </AppDropdown>
         <button
-          class="btn btn-ghost btn-square btn-sm"
+          class="btn btn-ghost btn-square size-11 touch-manipulation"
           type="button"
           :aria-label="t('livePattern.nav.guide')"
           :title="t('livePattern.nav.guide')"

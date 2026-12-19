@@ -142,7 +142,10 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 }
 
 function handleKeyboardShortcut(event: KeyboardEvent) {
-  if (event.altKey || (!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 's') return
+  if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey
+    || (!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 's') return
+  if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
+  if (document.querySelector('[aria-modal="true"]')) return
   event.preventDefault()
   saveProject()
 }
@@ -196,7 +199,7 @@ onBeforeUnmount(() => {
     />
     <div class="flex min-h-[calc(100vh-3.5rem)]">
       <WorkspaceNavigation current="live" />
-      <div class="min-w-0 flex-1 pb-16 lg:pb-0">
+      <div class="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <input
           ref="fileInput"
           class="sr-only"
@@ -220,6 +223,7 @@ onBeforeUnmount(() => {
           id="live-project-workspace"
           class="app-page min-w-0"
           role="tabpanel"
+          tabindex="0"
           :aria-labelledby="`live-project-tab-${activeSession.id}`"
         >
           <main class="app-page-stack mx-auto max-w-360 pb-20">

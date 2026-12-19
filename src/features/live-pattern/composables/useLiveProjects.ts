@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
-import { MAX_LIVE_PROJECT_TABS, type LiveProject, type NewLiveProject } from '../../../types/livePattern'
+import { MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_TABS, type LiveProject, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { asLiveProject, createLiveProject } from '../domain/liveProject'
 
@@ -66,7 +66,7 @@ function readStoredTabs(storage: Storage): StoredTabsRead {
 function readStoredProject(storage: Storage, id: string): LiveProject | null {
   try {
     const value = storage.getItem(liveProjectKey(id))
-    return value ? asLiveProject(JSON.parse(value)) : null
+    return value && value.length <= MAX_LIVE_PROJECT_FILE_SIZE ? asLiveProject(JSON.parse(value)) : null
   } catch {
     return null
   }

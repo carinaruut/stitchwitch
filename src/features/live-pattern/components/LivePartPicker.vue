@@ -69,7 +69,7 @@ function confirmRemove() {
       <label class="grid min-w-0 flex-1 gap-1 sm:max-w-xs">
         <span class="text-xs font-bold uppercase tracking-wider text-base-content/70">{{ t('livePattern.parts.active') }}</span>
         <select
-          class="select w-full"
+          class="select min-h-11 w-full"
           :value="active.id"
           @change="select(($event.target as HTMLSelectElement).value)"
         >
@@ -82,14 +82,14 @@ function confirmRemove() {
       </label>
       <button
         type="button"
-        class="btn btn-ghost"
+        class="btn btn-ghost min-h-11"
         @click="open('edit')"
       >
         {{ t('livePattern.parts.edit') }}
       </button>
       <button
         type="button"
-        class="btn btn-secondary"
+        class="btn btn-secondary min-h-11"
         :disabled="!canAdd"
         @click="open('new')"
       >

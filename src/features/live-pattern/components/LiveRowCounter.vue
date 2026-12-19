@@ -6,6 +6,7 @@ import { localizedErrorMessage } from '../../../utils/appError'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS } from '../../../types/livePattern'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLivePattern } from '../composables/useLivePattern'
+import { liveRowShortcut } from '../domain/shortcuts'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -36,6 +37,14 @@ function completeRow() {
   } catch (error) {
     completeError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
   }
+}
+
+function handleCounterKey(event: KeyboardEvent) {
+  const action = liveRowShortcut(event)
+  if (!action || editingCount.value || document.querySelector('[aria-modal="true"]')) return
+  event.preventDefault()
+  if (action === 'increment') completeRow()
+  else live.decrement()
 }
 
 function confirmReset() {
@@ -73,6 +82,8 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
   <section
     ref="mainCounter"
     class="card overflow-hidden border border-base-300 bg-base-100"
+    :aria-label="t('livePattern.guide.counter.title')"
+    @keydown="handleCounterKey"
   >
     <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">
       <div class="relative overflow-hidden bg-primary p-5 text-primary-content sm:p-8">
@@ -119,7 +130,7 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
         </div>
       </div>
 
-      <div class="flex flex-col justify-between gap-5 p-5 sm:p-8">
+      <div class="flex flex-col justify-between gap-5 p-4 sm:p-8">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/50">
             {{ t('livePattern.counter.nextRow') }}
@@ -129,12 +140,13 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
           </p>
         </div>
 
-        <div class="grid grid-cols-[4rem_minmax(0,1fr)_4rem] gap-2">
+        <div class="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-2 sm:grid-cols-[4rem_minmax(0,1fr)_4rem]">
           <button
             class="btn btn-lg min-h-16 px-0"
             type="button"
             :disabled="!live.canDecrement.value"
             :aria-label="t('livePattern.counter.decrementRow')"
+            aria-keyshortcuts="-"
             @click="live.decrement"
           >
             <span
@@ -143,10 +155,11 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
             />
           </button>
           <button
-            class="btn btn-secondary btn-lg min-h-16 text-base"
+            class="btn btn-secondary min-h-16 gap-1 px-2 text-sm sm:text-base"
             type="button"
             :disabled="!live.canIncrement.value"
             :aria-label="t('livePattern.counter.incrementRow')"
+            aria-keyshortcuts="Plus"
             @click="completeRow"
           >
             <span
@@ -170,6 +183,9 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
             />
           </button>
         </div>
+        <p class="hidden text-xs text-base-content/70 sm:block">
+          {{ t('livePattern.counter.keyboardHint') }}
+        </p>
         <p
           v-if="completeError && !showFloating"
           class="alert alert-error text-sm"
@@ -186,6 +202,7 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
     class="screen-only fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 max-w-[calc(100vw-1.5rem)] rounded-box border border-base-300 bg-base-100 p-2 shadow-lg lg:right-5 lg:bottom-5"
     role="group"
     :aria-label="t('livePattern.counter.floating')"
+    @keydown="handleCounterKey"
   >
     <div class="flex items-start justify-center gap-2">
       <button
@@ -193,6 +210,7 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
         type="button"
         :disabled="!live.canDecrement.value"
         :aria-label="t('livePattern.counter.undoRow', { count: n(live.completedRows.value, 'integer') })"
+        aria-keyshortcuts="-"
         @click="live.decrement"
       >
         <span
@@ -201,7 +219,10 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
         />
       </button>
       <div class="min-w-16 text-center tabular-nums">
-        <output class="block text-xl font-bold leading-tight">
+        <output
+          class="block text-xl font-bold leading-tight"
+          aria-live="off"
+        >
           <span class="sr-only">{{ t('livePattern.counter.completed') }}: </span>{{ n(live.completedRows.value, 'integer') }}
         </output>
         <p class="text-xs text-base-content/70">
@@ -213,6 +234,7 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
         type="button"
         :disabled="!live.canIncrement.value"
         :aria-label="t('livePattern.counter.completeRow', { count: n(live.nextRow.value, 'integer') })"
+        aria-keyshortcuts="Plus"
         @click="completeRow"
       >
         <span

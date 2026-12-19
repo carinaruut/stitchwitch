@@ -167,6 +167,8 @@ function removeRow() {
 async function confirmResetRows() {
   stitches.resetRows()
   resetRowsOpen.value = false
+  // Let AppModal finish restoring focus before focusing the next action.
+  await nextTick()
   await nextTick()
   writeRowButton.value?.focus()
 }
@@ -223,7 +225,7 @@ function instruction(operation: LiveStitchOperation) {
         </div>
         <div class="flex flex-wrap gap-2">
           <button
-            class="btn btn-ghost btn-sm text-error"
+            class="btn btn-ghost min-h-11 text-error"
             type="button"
             aria-haspopup="dialog"
             :disabled="!stitches.canResetRows.value"
@@ -234,7 +236,7 @@ function instruction(operation: LiveStitchOperation) {
           <button
             v-if="nextUnwrittenRow !== undefined"
             ref="writeRowButton"
-            class="btn btn-secondary btn-sm"
+            class="btn btn-secondary min-h-11"
             type="button"
             @click="openRow(nextUnwrittenRow!)"
           >
@@ -412,7 +414,7 @@ function instruction(operation: LiveStitchOperation) {
         v-if="editingRow?.editable !== false && incoming > 0"
         ref="shapingButton"
         type="button"
-        class="btn btn-outline btn-sm self-start"
+        class="btn btn-outline min-h-11 self-start"
         @click="openShaping"
       >
         {{ t('livePattern.shaping.open') }}

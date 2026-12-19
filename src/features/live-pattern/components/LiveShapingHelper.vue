@@ -110,13 +110,13 @@ function copy() {
       >
         <input
           v-model="keepEdges"
-          class="checkbox checkbox-sm"
+          class="checkbox"
           type="checkbox"
         >
         {{ t('livePattern.shaping.keepEdges') }}
       </label>
       <button
-        class="btn btn-ghost btn-sm ml-auto"
+        class="btn btn-ghost ml-auto min-h-11"
         type="button"
         @click="distribute"
       >
