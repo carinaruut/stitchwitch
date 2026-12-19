@@ -29,8 +29,8 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     const { kind, quantity, technique, position, note, delta } = operation
     const count = number(quantity)
     const withPosition = (text: string, placement: string) => label('positioned', { text, placement })
-    const placement = position?.from === 'sequence' ? label('sequence')
-      : position ? t(`livePattern.stitches.positions.${position.from}`, { count: number(position.count) }) : ''
+    const placement = position && position.from !== 'sequence'
+      ? t(`livePattern.stitches.positions.${position.from}`, { count: number(position.count) }) : ''
     if (kind === 'note') {
       const text = label('note', { note: note ?? '' })
       return [placement ? withPosition(text, placement) : text]
@@ -44,7 +44,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
       ?? t(`livePattern.stitches.operations.${kind}`, { count })
 
     if (placement) text = withPosition(text, placement)
-    else if (['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'custom'].includes(kind)) text = withPosition(text, label('unknownPlacement'))
+    else if (!position && ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'custom'].includes(kind)) text = withPosition(text, label('unknownPlacement'))
     text += total
     return note ? [text, label('note', { note })] : [text]
   }
@@ -65,7 +65,8 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     const first = entries[0]!
     const last = entries.at(-1)!
     const steps = entries.filter(({ operation }) => operation.kind !== 'note')
-    const ordinaryEndNotes = entries.slice(steps.length).every(({ operation }) => operation.kind === 'note' && !operation.position)
+    const notes = entries.filter(({ operation }) => operation.kind === 'note')
+    const ordinaryNotes = notes.every(({ operation }) => !operation.position || operation.position.from === 'sequence')
     const firstPosition = steps[0]?.operation.position
     const offset = mirrored && firstPosition?.from === 'start' ? firstPosition.count : undefined
     const tokens = steps.map((entry, index) => {
@@ -73,7 +74,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
       if (operation.note || (rowNotationToken(operation) === undefined && !(index === 0 && offset !== undefined))) return undefined
       return notation(entry)
     })
-    const compact = ordinaryEndNotes && tokens.every(token => token !== undefined)
+    const compact = ordinaryNotes && tokens.every(token => token !== undefined)
     const shaped = steps.some(({ operation }) => ['increase', 'decrease', 'castOn', 'castOff'].includes(operation.kind)
       || (operation.kind === 'custom' && operation.delta !== 0))
     const transfers = steps.some(({ operation }) => operation.kind === 'hold' || operation.kind === 'resume')
@@ -86,7 +87,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
         const text = `${formatRowNotation(tokens as string[], { compactBlocks: mirrored })}${total}`
         lines.push(offset === undefined ? text : label('startAfter', { count: number(offset), text }))
       }
-      lines.push(...entries.slice(steps.length).flatMap(entry => operationLines(entry)))
+      lines.push(...notes.flatMap(entry => operationLines(entry)))
     } else {
       const lastStep = steps.at(-1)
       lines.push(...entries.flatMap(entry => operationLines(entry, entry === lastStep ? total : '')))

@@ -255,7 +255,6 @@ livePattern:
     unknownTechnique: '{text} (technique not recorded)'
     unknownPlacement: placement not recorded
     positioned: '{text} — {placement}'
-    sequence: next in sequence
     startAfter: 'Start after {count} stitches: {text}'
     error: The live instructions could not be exported.
   autosave:
