@@ -262,6 +262,10 @@ livePattern:
     saved: Brauserisse salvestatud
     error: Automaatne salvestamine nurjus
     changed: Pärast allalaadimist muudetud
+  recovery:
+    partial: Mõnda reaalajas mustri projekti ei õnnestunud brauserist taastada. Kui sul on alla laaditud .stitch-live-varukoopia, ava see puuduva projekti taastamiseks.
+    failed: Ühtegi reaalajas mustri projekti ei õnnestunud brauserist taastada. Kui sul on alla laaditud .stitch-live-varukoopia, ava see töö jätkamiseks.
+    openBackup: Ava varukoopia
   notifications:
     created: Uus reaalajas projekt on loodud.
     opened: Reaalajas projekt on avatud.

@@ -262,6 +262,10 @@ livePattern:
     saved: Saved in browser
     error: Autosave failed
     changed: Changes since download
+  recovery:
+    partial: Some Live Pattern projects could not be restored from this browser. If you have a downloaded .stitch-live backup, open it to recover the missing project.
+    failed: No Live Pattern projects could be restored from this browser. If you have a downloaded .stitch-live backup, open it to continue your work.
+    openBackup: Open backup
   notifications:
     created: New live project created.
     opened: Live project opened.
