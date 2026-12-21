@@ -52,6 +52,35 @@ test('a shared project edits in isolation and restores its tab draft', async ({ 
   ))).toMatchObject(originalAutosaves)
 })
 
+test('opens a fresh autosaving draft when a shared draft cannot be read', async ({ context, page }) => {
+  await page.goto('/#/')
+  const share = page.getByRole('button', { name: 'Share', exact: true })
+  if (await share.isVisible()) await share.click()
+  else {
+    await page.getByRole('button', { name: 'More project actions' }).click()
+    await page.getByRole('button', { name: 'Share project' }).click()
+  }
+  const link = await page.getByRole('textbox', { name: 'Share link' }).inputValue()
+  const shared = await context.newPage()
+  await shared.goto(link)
+  const temporary = shared.getByRole('button', { name: 'Edit temporary copy' })
+  await temporary.click()
+  const draftId = (url: string) => new URLSearchParams(new URL(url).hash.split('?')[1]).get('draft')
+  const originalId = draftId(shared.url())
+  expect(originalId).toBeTruthy()
+  await shared.evaluate(id => sessionStorage.setItem(`stitch-share-draft:${id}`, 'malformed'), originalId)
+  await shared.reload()
+  await temporary.click()
+  const freshId = draftId(shared.url())
+  expect(freshId).toBeTruthy()
+  expect(freshId).not.toBe(originalId)
+  await shared.getByRole('textbox', { name: 'Project name' }).fill('Recovered draft edit')
+  await shared.getByRole('textbox', { name: 'Project name' }).blur()
+  await expect.poll(() => shared.evaluate(id => sessionStorage.getItem(`stitch-share-draft:${id}`), freshId)).toContain('Recovered draft edit')
+  await shared.reload()
+  await expect(shared.getByRole('textbox', { name: 'Project name' })).toHaveValue('Recovered draft edit')
+})
+
 test('invalid and unsupported links show localized errors without rendering a project', async ({ page }) => {
   await page.goto('/#/share?data=sw9.gzip.1.AA')
   await expect(page.getByRole('heading', { name: 'This share link cannot be opened' })).toBeVisible()

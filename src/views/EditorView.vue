@@ -108,19 +108,20 @@ function confirmClear() {
 
 function saveProject() {
   try {
-    pattern.flushAutosave()
-    const tracker = pattern.tracker.value
+    const { document, localDraft } = pattern.backupProject()
+    const tracker = document.tracker
     const downloadedTracker = tracker ? structuredClone(toRaw(tracker)) : undefined
     if (downloadedTracker) completeTrackerSession(downloadedTracker, downloadedTracker.progress.completedCells)
     downloadProject({
       format: 'stitch-project',
       version: 1,
-      pattern: pattern.project.value,
+      pattern: document.pattern,
       ...(downloadedTracker ? { tracker: downloadedTracker } : {}),
     })
     downloadBackupNeeded.value = tracker?.timer.startedAt != null
     void nextTick(() => { downloadBackupNeeded.value = tracker?.timer.startedAt != null })
-    notify(t('editor.notifications.projectSaved'), 'success')
+    if (localDraft) notify(t('editor.notifications.localDraftDownloaded'), 'warning', 7000)
+    else notify(t('editor.notifications.projectSaved'), 'success')
   } catch (error) {
     notify(localizeProjectError(error, 'editor.errors.saveFailed'), 'error')
   }

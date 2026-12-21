@@ -4,7 +4,7 @@ import type { StitchProject } from '../../../types/tracker'
 import { asStitchProject } from '../../../utils/project'
 import { createStableId } from '../../../utils/validation'
 import { createGrid } from '../../../utils/grid'
-import { guardedAutosave } from '../../../utils/guardedAutosave'
+import { guardedAutosave, mergeAutosaveTabAdditions } from '../../../utils/guardedAutosave'
 import { createDefaultProject, createPattern, type PatternState } from '../../editor/composables/usePattern'
 import { useTracker, type TrackerController } from '../../tracker/composables/useTracker'
 
@@ -87,7 +87,7 @@ function createProjectManager() {
   const tabsSaveFailed = ref(false)
   let initialTabs: string | null = null
   try { initialTabs = localStorage.getItem(TABS_KEY) } catch { /* Report on save. */ }
-  const tabsAutosave = guardedAutosave(localStorage, TABS_KEY, initialTabs, null)
+  const tabsAutosave = guardedAutosave(localStorage, TABS_KEY, initialTabs, null, mergeAutosaveTabAdditions(readStoredTabs))
 
   function persistTabs() {
     try {
@@ -125,7 +125,10 @@ function createProjectManager() {
     }
     sessions.value = [...sessions.value, session]
     activeProjectId.value = id
-    if (!options.recovered) persistTabs()
+    if (!options.recovered) {
+      pattern.flushAutosave()
+      if (!persistTabs() || pattern.autosaveStatus.value === 'error') session.downloadBackupNeeded.value = true
+    }
     return session
   }
 

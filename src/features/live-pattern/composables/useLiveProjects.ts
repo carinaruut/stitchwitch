@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_TABS, type LiveProject, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
-import { guardedAutosave, mergeAutosaveRename } from '../../../utils/guardedAutosave'
+import { guardedAutosave, mergeAutosaveRename, mergeAutosaveTabAdditions } from '../../../utils/guardedAutosave'
 import { asLiveProject, createLiveProject } from '../domain/liveProject'
 
 export const LIVE_PROJECT_TABS_KEY = 'stitch-live-tabs-v1'
@@ -19,6 +19,7 @@ export interface LiveProjectSession {
   lastSavedAt: Ref<number | null>
   downloadBackupNeeded: Ref<boolean>
   flushAutosave: () => boolean
+  backupProject: () => { document: LiveProject; localDraft: boolean }
   dispose: () => void
 }
 
@@ -94,7 +95,11 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
   } catch {
     stored = { status: 'unreadable' }
   }
-  const tabsAutosave = guardedAutosave(storage, LIVE_PROJECT_TABS_KEY, initialTabs, null)
+  const mergeTabs = mergeAutosaveTabAdditions(raw => {
+    const result = readStoredTabs(raw)
+    return result.status === 'readable' && !result.skippedEntries ? result.tabs : null
+  }, MAX_LIVE_PROJECT_TABS)
+  const tabsAutosave = guardedAutosave(storage, LIVE_PROJECT_TABS_KEY, initialTabs, null, mergeTabs)
 
   function markStorageError() {
     sessions.value.forEach(session => { session.autosaveStatus.value = 'error' })
@@ -117,6 +122,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
       tabsPersisted = true
       return true
     } catch {
+      tabsSaveFailed.value = true
       tabsPersisted = false
       markStorageError()
       return false
@@ -133,6 +139,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
     const lastSavedAt = ref<number | null>(recovered ? now() : null)
     const downloadBackupNeeded = ref(sessionOptions.backupNeeded ?? true)
     let autosaveTimer: ReturnType<typeof setTimeout> | null = null
+    let documentSaveFailed = false
     const autosave = guardedAutosave(storage, liveProjectKey(id), sessionOptions.storedSnapshot ?? null,
       recovered ? JSON.stringify(project.value) : null, mergeAutosaveRename('root', asLiveProject))
 
@@ -143,14 +150,21 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
         const validated = asLiveProject(project.value)
         const result = autosave.save(JSON.stringify(validated))
         autosaveConflict.value = result === 'conflict'
+        documentSaveFailed = autosaveConflict.value
         if (result === 'saved') lastSavedAt.value = now()
         const saved = tabsPersisted && !autosaveConflict.value
         autosaveStatus.value = saved ? 'saved' : 'error'
         return saved
       } catch {
+        documentSaveFailed = true
         autosaveStatus.value = 'error'
         return false
       }
+    }
+
+    function backupProject() {
+      flushAutosave()
+      return autosave.backup(project.value, asLiveProject, documentSaveFailed)
     }
 
     function scheduleAutosave() {
@@ -173,6 +187,7 @@ export function createLiveProjectManager(options: LiveProjectManagerOptions = {}
       lastSavedAt,
       downloadBackupNeeded,
       flushAutosave,
+      backupProject,
       dispose: () => {
         stopAutosave()
         if (autosaveTimer) clearTimeout(autosaveTimer)

@@ -205,10 +205,11 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 
 function readDraft(key: string) {
   try {
-    const value = sessionStorage.getItem(key)
-    return value ? { document: validateSharedProject(JSON.parse(value)), raw: value } : null
+    const raw = sessionStorage.getItem(key)
+    if (raw === null) return { status: 'absent' } as const
+    return { status: 'restored', document: validateSharedProject(JSON.parse(raw)), raw } as const
   } catch {
-    return null
+    return { status: 'unreadable' } as const
   }
 }
 
@@ -221,11 +222,12 @@ async function initialize() {
   }
   try {
     const requestedDraft = typeof route.query.draft === 'string' && DRAFT_ID_PATTERN.test(route.query.draft) ? route.query.draft : null
-    const draftId = requestedDraft ?? crypto.randomUUID()
+    const stored = requestedDraft ? readDraft(`${DRAFT_KEY_PREFIX}${requestedDraft}`) : undefined
+    const draftId = !requestedDraft || stored?.status === 'unreadable' ? crypto.randomUUID() : requestedDraft
     const autosaveKey = `${DRAFT_KEY_PREFIX}${draftId}`
-    const restored = readDraft(autosaveKey)
+    const restored = stored?.status === 'restored' ? stored : undefined
     const document = restored?.document ?? await decodeSharedProject(token)
-    if (!requestedDraft) await router.replace({ name: 'share', query: { data: token, draft: draftId } })
+    if (draftId !== requestedDraft) await router.replace({ name: 'share', query: { data: token, draft: draftId } })
     const state = createPattern(document, {
       autosaveKey,
       autosaveStorage: sessionStorage,

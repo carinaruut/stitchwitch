@@ -972,6 +972,39 @@ test('exports imported live instructions in cast-on-first order for text and pri
   await expect(liveRows).toBeVisible()
 })
 
+test('restores New, Open, and Knit Again projects registered from an older browser tab', async ({ page, context }) => {
+  await page.goto('/#/live')
+  const stale = await context.newPage()
+  await stale.goto('/#/live')
+  await expect(stale.getByRole('tab', { name: 'My live pattern' })).toBeVisible()
+
+  async function create(tab: Page, name: string) {
+    await clickLiveButton(tab, 'New')
+    const dialog = tab.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Project name' }).fill(name)
+    await dialog.getByRole('button', { name: 'Create live project' }).click()
+    await expect(tab.getByRole('tab', { name, exact: true })).toBeVisible()
+  }
+
+  await create(page, 'Opened in primary')
+  await create(stale, 'Created in older tab')
+  const chooser = stale.waitForEvent('filechooser')
+  await clickLiveButton(stale, 'Open')
+  await (await chooser).setFiles({
+    name: 'imported.stitch-live', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'stitch-live', version: 1, name: 'Imported in older tab', completedRows: 2 })),
+  })
+  await expect(stale.getByRole('tab', { name: 'Imported in older tab' })).toBeVisible()
+  await stale.getByRole('button', { name: 'Knit Again' }).click()
+  await stale.getByRole('dialog').getByRole('button', { name: 'Start knitting' }).click()
+  await expect(stale.getByRole('tab', { name: 'Imported in older tab – Again' })).toBeVisible()
+  await stale.reload()
+  for (const name of ['Opened in primary', 'Created in older tab', 'Imported in older tab', 'Imported in older tab – Again']) {
+    await expect(stale.getByRole('tab', { name, exact: true })).toBeVisible()
+  }
+  await expect(stale.getByRole('tab', { name: 'Imported in older tab – Again' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('live tabs, files, and drawn projects stay independent', async ({ page }) => {
   await page.goto('/#/')
   await expect(page.getByText('Saved locally')).toBeVisible()

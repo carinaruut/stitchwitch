@@ -11,7 +11,7 @@ export function usePatternAutosave(context: PatternCommandContext, autosaveKey: 
   const autosaveConflict = ref(false)
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null
 
-  function serialize() {
+  function snapshot() {
     const snapshot: StitchProject = {
       format: 'stitch-project',
       version: 1,
@@ -22,8 +22,9 @@ export function usePatternAutosave(context: PatternCommandContext, autosaveKey: 
       },
       ...(context.tracker.value ? { tracker: context.tracker.value } : {}),
     }
-    return JSON.stringify(snapshot)
+    return snapshot
   }
+  const serialize = () => JSON.stringify(snapshot())
   const autosave = guardedAutosave(storage, autosaveKey, storedSnapshot, recovered && storedSnapshot !== null ? serialize() : null, mergeAutosaveRename('pattern', asStitchProject))
 
   function flushAutosave() {
@@ -59,5 +60,10 @@ export function usePatternAutosave(context: PatternCommandContext, autosaveKey: 
     autosaveTimer = null
   }
 
-  return { restoredAutosave, autosaveStatus, autosaveConflict, lastSavedAt, flushAutosave, scheduleAutosave, isAutosaveCurrent: autosave.isCurrent, removeAutosave: autosave.remove, dispose }
+  function backupProject() {
+    flushAutosave()
+    return autosave.backup(snapshot(), asStitchProject, autosaveStatus.value === 'error')
+  }
+
+  return { restoredAutosave, autosaveStatus, autosaveConflict, lastSavedAt, flushAutosave, backupProject, scheduleAutosave, isAutosaveCurrent: autosave.isCurrent, removeAutosave: autosave.remove, dispose }
 }
