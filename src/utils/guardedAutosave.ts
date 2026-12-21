@@ -9,6 +9,19 @@ export function guardedAutosave(storage: Storage, key: string, initialStored: st
 
   return {
     isCurrent,
+    backup<T>(local: T, validate: (value: unknown) => T, saveFailed: boolean) {
+      if (!saveFailed) {
+        try {
+          const current = storage.getItem(key)
+          if (current !== null) {
+            return { document: current === JSON.stringify(local) ? local : validate(JSON.parse(current)), localDraft: false }
+          }
+        } catch {
+          // A local download is still available if the saved copy cannot be read.
+        }
+      }
+      return { document: local, localDraft: true }
+    },
     save(next: string) {
       if (next === draft) return 'unchanged'
       const current = storage.getItem(key)
@@ -27,6 +40,26 @@ export function guardedAutosave(storage: Storage, key: string, initialStored: st
     remove() {
       if (isCurrent()) storage.removeItem(key)
     },
+  }
+}
+
+/** Register newly opened projects without replacing tabs saved by another page. */
+export function mergeAutosaveTabAdditions<T extends { id: string }>(read: (raw: string) => {
+  version: 1; activeProjectId: string; projects: T[]
+} | null, maxProjects = Infinity): MergeSnapshot {
+  return (base, local, remote) => {
+    const previous = read(base)
+    const next = read(local)
+    const latest = read(remote)
+    if (!previous || !next || !latest) return
+    const known = new Set(previous.projects.map(project => project.id))
+    const added = next.projects.filter(project => !known.has(project.id))
+    if (!added.length || JSON.stringify(next.projects.filter(project => known.has(project.id))) !== JSON.stringify(previous.projects)) return
+    const remoteIds = new Set(latest.projects.map(project => project.id))
+    if (added.some(project => remoteIds.has(project.id)) || latest.projects.length + added.length > maxProjects) return
+    const projects = [...latest.projects, ...added]
+    const activeProjectId = projects.some(project => project.id === next.activeProjectId) ? next.activeProjectId : latest.activeProjectId
+    return JSON.stringify({ ...latest, activeProjectId, projects })
   }
 }
 

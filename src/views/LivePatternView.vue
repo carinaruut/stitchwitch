@@ -52,9 +52,9 @@ function localizeError(error: unknown, fallback: string) {
 
 function createProject(input: NewLiveProject) {
   try {
-    projects.createProject(input)
+    const session = projects.createProject(input)
     newProjectOpen.value = false
-    notify(t('livePattern.notifications.created'), 'success')
+    notifyProjectOpened(session, 'livePattern.notifications.created')
   } catch (error) {
     notify(localizeError(error, 'livePattern.errors.create'), 'error')
   }
@@ -79,18 +79,23 @@ function openReplay() {
 async function replayProject() {
   const source = replaySource.value
   if (!source) return
-  let id: string
+  let session: typeof activeSession.value
   try {
-    id = projects.openProject(restartLiveProject(source.project.value, replayName.value)).id
+    session = projects.openProject(restartLiveProject(source.project.value, replayName.value))
   } catch (error) {
     replayError.value = localizeError(error, 'livePattern.errors.create')
     return
   }
   replaySource.value = undefined
-  notify(t('livePattern.replay.created'), 'success')
+  notifyProjectOpened(session, 'livePattern.replay.created')
   await nextTick()
   await nextTick() // Let the modal finish restoring focus first.
-  document.getElementById(`live-project-tab-${id}`)?.focus()
+  document.getElementById(`live-project-tab-${session.id}`)?.focus()
+}
+
+function notifyProjectOpened(session: typeof activeSession.value, message: string) {
+  if (projects.tabsSaveFailed.value) notify(t('editor.notifications.tabsSaveFailed'), 'warning', 9000)
+  else if (session.autosaveStatus.value !== 'error') notify(t(message), 'success')
 }
 
 async function selectFile(event: Event) {
@@ -99,8 +104,8 @@ async function selectFile(event: Event) {
   input.value = ''
   if (!file) return
   try {
-    projects.openProject(await readLiveProjectFile(file))
-    notify(t('livePattern.notifications.opened'), 'success')
+    const session = projects.openProject(await readLiveProjectFile(file))
+    notifyProjectOpened(session, 'livePattern.notifications.opened')
   } catch (error) {
     notify(localizeError(error, 'livePattern.errors.open'), 'error', 6000)
   }
@@ -122,12 +127,15 @@ async function saveProject() {
   projectHeader.value?.saveName()
   // Flush the name edit's autosave watcher before marking the backup downloaded.
   await nextTick()
-  const autosaved = session.flushAutosave()
   try {
-    downloadLiveProject(session.project.value)
+    const backup = session.backupProject()
+    downloadLiveProject(backup.document)
     projects.markDownloaded(session.id)
-    notify(t('livePattern.notifications.saved'), 'success')
-    if (!autosaved) notify(t('livePattern.notifications.downloadedAfterAutosaveFailure'), 'warning', 7000)
+    if (backup.localDraft) notify(t('editor.notifications.localDraftDownloaded'), 'warning', 7000)
+    else {
+      notify(t('livePattern.notifications.saved'), 'success')
+      if (session.autosaveStatus.value === 'error') notify(t('livePattern.notifications.downloadedAfterAutosaveFailure'), 'warning', 7000)
+    }
   } catch (error) {
     notify(localizeError(error, 'livePattern.errors.save'), 'error')
   }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 for (const workspace of ['drawn', 'live'] as const) {
   test(`${workspace} autosave preserves edits across browser tabs`, async ({ page, context }) => {
@@ -37,6 +38,13 @@ for (const workspace of ['drawn', 'live'] as const) {
       : { ...baseline, name: 'Renamed in older tab' }
     expect(await saved()).toEqual(expected)
 
+    const downloadBackup = async () => {
+      const pending = stale.waitForEvent('download')
+      await stale.getByRole('button', { name: 'Save project', exact: true }).click()
+      return JSON.parse(await readFile(await (await pending).path(), 'utf8'))
+    }
+    expect(await downloadBackup()).toEqual(expected)
+
     page.once('dialog', dialog => dialog.accept())
     await page.reload()
     await expect(name(page)).toHaveValue('Renamed in older tab')
@@ -47,6 +55,10 @@ for (const workspace of ['drawn', 'live'] as const) {
     await rename(stale, 'Conflicting draft')
     await expect(stale.getByText('This project changed in another browser tab.', { exact: false })).toBeVisible()
     await expect(name(stale)).toHaveValue('Conflicting draft')
+    expect(await savedName()).toBe('Newer name')
+    const draft = await downloadBackup()
+    expect(workspace === 'drawn' ? draft.pattern.name : draft.name).toBe('Conflicting draft')
+    await expect(stale.getByText('Downloaded the draft from this tab.', { exact: false })).toBeVisible()
     expect(await savedName()).toBe('Newer name')
   })
 }

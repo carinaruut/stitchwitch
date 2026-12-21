@@ -276,6 +276,7 @@ export function createPattern(initialDocument: StitchProject, options: PatternOp
     replacementVersion,
     autosaveStatus: autosave.autosaveStatus,
     autosaveConflict: autosave.autosaveConflict,
+    backupProject: autosave.backupProject,
     isAutosaveCurrent: autosave.isAutosaveCurrent,
     removeAutosave: autosave.removeAutosave,
     lastSavedAt: autosave.lastSavedAt,

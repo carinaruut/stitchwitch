@@ -98,6 +98,7 @@ editor:
     backupFailed: Local backup failed. Download the project to avoid losing changes.
     autosaveConflict: This project changed in another browser tab. Your edits are still here but were not autosaved. Download a backup before reloading.
     tabsSaveFailed: The saved project tabs could not be updated. Download a backup of any work you want to keep before reloading.
+    localDraftDownloaded: Downloaded the draft from this tab. The file may not include changes saved in another tab.
     patternRecovered: Recovered your locally saved pattern.
     dismiss: Dismiss {message}
     close: Close
