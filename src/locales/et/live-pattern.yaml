@@ -45,6 +45,14 @@ livePattern:
       reset:
         title: Alusta kudumist uuesti
         text: Loenduri lähtestamisel jäävad reajuhised alles. Kõigi ridade lähtestamisel kustutatakse aktiivse osa edenemine ning reale 0 järgnevate ridade juhised ja märkmed. Rea 0 andmed jäävad alles.
+    legend:
+      title: Silmuste legend
+      custom:
+        title: Kasuta oma lühendeid
+        text: Ava silmuste legend ning määra lühend, tähendus, kasutatavate silmuste arv ja silmuste arvu muutus. Lühendit saad kasutada reajuhistes ja kordustes. Tähendus kuvatakse rea küsimärgi juures ja kirjalikus ekspordis.
+      reuse:
+        title: Kasuta legendi teises projektis
+        text: Ekspordi .stitch-legend-fail ja impordi see teise reaalajas mustri projekti. Olemasolevad kirjed säilivad, kui sa neid ise ei asenda ega mõjutatud ridade silmuste arvu üle vaata.
     shaping:
       title: Kasvatamised ja kahandamised
       spacing:
@@ -280,6 +288,56 @@ livePattern:
     saved: Brauserisse salvestatud
     error: Automaatne salvestamine nurjus
     changed: Pärast allalaadimist muudetud
+  legend:
+    title: Silmuste legend
+    builtIn: Sisseehitatud lühendid
+    defaults:
+      knit: Koo märgitud arv silmuseid parempidi.
+      purl: Koo märgitud arv silmuseid pahempidi.
+      knitToLast: Koo parempidi, kuni märgitud arv silmuseid jääb kudumata. Arv 0 tähendab, et kood rea lõpuni.
+      purlToLast: Koo pahempidi, kuni märgitud arv silmuseid jääb kudumata. Arv 0 tähendab, et kood rea lõpuni.
+      castOn: Loo uued silmused.
+      castOff: Koo silmused maha.
+      hold: Tõsta silmused abilõngale või silmusehoidjale.
+      resume: Tõsta ootel silmused tagasi töövardale.
+      M1L: Kasvata üks silmus vasakule. Tõsta silmuste vaheline lõng eest taha vardale ja koo see tagumisest aasast parempidi läbi.
+      M1R: Kasvata üks silmus paremale. Tõsta silmuste vaheline lõng tagant ette vardale ja koo see esimesest aasast parempidi läbi.
+      YO: Tee õhksilmus. Vii lõng üle varda, et lisada üks silmus.
+      KFB: Koo sama silmus parempidi läbi nii eesmisest kui ka tagumisest aasast, et lisada üks silmus.
+      SSK: Tõsta kaks silmust ükshaaval parempidise võttega kudumata üle ja koo need tagumistest aasadest parempidi kokku.
+      SKP: Tõsta üks silmus parempidise võttega kudumata üle, koo järgmine silmus parempidi ja tõsta kudumata silmus üle kootud silmuse. Nii kahandad ühe silmuse.
+      K2tog: Koo kaks silmust parempidi kokku, et kahandada üks silmus.
+      P2tog: Koo kaks silmust pahempidi kokku, et kahandada üks silmus.
+    intro: Muuda sisseehitatud lühendeid või lisa enda omi ning kasuta neid reajuhistes ja kordustes.
+    fixedRule: Selle juhise silmuste arvu määrab reajuhises sisestatud arv. Siin saad muuta kirjeldust.
+    resetDefaults: Taasta vaikeseaded
+    resetHint: Taasta sisseehitatud lühendite kirjeldused ja silmuste arvud. Sinu enda lühendid jäävad alles.
+    abbreviation: Lühend
+    description: Kirjeldus
+    consumes: Kasutatavad olemasolevad silmused
+    delta: Silmuste arvu muutus
+    deltaHint: Silmuste lisamiseks sisesta positiivne arv, vähendamiseks negatiivne arv. Kui arv ei muutu, sisesta 0.
+    rule: 'Kasutab {consumes} silmust · Muutus: {delta}'
+    add: Lisa võte
+    edit: Muuda lühendit {abbreviation}
+    save: Salvesta võte
+    remove: Eemalda võte
+    inUse: Seda lühendit kasutatakse mustris. Enne kustutamist eemalda see juhistest.
+    saved: Silmuste legend on salvestatud.
+    rowHelp: Selle rea lühendite tähendused
+    import: Impordi legend
+    export: Ekspordi legend
+    importTitle: Vaata imporditud legend üle
+    importHint: Uued lühendid lisatakse ja identsed kirjed jäetakse vahele. Märgi olemasolevad kirjed, mida soovid asendada. Sulgudes on esmalt kasutatavate silmuste arv ja seejärel silmuste arvu muutus.
+    replace: Asenda lühend {abbreviation}
+    existing: Praegune
+    imported: Imporditud
+    preview: Ridade silmuste arvu eelvaade
+    noTotalChanges: Ühegi salvestatud rea silmuste arv ei muutu.
+    noChanges: Uusi kirjeid ega valitud asendusi pole.
+    unavailable: Vajab ülevaatamist
+    apply: Rakenda muudatused
+    back: Tagasi
   recovery:
     partial: Mõnda reaalajas mustri projekti ei õnnestunud brauserist taastada. Kui sul on alla laaditud .stitch-live-varukoopia, ava see puuduva projekti taastamiseks.
     failed: Ühtegi reaalajas mustri projekti ei õnnestunud brauserist taastada. Kui sul on alla laaditud .stitch-live-varukoopia, ava see töö jätkamiseks.

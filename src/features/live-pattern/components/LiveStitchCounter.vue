@@ -12,6 +12,8 @@ import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
 import LiveMirrorComparison from './LiveMirrorComparison.vue'
+import LiveRowLegend from './LiveRowLegend.vue'
+import { legendEntriesUsed } from '../domain/liveLegend'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -102,7 +104,7 @@ const rowDraft = computed(() => {
     const operations = part.value.stitchOperations.filter(operation => operation.row !== form.number
       || (isRowNote(operation) ? !replaceNote : !replaceSteps))
     if (replaceSteps && form.text.trim()) {
-      operations.push(...parseRowNotation(form.text, form.number).map((step, index) => ({
+      operations.push(...parseRowNotation(form.text, form.number, undefined, project.value.legend).map((step, index) => ({
         ...step, id: old?.steps[index]?.id ?? crypto.randomUUID(),
       })))
     }
@@ -294,13 +296,21 @@ function instruction(operation: LiveStitchOperation) {
               {{ t('livePattern.stitches.remainingIncoming', { count: n(row.remaining, 'integer') }) }}
             </p>
           </div>
-          <button
-            class="btn btn-ghost btn-xs col-start-2 row-start-1 sm:col-start-3"
-            type="button"
-            @click="openRow(row.number)"
-          >
-            {{ t('livePattern.stitches.editRow') }}
-          </button>
+          <div class="col-start-2 row-start-1 flex items-center gap-1 sm:col-start-3">
+            <LiveRowLegend :entries="legendEntriesUsed(project.legend, row.steps, t)" />
+            <button
+              class="btn btn-ghost btn-square btn-sm"
+              type="button"
+              :aria-label="t('livePattern.stitches.editRow')"
+              :title="t('livePattern.stitches.editRow')"
+              @click="openRow(row.number)"
+            >
+              <span
+                class="mdi mdi-pencil-outline text-lg"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
         </li>
         <li
           value="0"
@@ -309,11 +319,16 @@ function instruction(operation: LiveStitchOperation) {
           <strong class="min-w-20">{{ t('livePattern.counter.rowNumber', { count: n(0, 'integer') }) }}</strong>
           <span>{{ t('livePattern.stitches.castOn', { count: n(part.castOnStitches, 'integer') }) }}</span>
           <button
-            class="btn btn-ghost btn-xs ml-auto"
+            class="btn btn-ghost btn-square btn-sm ml-auto"
             type="button"
+            :aria-label="t('livePattern.stitches.editCastOn')"
+            :title="t('livePattern.stitches.editCastOn')"
             @click="openCastOn"
           >
-            {{ t('livePattern.stitches.editCastOn') }}
+            <span
+              class="mdi mdi-pencil-outline text-lg"
+              aria-hidden="true"
+            />
           </button>
           <p
             v-if="part.castOnNote"
@@ -365,6 +380,7 @@ function instruction(operation: LiveStitchOperation) {
     <LiveShapingHelper
       v-if="shapingOpen"
       :incoming="incoming"
+      :legend="project.legend"
       :initial-mode="part.mirror?.mode"
       :existing-division="existingDivision"
       @cancel="closeShaping()"

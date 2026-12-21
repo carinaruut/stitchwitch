@@ -44,6 +44,11 @@ liveProject:
   invalid: The file does not contain a valid live project.
   unsupportedFile: This is not a supported Stitch Witch live-project file.
   name: The live-project name is invalid.
+  legendInvalid: Enter a description and valid whole-number stitch counts.
+  legendAbbreviation: Use a new abbreviation of up to 16 characters, starting with a letter. Built-in abbreviations are reserved.
+  legendDuplicate: 'The abbreviation {abbreviation} is already in the legend.'
+  legendUnknown: A row uses a stitch abbreviation missing from the legend.
+  legendFile: This file is not a supported stitch legend or is too large.
   completedRows: The completed live row count is invalid.
   parts: The live project parts or active selection are invalid.
   partTitle: Enter a valid part name.

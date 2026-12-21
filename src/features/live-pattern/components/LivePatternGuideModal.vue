@@ -11,6 +11,7 @@ const id = useId()
 const sections = [
   { key: 'counter', icon: 'mdi-counter', topics: ['progress', 'floating'] },
   { key: 'rows', icon: 'mdi-text-box-outline', topics: ['castOn', 'instructions', 'notation', 'reset'] },
+  { key: 'legend', icon: 'mdi-book-open-variant', topics: ['custom', 'reuse'] },
   { key: 'shaping', icon: 'mdi-tune-variant', topics: ['spacing', 'preview'] },
   { key: 'parts', icon: 'mdi-format-list-bulleted', topics: ['switching', 'removing'] },
   { key: 'mirror', icon: 'mdi-compare-horizontal', topics: ['comparison', 'corrections'] },

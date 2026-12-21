@@ -1,5 +1,6 @@
-import type { LivePart, LiveProject } from '../../../types/livePattern'
+import type { LivePart, LiveProject, LiveStitchOperation } from '../../../types/livePattern'
 import { buildLiveMirror, type LiveMirrorRow } from './mirror'
+import { legendEntriesUsed } from './liveLegend'
 import { formatRowNotation, rowNotationToken } from './rowNotation'
 import { evaluateLiveStitchOperations, type EvaluatedLiveStitchOperation } from './stitchCounts'
 
@@ -14,6 +15,7 @@ interface WrittenRow {
 
 export interface LiveWrittenInstructions {
   title: string
+  legend?: { title: string; entries: ReturnType<typeof legendEntriesUsed> }
   parts: {
     id: string
     title: string
@@ -38,6 +40,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
 
     let text: string
     if (technique) text = quantity === 1 ? technique : `${technique} × ${count}`
+    else if (operation.abbreviation) text = operation.abbreviation
     else if (kind === 'increase' || kind === 'decrease' || kind === 'custom') {
       text = label('unknownTechnique', { text: t(`livePattern.stitches.operations.${kind}`, { count, delta: number(delta ?? 0) }) })
     } else text = (position || !['hold', 'resume', 'castOn', 'castOff'].includes(kind) ? notation({ operation, start, cursor }) : undefined)
@@ -116,22 +119,42 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
 
 export function buildLiveWrittenInstructions(project: LiveProject, t: Translate, number: (value: number) => string = String): LiveWrittenInstructions {
   const { label, formatRow, formatMirrorRow } = liveInstructionFormatter(t, number)
+  const mirrors = new Map(project.parts.map(part => [part.id, buildLiveMirror(part, project.legend)]))
+  const exportedOperations: LiveStitchOperation[] = []
+
+  function collectLegendOperations(operations: LiveStitchOperation[], evaluated?: EvaluatedLiveStitchOperation[]) {
+    operations.forEach((operation, index) => {
+      if (operation.kind !== 'knitToLast' && operation.kind !== 'purlToLast') {
+        exportedOperations.push(operation)
+        return
+      }
+      // The export prints these instructions in full, or as kN/pN when the row length is known.
+      const step = evaluated?.[index]
+      if (operation.quantity === 0 && step?.start !== undefined && step.cursor > step.start) {
+        exportedOperations.push({ ...operation, kind: operation.kind === 'knitToLast' ? 'knit' : 'purl' })
+      }
+    })
+  }
 
   function partRows(part: LivePart, mirrored = false) {
     const castOn = [t('livePattern.stitches.castOn', { count: number(part.castOnStitches) })]
     if (part.castOnNote) castOn.push(label('note', { note: part.castOnNote }))
     const rows: WrittenRow[] = [{ first: 0, last: 0, lines: castOn }]
     const groups = new Map<number, EvaluatedLiveStitchOperation[]>()
-    for (const entry of mirrored ? [] : evaluateLiveStitchOperations(part.castOnStitches, part.stitchOperations)) {
+    const evaluated = mirrored ? [] : evaluateLiveStitchOperations(part.castOnStitches, part.stitchOperations)
+    for (const entry of evaluated) {
       const group = groups.get(entry.operation.row)
       if (group) group.push(entry)
       else groups.set(entry.operation.row, [entry])
     }
+    if (mirrored) {
+      for (const row of mirrors.get(part.id) ?? []) collectLegendOperations(row.operations, row.entries)
+    } else collectLegendOperations(evaluated.map(entry => entry.operation), evaluated)
     function addGap(last: number) {
       const first = rows.at(-1)!.last + 1
       if (first <= last) rows.push({ first, last, lines: [label('unrecorded')] })
     }
-    const formatted = mirrored ? buildLiveMirror(part).map(formatMirrorRow) : [...groups.values()].map(entries => formatRow(entries))
+    const formatted = mirrored ? (mirrors.get(part.id) ?? []).map(formatMirrorRow) : [...groups.values()].map(entries => formatRow(entries))
     for (const next of formatted) {
       addGap(next.first - 1)
       const previous = rows.at(-1)!
@@ -147,12 +170,15 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
     }))
   }
 
+  const parts = project.parts.flatMap(part => [
+    { id: `${part.id}:original`, title: label(part.mirror ? 'originalTitle' : 'partTitle', { title: part.title }), note: part.note, rows: partRows(part) },
+    ...(part.mirror ? [{ id: `${part.id}:mirror`, title: label('mirrorTitle', { title: part.title }), note: part.note, rows: partRows(part, true) }] : []),
+  ])
+  const entries = legendEntriesUsed(project.legend, exportedOperations, key => t(key, {}))
   return {
     title: label('title', { name: project.name }),
-    parts: project.parts.flatMap(part => [
-      { id: `${part.id}:original`, title: label(part.mirror ? 'originalTitle' : 'partTitle', { title: part.title }), note: part.note, rows: partRows(part) },
-      ...(part.mirror ? [{ id: `${part.id}:mirror`, title: label('mirrorTitle', { title: part.title }), note: part.note, rows: partRows(part, true) }] : []),
-    ]),
+    ...(entries.length && { legend: { title: t('livePattern.legend.title', {}), entries } }),
+    parts,
   }
 }
 
@@ -165,5 +191,6 @@ export function formatLiveWrittenText(document: LiveWrittenInstructions): string
       ...lines.flatMap(line => line.split('\n').map(text => `  ${text}`)),
     ].join('\n')).join('\n\n'),
   ].join('\n'))
-  return `${[document.title, ...parts].join('\n\n')}\n`
+  const legend = document.legend ? [[document.legend.title, ...document.legend.entries.map(entry => `${entry.abbreviation} — ${entry.description}`)].join('\n')] : []
+  return `${[document.title, ...legend, ...parts].join('\n\n')}\n`
 }

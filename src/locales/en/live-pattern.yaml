@@ -45,6 +45,14 @@ livePattern:
       reset:
         title: Restart your knitting
         text: Reset live counter keeps your written rows. Reset all rows clears the active part’s progress, row instructions, and row notes after Row 0. Your cast-on setup stays in place.
+    legend:
+      title: Stitch legend
+      custom:
+        title: Use your own abbreviations
+        text: Open Stitch legend to define an abbreviation, its meaning, the stitches it uses, and how it changes the stitch count. Type it in row instructions, including inside repeats. The row’s question mark and the written export show its meaning.
+      reuse:
+        title: Reuse a legend
+        text: Export a .stitch-legend file and import it into another Live Pattern project. Existing definitions are kept unless you choose to replace them and review the affected row totals.
     shaping:
       title: Increases and decreases
       spacing:
@@ -280,6 +288,56 @@ livePattern:
     saved: Saved in browser
     error: Autosave failed
     changed: Changes since download
+  legend:
+    title: Stitch legend
+    builtIn: Built-in abbreviations
+    defaults:
+      knit: Knit the specified number of stitches.
+      purl: Purl the specified number of stitches.
+      knitToLast: Knit until the specified number of stitches remains unworked. Use 0 to knit to the end.
+      purlToLast: Purl until the specified number of stitches remains unworked. Use 0 to purl to the end.
+      castOn: Cast on new stitches.
+      castOff: Bind off stitches.
+      hold: Place stitches on waste yarn or a stitch holder.
+      resume: Return held stitches to the working needle.
+      M1L: Make one left. Lift the strand between stitches from front to back and knit through its back loop.
+      M1R: Make one right. Lift the strand between stitches from back to front and knit through its front loop.
+      YO: Yarn over. Bring the yarn over the needle to create one new stitch.
+      KFB: Knit into the front and back of the same stitch to increase by one.
+      SSK: Slip two stitches knitwise, one at a time, then knit them together through the back loops.
+      SKP: Slip one stitch knitwise, knit the next stitch, then pass the slipped stitch over the knitted stitch. This decreases by one stitch.
+      K2tog: Knit two stitches together to decrease by one.
+      P2tog: Purl two stitches together to decrease by one.
+    intro: Edit a built-in abbreviation or add your own, then use it in row instructions and repeats.
+    fixedRule: The number you type in a row controls how many stitches this instruction works. You can edit its description here.
+    resetDefaults: Reset to default
+    resetHint: Restore the built-in descriptions and stitch counts. Your custom abbreviations will be kept.
+    abbreviation: Abbreviation
+    description: Description
+    consumes: Existing stitches used
+    delta: Net stitch change
+    deltaHint: Enter a positive number to add stitches, a negative number to remove them, or 0 to keep the total unchanged.
+    rule: 'Uses {consumes} stitches · Net change: {delta}'
+    add: Add stitch
+    edit: Edit {abbreviation}
+    save: Save stitch
+    remove: Remove stitch
+    inUse: This abbreviation is used in the pattern. Remove it from the instructions before deleting it.
+    saved: Stitch legend saved.
+    rowHelp: Stitch meanings for this row
+    import: Import legend
+    export: Export legend
+    importTitle: Review imported legend
+    importHint: New abbreviations will be added and identical entries skipped. Select any existing definitions you want to replace. Values in parentheses show stitches used, then the net change.
+    replace: Replace {abbreviation}
+    existing: Current
+    imported: Imported
+    preview: Preview row totals
+    noTotalChanges: No recorded row totals will change.
+    noChanges: No new definitions or selected replacements.
+    unavailable: Needs review
+    apply: Apply changes
+    back: Back
   recovery:
     partial: Some Live Pattern projects could not be restored from this browser. If you have a downloaded .stitch-live backup, open it to recover the missing project.
     failed: No Live Pattern projects could be restored from this browser. If you have a downloaded .stitch-live backup, open it to continue your work.
