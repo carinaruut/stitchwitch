@@ -5,6 +5,23 @@ import { parseRowNotation } from './rowNotation'
 import { buildLiveWrittenInstructions, formatLiveWrittenText } from './writtenInstructions'
 
 describe('live written instructions', () => {
+  it('only lists abbreviations used in exported instructions, including mirror corrections', () => {
+    const project = asLiveProject({
+      format: 'stitch-live', version: 4, name: 'Gloves', activePartId: 'hand',
+      legend: [
+        { abbreviation: 'KT', description: 'Knit twisted.', consumes: 1, delta: 0 },
+        { abbreviation: 'SD', description: 'Slip decrease.', consumes: 2, delta: -1 },
+      ],
+      parts: [{
+        id: 'hand', title: 'Hand', note: '', castOnStitches: 6, completedRows: 1,
+        stitchOperations: parseRowNotation('k to last 0', 1), mirror: { overrides: [{ row: 1, notation: 'SD, k4' }] },
+      }],
+    })
+    const document = buildLiveWrittenInstructions(project, translate)
+    expect(document.parts[0]?.rows[1]?.lines).toEqual(['k6'])
+    expect(document.legend?.entries.map(entry => entry.abbreviation)).toEqual(['k', 'SD'])
+  })
+
   it('exports each part from cast-on, with exact shaping and row and part notes', () => {
     const project = asLiveProject({
       format: 'stitch-live', version: 2, name: 'Cardigan', activePartId: 'sleeve', parts: [
@@ -18,7 +35,12 @@ describe('live written instructions', () => {
     })
 
     expect(formatLiveWrittenText(buildLiveWrittenInstructions(project, translate))).toBe([
-      'Cardigan — Written instructions', '', 'Part: Body', 'Work flat.', 'Use a marker.', '',
+      'Cardigan — Written instructions', '', 'Stitch legend',
+      'k — Knit the specified number of stitches.',
+      'M1L — Make one left. Lift the strand between stitches from front to back and knit through its back loop.',
+      'SSK — Slip two stitches knitwise, one at a time, then knit them together through the back loops.',
+      'K2tog — Knit two stitches together to decrease by one.',
+      '', 'Part: Body', 'Work flat.', 'Use a marker.', '',
       'Row 0:', '  Cast on 20 stitches', '',
       'Row 1:', '  k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4 (24)', '',
       'Row 2:', '  k7, SSK, k6, K2tog, k7 (22)', '  Note: Check fit.', '  Measure again.',

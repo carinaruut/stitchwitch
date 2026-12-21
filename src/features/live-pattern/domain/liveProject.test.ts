@@ -63,7 +63,7 @@ describe('live project validation', () => {
     [null, 'errors.liveProject.invalid'],
     [[], 'errors.liveProject.invalid'],
     [{ format: 'stitch-project', version: 1 }, 'errors.liveProject.unsupportedFile'],
-    [{ format: 'stitch-live', version: 4 }, 'errors.liveProject.unsupportedFile'],
+    [{ format: 'stitch-live', version: 5 }, 'errors.liveProject.unsupportedFile'],
     [{ format: 'stitch-live', version: 1, name: ' ', completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'x'.repeat(MAX_LIVE_PROJECT_NAME_LENGTH + 1), completedRows: 0 }, 'errors.liveProject.name'],
     [{ format: 'stitch-live', version: 1, name: 'Glove', completedRows: -1 }, 'errors.liveProject.completedRows'],

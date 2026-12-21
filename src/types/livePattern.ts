@@ -16,6 +16,7 @@ export const LIVE_STITCH_TECHNIQUES = {
   YO: { kind: 'increase', consumes: 0 },
   KFB: { kind: 'increase', consumes: 1 },
   SSK: { kind: 'decrease', consumes: 2 },
+  SKP: { kind: 'decrease', consumes: 2 },
   K2tog: { kind: 'decrease', consumes: 2 },
   P2tog: { kind: 'decrease', consumes: 2 },
 } as const
@@ -33,6 +34,16 @@ export interface LiveStitchOperation {
   position?: LiveStitchPosition
   note?: string
   delta?: number
+  abbreviation?: string
+  stitchRule?: { consumes: number; delta: number }
+}
+
+export interface LiveLegendEntry {
+  abbreviation: string
+  description: string
+  consumes: number
+  delta: number
+  builtIn?: true
 }
 
 export interface LivePart {
@@ -55,10 +66,11 @@ export interface LiveMirrorOverride {
 
 export interface LiveProject {
   format: 'stitch-live'
-  version: 3
+  version: 3 | 4
   name: string
   activePartId: string
   parts: LivePart[]
+  legend?: LiveLegendEntry[]
 }
 
 export interface NewLiveProject {

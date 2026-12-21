@@ -13,6 +13,8 @@ import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { liveInstructionFormatter } from '../domain/writtenInstructions'
 import LiveShapingHelper from './LiveShapingHelper.vue'
+import LiveRowLegend from './LiveRowLegend.vue'
+import { legendEntriesUsed } from '../domain/liveLegend'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const shown = defineModel<boolean>('shown', { required: true })
@@ -20,7 +22,7 @@ defineEmits<{ editOriginal: [row: number]; editCastOn: [] }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const project = props.session.project
 const part = computed(() => activeLivePart(project.value))
-const rows = computed(() => shown.value ? buildLiveMirror(part.value).reverse() : [])
+const rows = computed(() => shown.value ? buildLiveMirror(part.value, project.value.legend).reverse() : [])
 const editing = ref<number>()
 const notation = ref('')
 const notationInput = ref<HTMLTextAreaElement | null>(null)
@@ -83,7 +85,7 @@ function openShaping() {
   try {
     // Use the evaluated mirror when the draft still matches it, including positioned steps without shorthand.
     const entries = text === mirrorNotation(row) ? row.entries
-      : text ? evaluateLiveStitchOperations(row.before, parseRowNotation(text, row.number)) : undefined
+      : text ? evaluateLiveStitchOperations(row.before, parseRowNotation(text, row.number, undefined, project.value.legend)) : undefined
     const result = entries?.at(-1)?.after.active
     const changes = entries ? readShapingChanges(entries) : []
     if (changes.length && result !== undefined) existingDivision.value = { changes, notation: text, result }
@@ -112,7 +114,7 @@ function save(reset = false) {
     const overrides = part.value.mirror.overrides.filter(override => override.row !== row.number)
     if (!reset) {
       const text = notation.value.trim()
-      const operations = parseRowNotation(text, row.number)
+      const operations = parseRowNotation(text, row.number, undefined, project.value.legend)
       if (row.before) evaluateLiveStitchOperations(row.before, operations)
       overrides.push({ row: row.number, notation: text })
     }
@@ -202,13 +204,19 @@ function save(reset = false) {
           role="group"
           :aria-label="t('livePattern.mirror.original')"
         >
-          <div class="mb-1 flex justify-end">
+          <div class="mb-1 flex items-center justify-end gap-1">
+            <LiveRowLegend :entries="legendEntriesUsed(project.legend, row.original.map(entry => entry.operation), t)" />
             <button
-              class="btn btn-ghost btn-xs"
+              class="btn btn-ghost btn-square btn-sm"
               type="button"
+              :aria-label="t('livePattern.stitches.editRow')"
+              :title="t('livePattern.stitches.editRow')"
               @click="$emit('editOriginal', row.number)"
             >
-              {{ t('livePattern.stitches.editRow') }}
+              <span
+                class="mdi mdi-pencil-outline text-lg"
+                aria-hidden="true"
+              />
             </button>
           </div>
           <p
@@ -229,13 +237,21 @@ function save(reset = false) {
               v-if="row.override !== undefined"
               class="badge badge-sm"
             >{{ t('livePattern.mirror.custom') }}</span>
-            <button
-              class="btn btn-ghost btn-xs ml-auto"
-              type="button"
-              @click="edit(row)"
-            >
-              {{ t('livePattern.mirror.edit') }}
-            </button>
+            <div class="ml-auto flex items-center gap-1">
+              <LiveRowLegend :entries="legendEntriesUsed(project.legend, row.operations, t)" />
+              <button
+                class="btn btn-ghost btn-square btn-sm"
+                type="button"
+                :aria-label="t('livePattern.mirror.edit')"
+                :title="t('livePattern.mirror.edit')"
+                @click="edit(row)"
+              >
+                <span
+                  class="mdi mdi-pencil-outline text-lg"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
           <p
             v-for="(line, index) in formatter.formatMirrorRow(row).lines"
@@ -257,11 +273,16 @@ function save(reset = false) {
         {{ t('livePattern.stitches.castOn', { count: n(part.castOnStitches, 'integer') }) }}
       </p>
       <button
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-square btn-sm ml-auto"
         type="button"
+        :aria-label="t('livePattern.stitches.editCastOn')"
+        :title="t('livePattern.stitches.editCastOn')"
         @click="$emit('editCastOn')"
       >
-        {{ t('livePattern.stitches.editCastOn') }}
+        <span
+          class="mdi mdi-pencil-outline text-lg"
+          aria-hidden="true"
+        />
       </button>
       <p
         v-if="part.castOnNote"
@@ -282,6 +303,7 @@ function save(reset = false) {
     <LiveShapingHelper
       v-if="shapingOpen && editingRow?.before"
       :incoming="editingRow.before.active"
+      :legend="project.legend"
       :initial-mode="mode"
       :existing-division="existingDivision"
       @cancel="closeShaping()"

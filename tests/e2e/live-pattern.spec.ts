@@ -514,7 +514,7 @@ test('records a first item and knits a second from its downloaded Live Pattern',
   const backup = await saved
   expect(backup.suggestedFilename()).toBe('shaped-sleeve.stitch-live')
 
-  const fresh = await browser.newContext({ viewport: page.viewportSize() })
+  const fresh = await browser.newContext({ viewport: page.viewportSize(), reducedMotion: 'reduce' })
   try {
     const second = await fresh.newPage()
     await second.goto(new URL('/#/live', page.url()).href)
@@ -541,6 +541,7 @@ test('records a first item and knits a second from its downloaded Live Pattern',
     const complete = second.getByRole('button', { name: 'Complete next row' })
     for (let row = 0; row < 11; row++) {
       await complete.click()
+      await expect(completed(row + 1)).toBeVisible()
       if (row === 4) await expect(second.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
     }
     await expect(second.locator('output[aria-label="Active stitches: 22"]')).toBeVisible()
@@ -650,6 +651,121 @@ test('removes completed rows, renumbers later instructions, and saves the new pr
   await expect(page.locator('output[aria-label="Completed rows: 1"]')).toHaveText('1')
 })
 
+test('edits and restores a built-in decrease without losing custom abbreviations', async ({ page }) => {
+  await page.goto('/#/live')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Edit cast-on' }).click()
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('10')
+  await dialog.getByRole('button', { name: 'Save cast-on' }).click()
+  await writeRow(page, 1, 'SKP × 2, k6')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  const active = (count: number) => page.locator(`output[aria-label="Active stitches: ${count}"]`)
+  await expect(active(8)).toBeVisible()
+
+  const legend = page.getByRole('button', { name: 'Stitch legend', exact: true })
+  await legend.click()
+  await dialog.getByRole('button', { name: 'Add stitch' }).click()
+  await dialog.getByRole('textbox', { name: 'Abbreviation' }).fill('KT')
+  await dialog.getByRole('textbox', { name: 'Description' }).fill('Knit twisted.')
+  await dialog.getByRole('button', { name: 'Save stitch' }).click()
+  await dialog.getByRole('button', { name: 'Edit SKP' }).click()
+  await dialog.getByRole('textbox', { name: 'Description' }).fill('Remove both stitches.')
+  await dialog.getByRole('spinbutton', { name: 'Net stitch change' }).fill('-2')
+  await dialog.getByRole('button', { name: 'Save stitch' }).click()
+  await expect(dialog.getByText('8 → 6', { exact: false })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Escape')
+  await expect(active(6)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stitch meanings for this row' })).toHaveAccessibleDescription(/Remove both stitches/)
+
+  await legend.click()
+  await dialog.getByRole('button', { name: 'Reset to default' }).click()
+  await expect(dialog.getByText('6 → 8', { exact: false })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Apply changes' }).click()
+  await expect(dialog.getByText('Knit twisted.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(active(8)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stitch meanings for this row' })).toHaveAccessibleDescription(/pass the slipped stitch over/)
+})
+
+test('reuses custom stitches and previews an imported replacement before applying it', async ({ page }) => {
+  await page.goto('/#/live')
+  const definition = 'Slip 1, knit 2 together, pass the slipped stitch over.'
+  const dialog = page.getByRole('dialog')
+  const legendButton = page.getByRole('button', { name: 'Stitch legend', exact: true })
+  await legendButton.click()
+  await expect(dialog.getByRole('heading', { name: 'Built-in abbreviations' })).toBeVisible()
+  await expect(dialog.getByText('Knit two stitches together to decrease by one.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Add stitch' }).click()
+  await dialog.getByRole('textbox', { name: 'Abbreviation' }).fill('SD')
+  await dialog.getByRole('textbox', { name: 'Description' }).fill(definition)
+  await dialog.getByRole('spinbutton', { name: 'Existing stitches used' }).fill('3')
+  await dialog.getByRole('spinbutton', { name: 'Net stitch change' }).fill('-2')
+  await dialog.getByRole('button', { name: 'Save stitch' }).click()
+  const downloaded = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Export legend' }).click()
+  const file = await downloaded
+  expect(file.suggestedFilename()).toBe('my-live-pattern.stitch-legend')
+  const path = await file.path()
+  await page.keyboard.press('Escape')
+
+  await clickLiveButton(page, 'New')
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('Second project')
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('20')
+  await dialog.getByRole('button', { name: 'Create live project' }).click()
+  await legendButton.click()
+  const importButton = dialog.getByRole('button', { name: 'Import legend' })
+  const fileInput = dialog.locator('input[type=file]')
+  await fileInput.setInputFiles(path)
+  await importButton.click()
+  await fileInput.setInputFiles(path)
+  await importButton.click()
+  await expect(dialog.getByRole('status')).toHaveText('No new definitions or selected replacements.')
+  await page.keyboard.press('Escape')
+
+  await writeRow(page, 1, '[SD] × 2, k14')
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+  await expect(page.locator('output[aria-label="Active stitches: 16"]')).toBeVisible()
+  const help = page.getByRole('button', { name: 'Stitch meanings for this row' })
+  await help.focus()
+  await expect(help).toHaveAccessibleDescription(`k: Knit the specified number of stitches. SD: ${definition}`)
+  await expect(page.getByRole('tooltip')).toContainText(definition)
+
+  await page.evaluate(() => { window.print = () => {} })
+  await exportLiveInstructions(page, 'pdf')
+  await page.emulateMedia({ media: 'print' })
+  const print = page.getByRole('article', { name: /Written instructions/ })
+  await expect(print.getByRole('heading', { name: 'Stitch legend' })).toBeVisible()
+  await expect(print).toContainText(definition)
+  await expect(print).toContainText('Knit the specified number of stitches.')
+  await page.emulateMedia({ media: 'screen' })
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+
+  await legendButton.click()
+  const replacement = {
+    name: 'replacement.stitch-legend', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'stitch-legend', version: 1, entries: [
+      { abbreviation: 'SD', description: 'Custom single decrease', consumes: 3, delta: -1 },
+    ] })),
+  }
+  await fileInput.setInputFiles(replacement)
+  const replace = dialog.getByRole('checkbox', { name: /Replace SD/ })
+  await expect(replace).not.toBeChecked()
+  await importButton.click()
+  await expect(dialog.getByText(definition, { exact: true })).toBeVisible()
+  await fileInput.setInputFiles(replacement)
+  await replace.check()
+  await importButton.click()
+  await expect(dialog.getByText('16 → 18', { exact: false })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('output[aria-label="Active stitches: 18"]')).toBeVisible()
+  await expect(page.getByText('Saved in browser')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('output[aria-label="Active stitches: 18"]')).toBeVisible()
+  await expect(help).toHaveAccessibleDescription('k: Knit the specified number of stitches. SD: Custom single decrease')
+})
+
 test('writes readable rows and corrects the cast-on count when a row is short', async ({ page }) => {
   await page.goto('/#/live')
   const castOnRow = page.getByRole('list', { name: 'Row instructions' }).locator(':scope > li[value="0"]')
@@ -756,7 +872,7 @@ test('compares a mirror, retains corrections through source edits and import, an
   await exportLiveInstructions(page, 'pdf')
   await page.emulateMedia({ media: 'print' })
   const print = page.getByRole('article', { name: /Written instructions/ })
-  await expect(print.getByRole('heading', { level: 2 })).toHaveText(['Original: My live pattern', 'Mirror: My live pattern'])
+  await expect(print.getByRole('heading', { level: 2 })).toHaveText(['Stitch legend', 'Original: My live pattern', 'Mirror: My live pattern'])
   await expect(print).toContainText('k18, hold 8, k6 (24 active, 8 held)')
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   await page.emulateMedia({ media: 'screen' })
@@ -820,7 +936,7 @@ test('exports imported live instructions in cast-on-first order for text and pri
   })
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Export Sample')
   const liveRows = page.getByRole('list', { name: 'Row instructions' })
-  await expect(liveRows.getByRole('listitem').locator('strong')).toHaveText(['Row 2', 'Row 1', 'Row 0'])
+  await expect(liveRows.getByText(/^Row [012]$/)).toHaveText(['Row 2', 'Row 1', 'Row 0'])
 
   const downloadPromise = page.waitForEvent('download')
   await exportLiveInstructions(page, 'text', true)
@@ -828,7 +944,10 @@ test('exports imported live instructions in cast-on-first order for text and pri
   expect(download.suggestedFilename()).toBe('export-sample-instructions.txt')
   const text = await readFile(await download.path(), 'utf8')
   expect(text.split('\n')).toEqual([
-    'Export Sample — Written instructions', '', 'Part: Body', 'Work flat.', '',
+    'Export Sample — Written instructions', '', 'Stitch legend',
+    'M1L — Make one left. Lift the strand between stitches from front to back and knit through its back loop.',
+    'K2tog — Knit two stitches together to decrease by one.',
+    '', 'Part: Body', 'Work flat.', '',
     'Row 0:', '  Cast on 20 stitches', '', 'Row 1:', '  M1L × 4 — after stitch 4 from the start (24)', '',
     'Row 2:', '  K2tog × 2 — before the last 6 stitches (22)', '  Note: Check fit.',
     '', 'Part: Sleeve', 'Row 0:', '  Cast on 8 stitches', '',

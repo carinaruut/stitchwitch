@@ -26,6 +26,7 @@ import ConfirmModal from '../shared/ui/ConfirmModal.vue'
 import AppModal from '../shared/ui/AppModal.vue'
 import NotificationToast from '../shared/ui/NotificationToast.vue'
 import LivePatternGuideModal from '../features/live-pattern/components/LivePatternGuideModal.vue'
+import LiveLegendEditor from '../features/live-pattern/components/LiveLegendEditor.vue'
 
 const { n, t } = useI18n({ useScope: 'global' })
 const projects = useLiveProjects(() => t('livePattern.newProject.defaultName'))
@@ -307,7 +308,7 @@ onBeforeUnmount(() => {
                 >
                   <template #actions>
                     <div
-                      class="flex shrink-0 items-center gap-1"
+                      class="flex flex-wrap items-center gap-1"
                       role="toolbar"
                       :aria-label="t('livePattern.nav.actions')"
                     >
@@ -319,6 +320,10 @@ onBeforeUnmount(() => {
                       >
                         {{ t('livePattern.replay.action') }}
                       </button>
+                      <LiveLegendEditor
+                        :key="activeSession.id"
+                        :session="activeSession"
+                      />
                       <WorkspaceSaveButton @save="saveProject" />
                       <ProjectExportDropdown
                         variant="workspace"

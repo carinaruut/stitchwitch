@@ -1,5 +1,6 @@
-import type { LiveMirrorMode, LivePart, LiveStitchOperation, LiveStitchTechnique } from '../../../types/livePattern'
+import type { LiveLegendEntry, LiveMirrorMode, LivePart, LiveStitchOperation, LiveStitchTechnique } from '../../../types/livePattern'
 import { parseRowNotation } from './rowNotation'
+import { techniqueOverride } from './liveLegend'
 import { evaluateLiveStitchOperations, type EvaluatedLiveStitchOperation, type LiveStitchCounts } from './stitchCounts'
 
 const reflectedTechnique: Partial<Record<LiveStitchTechnique, LiveStitchTechnique>> = {
@@ -46,14 +47,15 @@ function rotateRound(steps: ReflectedStep[], incoming: number): ReflectedStep[] 
   return [...after, ...before]
 }
 
-function reflectRow(entries: EvaluatedLiveStitchOperation[], mode: LiveMirrorMode) {
+function reflectRow(entries: EvaluatedLiveStitchOperation[], mode: LiveMirrorMode, legend?: readonly LiveLegendEntry[]) {
   const isRowNote = ({ operation }: EvaluatedLiveStitchOperation) => operation.kind === 'note' && (!operation.position || operation.position.from === 'sequence')
   const notes = entries.filter(isRowNote)
   const steps = entries.filter(entry => !isRowNote(entry))
   let review = false
   const reflectedSteps = steps.reverse().flatMap(({ operation, incoming, start, cursor: end }): ReflectedStep[] => {
     const { kind, quantity, technique } = operation
-    const reflected = technique && reflectedTechnique[technique]
+    const counterpart = technique && reflectedTechnique[technique]
+    const reflected = counterpart && !operation.stitchRule && !techniqueOverride(counterpart, legend) ? counterpart : undefined
     if ((technique && !reflected) || kind === 'custom' || (!technique && (kind === 'increase' || kind === 'decrease')) || start === undefined) review = true
     const mirrored = reflected ? { ...operation, technique: reflected } : operation
     if (start === undefined) return [{ operation: mirrored }]
@@ -79,7 +81,7 @@ function reflectRow(entries: EvaluatedLiveStitchOperation[], mode: LiveMirrorMod
   return { operations, review }
 }
 
-export function buildLiveMirror(part: LivePart): LiveMirrorRow[] {
+export function buildLiveMirror(part: LivePart, legend?: readonly LiveLegendEntry[]): LiveMirrorRow[] {
   const mirror = part.mirror
   if (!mirror) return []
   const originals = new Map<number, EvaluatedLiveStitchOperation[]>()
@@ -99,7 +101,7 @@ export function buildLiveMirror(part: LivePart): LiveMirrorRow[] {
     let operations: LiveStitchOperation[]
     let review = false
     if (override !== undefined) {
-      operations = parseRowNotation(override, number)
+      operations = parseRowNotation(override, number, undefined, legend)
       // Corrections replace the stitch instructions, not the original's notes.
       for (const { operation } of original) {
         if (operation.note) operations.push({ row: number, kind: 'note', quantity: 1, note: operation.note })
@@ -113,7 +115,7 @@ export function buildLiveMirror(part: LivePart): LiveMirrorRow[] {
           review = true
         }
       }
-      const reflected = reflectRow(geometry, mirror.mode ?? 'flat')
+      const reflected = reflectRow(geometry, mirror.mode ?? 'flat', legend)
       operations = reflected.operations
       review ||= reflected.review
     }

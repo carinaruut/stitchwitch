@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LiveStitchTechnique } from '../../../types/livePattern'
+import type { LiveLegendEntry, LiveStitchTechnique } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
 import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingDivision, type ShapingMode } from '../domain/shaping'
 
 const props = defineProps<{
   incoming: number
+  legend?: LiveLegendEntry[]
   initialMode?: ShapingMode
   existingDivision?: ShapingDivision
 }>()
@@ -25,7 +26,7 @@ const layoutError = ref('')
 
 function distribute() {
   try {
-    changes.value = distributeShaping(props.incoming, count.value, technique.value, keepEdges.value, mode.value)
+    changes.value = distributeShaping(props.incoming, count.value, technique.value, keepEdges.value, mode.value, props.legend)
     layoutError.value = ''
   } catch (error) {
     changes.value = []
@@ -46,7 +47,7 @@ const preview = computed<
     return { notation: existing.notation, result: existing.result }
   }
   try {
-    return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value)
+    return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value, props.legend)
   } catch (error) {
     return { error: localizedErrorMessage(error, t) ?? t('errors.liveProject.shapingFit') }
   }

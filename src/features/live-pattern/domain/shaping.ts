@@ -1,7 +1,8 @@
-import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCHES, type LiveStitchTechnique } from '../../../types/livePattern'
+import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCHES, type LiveLegendEntry, type LiveStitchTechnique } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { formatRowNotation } from './rowNotation'
 import type { EvaluatedLiveStitchOperation } from './stitchCounts'
+import { techniqueRule } from './liveLegend'
 
 export const MAX_SHAPING_CHANGES = 100
 export const shapingTechniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
@@ -21,10 +22,10 @@ export interface ShapingDivision {
 
 export function readShapingChanges(entries: readonly EvaluatedLiveStitchOperation[]): ShapingChange[] {
   const changes: ShapingChange[] = []
-  for (const { operation: { kind, technique, quantity }, start } of entries) {
+  for (const { operation: { kind, technique, quantity, stitchRule }, start } of entries) {
     if (kind !== 'increase' && kind !== 'decrease') continue
     if (start === undefined || !technique || changes.length + quantity > MAX_SHAPING_CHANGES) return []
-    const { consumes } = LIVE_STITCH_TECHNIQUES[technique]
+    const consumes = stitchRule?.consumes ?? techniqueRule(technique).consumes
     for (let index = 0; index < quantity; index++) {
       changes.push({ after: start + index * consumes, technique })
     }
@@ -43,9 +44,9 @@ function checkCount(incoming: number, count: number) {
   }
 }
 
-export function distributeShaping(incoming: number, count: number, technique: LiveStitchTechnique, keepEdges: boolean, mode: ShapingMode = 'flat'): ShapingChange[] {
+export function distributeShaping(incoming: number, count: number, technique: LiveStitchTechnique, keepEdges: boolean, mode: ShapingMode = 'flat', legend?: readonly LiveLegendEntry[]): ShapingChange[] {
   checkCount(incoming, count)
-  const { consumes } = LIVE_STITCH_TECHNIQUES[technique]
+  const { consumes } = techniqueRule(technique, legend)
   const between = Number(isMakeOne(technique))
   if (mode === 'circular') {
     const remaining = incoming - count * (consumes + between)
@@ -74,7 +75,7 @@ export function distributeShaping(incoming: number, count: number, technique: Li
   })
 }
 
-export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean, mode: ShapingMode = 'flat') {
+export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean, mode: ShapingMode = 'flat', legend?: readonly LiveLegendEntry[]) {
   checkCount(incoming, changes.length)
   const tokens: string[] = []
   const makeOnePositions = new Set<number>()
@@ -82,9 +83,9 @@ export function formatShapingRow(incoming: number, changes: ShapingChange[], kee
   let result = incoming
   // At a shared position, work between-stitch changes before consuming any stitches.
   const ordered = [...changes].sort((a, b) => a.after - b.after
-    || LIVE_STITCH_TECHNIQUES[a.technique].consumes - LIVE_STITCH_TECHNIQUES[b.technique].consumes)
+    || techniqueRule(a.technique, legend).consumes - techniqueRule(b.technique, legend).consumes)
   for (const { after, technique } of ordered) {
-    const { consumes, kind } = LIVE_STITCH_TECHNIQUES[technique]
+    const { consumes, delta } = techniqueRule(technique, legend)
     if (!Number.isSafeInteger(after) || after < cursor || after + consumes > incoming) {
       throw appError('liveProject.shapingPosition')
     }
@@ -98,7 +99,8 @@ export function formatShapingRow(incoming: number, changes: ShapingChange[], kee
     if (after > cursor) tokens.push(`k${after - cursor}`)
     tokens.push(technique)
     cursor = after + consumes
-    result += kind === 'increase' ? 1 : -1
+    result += delta
+    if (result > MAX_LIVE_STITCHES || result < 0) throw appError('liveProject.shapingFit')
   }
   if (result > MAX_LIVE_STITCHES) throw appError('liveProject.shapingFit')
   if (cursor < incoming) tokens.push(`k${incoming - cursor}`)

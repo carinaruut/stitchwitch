@@ -44,6 +44,11 @@ liveProject:
   invalid: Fail ei sisalda korrektset reaalajas projekti.
   unsupportedFile: See ei ole toetatud Stitch Witchi reaalajas projektifail.
   name: Reaalajas projekti nimi ei sobi.
+  legendInvalid: Sisesta kirjeldus ja sobivad täisarvulised silmuste arvud.
+  legendAbbreviation: Sisesta uus kuni 16 märgi pikkune lühend, mis algab tähega. Sisseehitatud lühendid on reserveeritud.
+  legendDuplicate: 'Lühend {abbreviation} on juba legendis.'
+  legendUnknown: Üks rida kasutab lühendit, mis puudub legendist.
+  legendFile: See fail pole toetatud silmuste legend või on liiga suur.
   completedRows: Reaalajas projekti tehtud ridade arv ei sobi.
   parts: Reaalajas projekti osad või aktiivse osa valik ei sobi.
   partTitle: Sisesta sobiv osa nimi.

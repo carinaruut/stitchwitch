@@ -2,6 +2,8 @@ import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_MIRROR_NOTATION_LEN
 import { appError } from '../../../utils/appError'
 import { parseRowNotation } from './rowNotation'
 import { evaluateLiveStitchOperations } from './stitchCounts'
+import { asLiveLegend, techniqueOverride } from './liveLegend'
+import type { LiveLegendEntry } from '../../../types/livePattern'
 
 const INITIAL_PART_ID = 'initial'
 
@@ -27,7 +29,8 @@ export function restartLiveProject(source: LiveProject, name: string): LiveProje
 export function asLiveProject(value: unknown): LiveProject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.invalid')
   const source = value as Record<string, unknown>
-  if (source.format !== 'stitch-live' || (source.version !== 1 && source.version !== 2 && source.version !== 3)) throw appError('liveProject.unsupportedFile')
+  if (source.format !== 'stitch-live' || (source.version !== 1 && source.version !== 2 && source.version !== 3 && source.version !== 4)) throw appError('liveProject.unsupportedFile')
+  const legend = source.version === 4 ? asLiveLegend(source.legend) : []
 
   const name = typeof source.name === 'string' ? source.name.trim() : ''
   if (!name || name.length > MAX_LIVE_PROJECT_NAME_LENGTH) throw appError('liveProject.name')
@@ -37,13 +40,13 @@ export function asLiveProject(value: unknown): LiveProject {
   if (!Array.isArray(rawParts) || rawParts.length === 0 || rawParts.length > MAX_LIVE_PARTS) throw appError('liveProject.parts')
   const partIds = new Set<string>()
   const parts = rawParts.map(value => {
-    const part = asLivePart(value, source.version === 3)
+    const part = asLivePart(value, source.version === 3 || source.version === 4, legend)
     if (partIds.has(part.id)) throw appError('liveProject.parts')
     partIds.add(part.id)
     return part
   })
   if (typeof activePartId !== 'string' || !partIds.has(activePartId)) throw appError('liveProject.parts')
-  const project: LiveProject = { format: 'stitch-live', version: 3, name, activePartId, parts }
+  const project: LiveProject = { format: 'stitch-live', version: legend.length ? 4 : 3, name, activePartId, parts, ...(legend.length && { legend }) }
   if (new TextEncoder().encode(JSON.stringify(project)).length > MAX_LIVE_PROJECT_FILE_SIZE) throw appError('liveProject.fileTooLarge')
   return project
 }
@@ -56,7 +59,7 @@ export function withActiveLivePart(project: LiveProject, changes: Partial<Omit<L
   return asLiveProject({ ...project, parts: project.parts.map(part => part.id === project.activePartId ? { ...part, ...changes } : part) })
 }
 
-function asMirror(value: unknown): LivePart['mirror'] {
+function asMirror(value: unknown, legend: LiveLegendEntry[]): LivePart['mirror'] {
   if (!value || typeof value !== 'object' || !('overrides' in value) || !Array.isArray(value.overrides)
     || value.overrides.length > MAX_LIVE_STITCH_OPERATIONS) throw appError('liveProject.mirror')
   const mode = 'mode' in value ? value.mode : undefined
@@ -70,13 +73,13 @@ function asMirror(value: unknown): LivePart['mirror'] {
       || typeof notation !== 'string' || notation.length > MAX_LIVE_MIRROR_NOTATION_LENGTH || !notation.trim()) throw appError('liveProject.mirror')
     seen.add(row)
     // Only validate syntax here. A correction can become incompatible with a later source edit.
-    remaining -= parseRowNotation(notation, row, remaining).length
+    remaining -= parseRowNotation(notation, row, remaining, legend).length
     return { row, notation: notation.trim() }
   })
   return { ...(mode !== undefined ? { mode } : {}), overrides: overrides.sort((a, b) => a.row - b.row) }
 }
 
-function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
+function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEntry[]): LivePart {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.parts')
   const source = value as Record<string, unknown>
   const { id, note } = source
@@ -101,25 +104,31 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
   const stitchOperations = rawOperations.map((value, index): LiveStitchOperation => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.stitchOperations')
     const operation = value as Record<string, unknown>
-    const kind = operation.kind as LiveStitchOperationKind
-    const quantity = operation.quantity as number
+    const legacySkp = operation.kind === 'custom' && operation.abbreviation === 'SKP' && legend.some(entry => entry.builtIn && entry.abbreviation === 'SKP')
+    const kind = legacySkp ? 'decrease' : operation.kind as LiveStitchOperationKind
+    const definition = operation.abbreviation === undefined || legacySkp ? undefined : legend.find(entry => !entry.builtIn && entry.abbreviation === operation.abbreviation)
+    if (operation.abbreviation !== undefined && !legacySkp && (!definition || kind !== 'custom')) throw appError('liveProject.legendUnknown')
+    const quantity = legacySkp ? 1 : (definition?.consumes ?? operation.quantity as number)
     const row = operation.row as number
     const id = operation.id === undefined ? `legacy-${index}` : operation.id
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || ids.has(id)
       || !Number.isSafeInteger(operation.row)
       || (operation.row as number) < 1
       || (operation.row as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS
-      || !Number.isSafeInteger(operation.quantity)
+       || !Number.isSafeInteger(quantity)
       || quantity < (kind === 'custom' || kind === 'knitToLast' || kind === 'purlToLast' ? 0 : 1)
-      || (operation.quantity as number) > MAX_LIVE_STITCHES
+       || quantity > MAX_LIVE_STITCHES
       || !LIVE_STITCH_KINDS.includes(kind)) throw appError('liveProject.stitchOperations')
     ids.add(id)
     const clean: LiveStitchOperation = { id, row, kind, quantity }
-    if (operation.technique !== undefined) {
-      if (typeof operation.technique !== 'string' || !Object.hasOwn(LIVE_STITCH_TECHNIQUES, operation.technique)) throw appError('liveProject.stitchOperations')
-      const technique = operation.technique as LiveStitchTechnique
+    const rawTechnique = legacySkp ? 'SKP' : operation.technique
+    if (rawTechnique !== undefined) {
+      if (typeof rawTechnique !== 'string' || !Object.hasOwn(LIVE_STITCH_TECHNIQUES, rawTechnique)) throw appError('liveProject.stitchOperations')
+      const technique = rawTechnique as LiveStitchTechnique
       if (LIVE_STITCH_TECHNIQUES[technique].kind !== kind) throw appError('liveProject.stitchOperations')
       clean.technique = technique
+      const rule = techniqueOverride(technique, legend)
+      if (rule) clean.stitchRule = rule
     }
     if (operation.position !== undefined) {
       const position = operation.position as Record<string, unknown> | null
@@ -135,9 +144,11 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
     }
     if (kind === 'note' && !clean.note) throw appError('liveProject.stitchOperations')
     if (kind === 'custom') {
-      const delta = operation.delta as number
+      if (definition && !clean.position) throw appError('liveProject.stitchOperations')
+      const delta = definition?.delta ?? operation.delta as number
       if (!Number.isSafeInteger(delta) || Math.abs(delta) > MAX_LIVE_STITCHES || quantity + delta < 0) throw appError('liveProject.stitchOperations')
       clean.delta = delta
+      if (definition) clean.abbreviation = definition.abbreviation
     }
     return clean
   })
@@ -151,6 +162,6 @@ function asLivePart(value: unknown, acceptsMirror: boolean): LivePart {
     castOnStitches: castOnStitches as number,
     ...(castOnNote.trim() && { castOnNote: castOnNote.trim() }),
     stitchOperations: evaluated.map(entry => entry.operation),
-    ...(acceptsMirror && source.mirror !== undefined ? { mirror: asMirror(source.mirror) } : {}),
+    ...(acceptsMirror && source.mirror !== undefined ? { mirror: asMirror(source.mirror, legend) } : {}),
   }
 }

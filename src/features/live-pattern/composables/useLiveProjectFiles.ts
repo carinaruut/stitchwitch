@@ -1,6 +1,8 @@
 import { MAX_LIVE_PROJECT_FILE_SIZE, type LiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
 import { asLiveProject } from '../domain/liveProject'
+import { asLiveLegend, asLiveLegendFile, MAX_LEGEND_FILE_SIZE } from '../domain/liveLegend'
+import type { LiveLegendEntry } from '../../../types/livePattern'
 
 export { MAX_LIVE_PROJECT_FILE_SIZE }
 
@@ -39,6 +41,18 @@ function downloadFile(file: File) {
   link.click()
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+export function downloadLiveLegend(name: string, legend: LiveLegendEntry[]) {
+  downloadFile(new File([JSON.stringify({ format: 'stitch-legend', version: 1, entries: asLiveLegend(legend) })],
+    `${safeLiveProjectBasename(name)}.stitch-legend`, { type: 'application/json' }))
+}
+
+export async function readLiveLegendFile(file: File) {
+  if (file.size > MAX_LEGEND_FILE_SIZE) throw appError('liveProject.legendFile')
+  let value: unknown
+  try { value = JSON.parse(await file.text()) } catch { throw appError('liveProject.legendFile') }
+  return asLiveLegendFile(value)
 }
 
 export async function readLiveProjectFile(file: File): Promise<LiveProject> {
