@@ -69,11 +69,22 @@ livePattern:
       corrections:
         title: Paranda peegelpildi rida
         text: Vaata üle kontrollimiseks märgitud read ja vali vajaduse korral Muuda peegelpilti. Sinu parandused säilivad, kuni valid Taasta automaatne peegelpilt.
+    replay:
+      title: Koo uuesti
+      startAgain:
+        title: Alusta uut kudumit
+        text: Vali reaalajas mustri vahekaart või ava .stitch-live-varukoopia nupuga Ava. Vali Koo uuesti ja anna uuele projektile nimi. Projekt avaneb esimesel osal ja igas osas saad alustada 1. reast.
+      progress:
+        title: Järgi salvestatud juhiseid
+        text: Järgi esiletõstetud rea juhist ja vajuta pärast iga kootud rida plussnuppu. Koopias säilivad algsilmused, märkmed, juhised ja peegelpildi parandused. Edenemine ja muudatused salvestatakse ainult koopiasse.
     saving:
       title: Salvestamine ja eksport
       backups:
         title: Tee projektist varukoopia
         text: Töö salvestatakse automaatselt brauserisse. Rohelise salvestusnupu või Ctrl/Cmd+S abil saad alla laadida .stitch-live-varukoopia. Faili uuesti avamiseks vali Ava.
+      formats:
+        title: Vali õige varukoopia
+        text: Reaalajas mustri varukoopia on .stitch-live-fail. Selle reastik jälgib kudumist ilma jooniseta. Joonistatud mustri .stitch-project-fail sisaldab värviskeemi ja selle jälgija edenemist. Need projektitüübid on sõltumatud. Kui brauserist taastamine nurjub, vali Ava varukoopia.
       exports:
         title: Ekspordi kirjalikud juhised
         text: Laadi sinise allalaadimisnupu kaudu juhised PDF- või tekstifailina alla. Iga osa algab reaga 0. Kui osal on peegelpilt, on selle juhised eraldi jaotises.
@@ -81,6 +92,12 @@ livePattern:
     label: Avatud reaalajas projektid
     new: Uus reaalajas projektikaart
     close: Sulge {name}
+  replay:
+    action: Koo uuesti
+    description: Alusta uuel projektivahekaardil 1. reast. Kõik osad, juhised, märkmed ja peegelpildi parandused kopeeritakse. Algse projekti edenemine säilib.
+    defaultName: '{name} – uuesti'
+    create: Alusta kudumist
+    created: Uus koopia on kudumiseks valmis.
   newProject:
     title: Uus reaalajas projekt
     description: Alusta tehtud ridade salvestamist.

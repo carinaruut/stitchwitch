@@ -15,6 +15,15 @@ export function createLiveProject(input: NewLiveProject): LiveProject {
   })
 }
 
+export function restartLiveProject(source: LiveProject, name: string): LiveProject {
+  return asLiveProject({
+    ...source,
+    name,
+    activePartId: source.parts[0]?.id,
+    parts: source.parts.map(part => ({ ...part, completedRows: 0 })),
+  })
+}
+
 export function asLiveProject(value: unknown): LiveProject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.invalid')
   const source = value as Record<string, unknown>

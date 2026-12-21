@@ -460,7 +460,7 @@ test('previews and copies individually positioned shaping changes into a row dra
   await expect(dialog.getByRole('textbox', { name: 'Row note (optional)' })).toHaveValue('Keep this note.')
 })
 
-test('cast-on and shaping recompute active stitches without completing rows', async ({ page }) => {
+test('records a first item and knits a second from its downloaded Live Pattern', async ({ page, browser }) => {
   await page.goto('/#/live')
   await clickLiveButton(page, 'New')
   await page.getByRole('dialog').getByRole('textbox', { name: 'Project name' }).fill('Shaped sleeve')
@@ -495,6 +495,70 @@ test('cast-on and shaping recompute active stitches without completing rows', as
   await expect(rows.nth(0)).toContainText('SSK, k20, K2tog — 22 sts')
   await expect(rows.nth(6)).toContainText('[k5, M1L] × 4 — 24 sts')
   await expect(page.getByText('24 → 22')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'New part' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Part name' }).fill('Cuff')
+  await dialog.getByRole('spinbutton', { name: 'Starting stitches' }).fill('8')
+  await dialog.getByRole('button', { name: 'Save part' }).click()
+  await page.getByRole('button', { name: 'Complete next row' }).click()
+
+  const written = page.waitForEvent('download')
+  await exportLiveInstructions(page, 'text')
+  const instructions = await written
+  expect(instructions.suggestedFilename()).toBe('shaped-sleeve-instructions.txt')
+  expect(await readFile(await instructions.path(), 'utf8')).toContain('SSK, k20, K2tog (22)')
+
+  const saved = page.waitForEvent('download')
+  await page.getByRole('toolbar', { name: 'Live project actions' }).getByRole('button', { name: 'Save project' }).click()
+  const backup = await saved
+  expect(backup.suggestedFilename()).toBe('shaped-sleeve.stitch-live')
+
+  const fresh = await browser.newContext({ viewport: page.viewportSize() })
+  try {
+    const second = await fresh.newPage()
+    await second.goto(new URL('/#/live', page.url()).href)
+    const chooser = second.waitForEvent('filechooser')
+    await clickLiveButton(second, 'Open')
+    await (await chooser).setFiles(await backup.path())
+    const original = second.getByRole('tab', { name: 'Shaped sleeve', exact: true })
+    await expect(original).toHaveAttribute('aria-selected', 'true')
+    const picker = second.getByRole('combobox', { name: 'Active part' })
+    await expect(picker.locator('option:checked')).toHaveText('Cuff')
+
+    await second.getByRole('button', { name: 'Knit Again' }).click()
+    const replay = second.getByRole('dialog', { name: 'Knit Again' })
+    const name = replay.getByRole('textbox', { name: 'Project name' })
+    await expect(name).toHaveValue('Shaped sleeve – Again')
+    await name.fill('Second sleeve')
+    await replay.getByRole('button', { name: 'Start knitting' }).click()
+    const copy = second.getByRole('tab', { name: 'Second sleeve' })
+    await expect(copy).toBeFocused()
+    await expect(picker.locator('option:checked')).toHaveText('Shaped sleeve')
+    const completed = (count: number) => second.locator(`output[aria-label="Completed rows: ${count}"]`)
+    await expect(completed(0)).toBeVisible()
+    await expect(second.locator('li[value="1"]')).toHaveAttribute('aria-current', 'step')
+    const complete = second.getByRole('button', { name: 'Complete next row' })
+    for (let row = 0; row < 11; row++) {
+      await complete.click()
+      if (row === 4) await expect(second.locator('output[aria-label="Active stitches: 24"]')).toBeVisible()
+    }
+    await expect(second.locator('output[aria-label="Active stitches: 22"]')).toBeVisible()
+    await picker.selectOption({ label: 'Cuff' })
+    await expect(completed(0)).toBeVisible()
+    await complete.click()
+    await complete.click()
+    await expect(second.getByText('Saved in browser')).toBeVisible()
+    await second.reload()
+    await expect(copy).toHaveAttribute('aria-selected', 'true')
+    await expect(completed(2)).toBeVisible()
+    await original.click()
+    await expect(completed(1)).toBeVisible()
+    await expect(second.locator('li[value="2"]')).toHaveCount(0)
+    expect(await second.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
+  } finally {
+    await fresh.close()
+  }
 })
 
 test('saves a Row 0 note without changing progress and includes it in the written export', async ({ page }) => {

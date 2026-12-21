@@ -25,7 +25,11 @@ Use `pnpm typecheck` for static checks, `pnpm build` to create `dist/`, and `pnp
 
 ## Project Files
 
-Work is backed up in browser storage. **Save** downloads one `.stitch-project` file containing both the pattern and its Tracker progress. Legacy `.stitch-pattern` and `.stitch-tracker` files remain importable. Download files regularly because clearing site data removes local backups.
+**Draw Pattern** saves a `.stitch-project` file containing the color chart and its Tracker progress. Legacy `.stitch-pattern` and `.stitch-tracker` files remain importable.
+
+**Live Pattern** records knitting instructions and progress without a chart. Use **Save** to download a `.stitch-live` backup and **Open** to restore it. To knit another item, choose **Knit Again** to open an editable copy with every part ready to start at Row 1. Use **Download** for written PDF or plain-text instructions.
+
+Both workspaces autosave in browser storage. Download backups regularly because clearing site data removes local copies.
 
 ## Deployment
 

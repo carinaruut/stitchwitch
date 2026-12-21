@@ -14,7 +14,8 @@ const sections = [
   { key: 'shaping', icon: 'mdi-tune-variant', topics: ['spacing', 'preview'] },
   { key: 'parts', icon: 'mdi-format-list-bulleted', topics: ['switching', 'removing'] },
   { key: 'mirror', icon: 'mdi-compare-horizontal', topics: ['comparison', 'corrections'] },
-  { key: 'saving', icon: 'mdi-content-save-outline', topics: ['backups', 'exports'] },
+  { key: 'replay', icon: 'mdi-repeat', topics: ['startAgain', 'progress'] },
+  { key: 'saving', icon: 'mdi-content-save-outline', topics: ['backups', 'formats', 'exports'] },
 ] as const
 
 function scrollToSection(key: string) {

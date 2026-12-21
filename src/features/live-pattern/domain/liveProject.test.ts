@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_NAME_LENGTH } from '../../../types/livePattern'
-import { activeLivePart, asLiveProject, createLiveProject } from './liveProject'
+import { activeLivePart, asLiveProject, createLiveProject, restartLiveProject } from './liveProject'
 
 describe('live project validation', () => {
+  it('starts a new item without sharing its notes, instructions, or mirror corrections', () => {
+    const source = asLiveProject({
+      format: 'stitch-live', version: 3, name: 'Glove', activePartId: 'thumb', parts: [
+        { id: 'hand', title: 'Hand', note: 'Work in the round.', castOnStitches: 4, castOnNote: 'Use smaller needles.', completedRows: 2,
+          stitchOperations: [{ row: 1, kind: 'note', quantity: 1, note: 'Place marker.' }],
+          mirror: { mode: 'circular', overrides: [{ row: 1, notation: 'p4' }] } },
+        { id: 'thumb', title: 'Thumb', note: '', completedRows: 1, castOnStitches: 2, stitchOperations: [] },
+      ],
+    })
+    const copy = restartLiveProject(source, 'Second glove')
+    expect(copy.activePartId).toBe('hand')
+    expect(copy.parts.map(part => part.completedRows)).toEqual([0, 0])
+    const hand = activeLivePart(copy)
+    expect(hand).toEqual({ ...source.parts[0], completedRows: 0 })
+    hand.stitchOperations[0]!.note = 'Move marker.'
+    hand.mirror!.overrides[0]!.notation = 'k4'
+    expect(source.parts[0]?.stitchOperations[0]?.note).toBe('Place marker.')
+    expect(source.parts[0]?.mirror?.overrides[0]?.notation).toBe('p4')
+    expect(source.parts.map(part => part.completedRows)).toEqual([2, 1])
+  })
+
   it('assigns stable IDs to legacy operations without inventing techniques', () => {
     const project = asLiveProject({ format: 'stitch-live', version: 1, name: 'Sleeve', castOnStitches: 20, completedRows: 8,
       stitchOperations: [{ row: 5, kind: 'increase', quantity: 4 }, { row: 5, kind: 'note', quantity: 1, note: 'Sleeve edge' }],
