@@ -69,11 +69,22 @@ livePattern:
       corrections:
         title: Correct a mirrored row
         text: Review any rows flagged by the mirror and use Edit mirror to make corrections. Custom rows stay as written until you choose Reset to automatic mirror.
+    replay:
+      title: Knit Again
+      startAgain:
+        title: Start a second item
+        text: Select a Live Pattern tab or use Open to load a .stitch-live backup. Choose Knit Again and name the new project. It opens at the first part, with every part ready to start at Row 1.
+      progress:
+        title: Follow the saved instructions
+        text: Use the highlighted row and tap plus after each finished row. The copy keeps the cast-on, notes, instructions, and mirror corrections. Your progress and edits belong to the copy and leave the original intact.
     saving:
       title: Saving and exporting
       backups:
         title: Back up your project
         text: Your work autosaves in this browser. Use the green Save icon or Ctrl/Cmd+S to download a .stitch-live backup, and Open to load it again.
+      formats:
+        title: Use the right backup
+        text: Live Pattern uses .stitch-live backups. Its rows track your knitting, without a chart. Draw Pattern uses .stitch-project files for color charts and chart Tracker progress. The two project types are independent. If browser recovery fails, use Open backup to load a downloaded live project.
       exports:
         title: Export written instructions
         text: Use the blue Download icon for PDF or plain text. Each part starts at Row 0, with mirrored instructions in a separate section when available.
@@ -81,6 +92,12 @@ livePattern:
     label: Open live projects
     new: New live project tab
     close: Close {name}
+  replay:
+    action: Knit Again
+    description: Start at Row 1 in a new project tab. All parts, instructions, notes, and mirror corrections are copied. The original keeps its progress.
+    defaultName: '{name} – Again'
+    create: Start knitting
+    created: A new copy is ready to knit.
   newProject:
     title: New live project
     description: Start recording your completed rows.

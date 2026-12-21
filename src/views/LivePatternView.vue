@@ -16,13 +16,14 @@ import NewLiveProjectModal from '../features/live-pattern/components/NewLiveProj
 import { useLiveProjects } from '../features/live-pattern/composables/useLiveProjects'
 import { downloadLiveProject, downloadLiveWrittenText, readLiveProjectFile } from '../features/live-pattern/composables/useLiveProjectFiles'
 import { buildLiveWrittenInstructions, formatLiveWrittenText, type LiveWrittenInstructions } from '../features/live-pattern/domain/writtenInstructions'
-import { asLiveProject } from '../features/live-pattern/domain/liveProject'
-import type { NewLiveProject } from '../types/livePattern'
+import { asLiveProject, restartLiveProject } from '../features/live-pattern/domain/liveProject'
+import { MAX_LIVE_PROJECT_NAME_LENGTH, type NewLiveProject } from '../types/livePattern'
 import type { WrittenInstructionFormat } from '../types/pattern'
 import { useTheme } from '../shared/composables/useTheme'
 import { useNotifications } from '../shared/composables/useNotifications'
 import { localizedErrorMessage } from '../utils/appError'
 import ConfirmModal from '../shared/ui/ConfirmModal.vue'
+import AppModal from '../shared/ui/AppModal.vue'
 import NotificationToast from '../shared/ui/NotificationToast.vue'
 import LivePatternGuideModal from '../features/live-pattern/components/LivePatternGuideModal.vue'
 
@@ -34,6 +35,9 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const restoreWarning = ref(projects.restoreWarning)
 const projectHeader = ref<InstanceType<typeof WorkspaceProjectHeader> | null>(null)
 const newProjectOpen = ref(false)
+const replaySource = shallowRef<typeof projects.activeSession.value>()
+const replayName = ref('')
+const replayError = ref('')
 const guideOpen = ref(false)
 const pendingCloseId = ref<string | null>(null)
 const printDocument = shallowRef<LiveWrittenInstructions>()
@@ -53,6 +57,39 @@ function createProject(input: NewLiveProject) {
   } catch (error) {
     notify(localizeError(error, 'livePattern.errors.create'), 'error')
   }
+}
+
+function openReplay() {
+  const session = activeSession.value
+  if (!session) return
+  projectHeader.value?.saveName()
+  const name = session.project.value.name
+  const suffixLength = t('livePattern.replay.defaultName', { name: '' }).length
+  let base = ''
+  for (const character of name) {
+    if (base.length + character.length + suffixLength > MAX_LIVE_PROJECT_NAME_LENGTH) break
+    base += character
+  }
+  replayName.value = t('livePattern.replay.defaultName', { name: base.trimEnd() })
+  replayError.value = ''
+  replaySource.value = session
+}
+
+async function replayProject() {
+  const source = replaySource.value
+  if (!source) return
+  let id: string
+  try {
+    id = projects.openProject(restartLiveProject(source.project.value, replayName.value)).id
+  } catch (error) {
+    replayError.value = localizeError(error, 'livePattern.errors.create')
+    return
+  }
+  replaySource.value = undefined
+  notify(t('livePattern.replay.created'), 'success')
+  await nextTick()
+  await nextTick() // Let the modal finish restoring focus first.
+  document.getElementById(`live-project-tab-${id}`)?.focus()
 }
 
 async function selectFile(event: Event) {
@@ -274,6 +311,14 @@ onBeforeUnmount(() => {
                       role="toolbar"
                       :aria-label="t('livePattern.nav.actions')"
                     >
+                      <button
+                        class="btn btn-outline btn-sm min-h-11"
+                        type="button"
+                        aria-haspopup="dialog"
+                        @click="openReplay"
+                      >
+                        {{ t('livePattern.replay.action') }}
+                      </button>
                       <WorkspaceSaveButton @save="saveProject" />
                       <ProjectExportDropdown
                         variant="workspace"
@@ -317,6 +362,57 @@ onBeforeUnmount(() => {
     :open="guideOpen"
     @close="guideOpen = false"
   />
+  <AppModal
+    :open="Boolean(replaySource)"
+    :title="t('livePattern.replay.action')"
+    :description="t('livePattern.replay.description')"
+    :close-label="t('livePattern.common.closeDialog')"
+    size="sm"
+    @close="replaySource = undefined"
+  >
+    <form
+      id="live-replay-form"
+      class="app-page-stack"
+      @submit.prevent="replayProject"
+    >
+      <label class="app-field">
+        <span class="app-field-label">{{ t('livePattern.newProject.name') }}</span>
+        <input
+          v-model="replayName"
+          class="input w-full"
+          type="text"
+          autocomplete="off"
+          :maxlength="MAX_LIVE_PROJECT_NAME_LENGTH"
+          required
+          autofocus
+          @input="replayError = ''"
+        >
+      </label>
+      <p
+        v-if="replayError"
+        class="alert alert-error text-sm"
+        role="alert"
+      >
+        {{ replayError }}
+      </p>
+    </form>
+    <template #actions>
+      <button
+        class="btn"
+        type="button"
+        @click="replaySource = undefined"
+      >
+        {{ t('livePattern.common.cancel') }}
+      </button>
+      <button
+        class="btn btn-secondary"
+        type="submit"
+        form="live-replay-form"
+      >
+        {{ t('livePattern.replay.create') }}
+      </button>
+    </template>
+  </AppModal>
   <ConfirmModal
     :open="pendingCloseId !== null"
     :title="t('livePattern.confirm.closeTitle')"
