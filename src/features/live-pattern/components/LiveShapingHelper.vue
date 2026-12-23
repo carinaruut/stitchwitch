@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveLegendEntry, LiveStitchTechnique } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
-import { distributeShaping, formatShapingRow, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingDivision, type ShapingMode } from '../domain/shaping'
+import { distributeShaping, formatShapingRow, isMakeOne, MAX_SHAPING_CHANGES, shapingTechniques, type ShapingChange, type ShapingDivision, type ShapingMode } from '../domain/shaping'
 
 const props = defineProps<{
   incoming: number
@@ -15,12 +15,14 @@ const props = defineProps<{
 const emit = defineEmits<{ cancel: []; copy: [notation: string] }>()
 const { n, t } = useI18n({ useScope: 'global' })
 const existing = props.existingDivision
+const availableTechniques = computed(() => shapingTechniques.filter(option =>
+  !props.legend?.some(entry => !entry.builtIn && entry.abbreviation === option.toUpperCase())))
 const count = ref(existing?.changes.length ?? 1)
 const countInput = ref<HTMLInputElement | null>(null)
 const technique = ref<LiveStitchTechnique>(existing?.changes[0]?.technique ?? 'M1L')
 const keepEdges = ref(false)
 const hasMakeOneAtMarker = existing?.changes.some(({ after, technique }) =>
-  (technique === 'M1L' || technique === 'M1R') && (after === 0 || after === props.incoming))
+  isMakeOne(technique) && (after === 0 || after === props.incoming))
 const mode = ref<ShapingMode>(hasMakeOneAtMarker ? 'circular' : (props.initialMode ?? 'flat'))
 const changes = ref<ShapingChange[]>(existing?.changes.map(change => ({ ...change })) ?? [])
 const layoutError = ref('')
@@ -88,7 +90,7 @@ function copy() {
           class="select w-full"
         >
           <option
-            v-for="option in shapingTechniques"
+            v-for="option in availableTechniques"
             :key="option"
             :value="option"
           >{{ option }}</option>
@@ -159,7 +161,7 @@ function copy() {
             :aria-label="t('livePattern.shaping.changeTechnique', { number: n(index + 1, 'integer') })"
           >
             <option
-              v-for="option in shapingTechniques"
+              v-for="option in availableTechniques"
               :key="option"
               :value="option"
             >{{ option }}</option>

@@ -9,16 +9,38 @@ export const MAX_LIVE_STITCH_OPERATIONS = 10_000
 export const MAX_LIVE_MIRROR_NOTATION_LENGTH = 120_000
 export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
 
-export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'custom', 'note'] as const
+export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'work', 'custom', 'note'] as const
+
+export const ADDITIONAL_LIVE_STITCH_TECHNIQUES = {
+  'k tbl': { kind: 'work', consumes: 1, delta: 0 },
+  'p tbl': { kind: 'work', consumes: 1, delta: 0 },
+  sl1k: { kind: 'work', consumes: 1, delta: 0 },
+  sl1p: { kind: 'work', consumes: 1, delta: 0 },
+  PFB: { kind: 'increase', consumes: 1, delta: 1 },
+  M1LP: { kind: 'increase', consumes: 0, delta: 1 },
+  M1RP: { kind: 'increase', consumes: 0, delta: 1 },
+  KFBF: { kind: 'increase', consumes: 1, delta: 2 },
+  'k2tog tbl': { kind: 'decrease', consumes: 2, delta: -1 },
+  'p2tog tbl': { kind: 'decrease', consumes: 2, delta: -1 },
+  SSP: { kind: 'decrease', consumes: 2, delta: -1 },
+  k3tog: { kind: 'decrease', consumes: 3, delta: -2 },
+  p3tog: { kind: 'decrease', consumes: 3, delta: -2 },
+  CDD: { kind: 'decrease', consumes: 3, delta: -2 },
+  PM: { kind: 'work', consumes: 0, delta: 0 },
+  SM: { kind: 'work', consumes: 0, delta: 0 },
+  RM: { kind: 'work', consumes: 0, delta: 0 },
+} as const
+
 export const LIVE_STITCH_TECHNIQUES = {
-  M1L: { kind: 'increase', consumes: 0 },
-  M1R: { kind: 'increase', consumes: 0 },
-  YO: { kind: 'increase', consumes: 0 },
-  KFB: { kind: 'increase', consumes: 1 },
-  SSK: { kind: 'decrease', consumes: 2 },
-  SKP: { kind: 'decrease', consumes: 2 },
-  K2tog: { kind: 'decrease', consumes: 2 },
-  P2tog: { kind: 'decrease', consumes: 2 },
+  M1L: { kind: 'increase', consumes: 0, delta: 1 },
+  M1R: { kind: 'increase', consumes: 0, delta: 1 },
+  YO: { kind: 'increase', consumes: 0, delta: 1 },
+  KFB: { kind: 'increase', consumes: 1, delta: 1 },
+  SSK: { kind: 'decrease', consumes: 2, delta: -1 },
+  SKP: { kind: 'decrease', consumes: 2, delta: -1 },
+  K2tog: { kind: 'decrease', consumes: 2, delta: -1 },
+  P2tog: { kind: 'decrease', consumes: 2, delta: -1 },
+  ...ADDITIONAL_LIVE_STITCH_TECHNIQUES,
 } as const
 
 export type LiveStitchOperationKind = typeof LIVE_STITCH_KINDS[number]

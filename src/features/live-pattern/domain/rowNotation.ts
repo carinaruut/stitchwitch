@@ -2,7 +2,10 @@ import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCH_OPERATIONS, MAX_LIVE_STITCHES, 
 import { appError } from '../../../utils/appError'
 import { techniqueOverride } from './liveLegend'
 
-const techniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
+const techniques = new Map<string, LiveStitchTechnique>(
+  (Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]).map(key => [key.toLowerCase(), key]),
+)
+techniques.set('s2kp2', 'CDD')
 
 export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STITCH_OPERATIONS, legend: readonly LiveLegendEntry[] = []): LiveStitchOperation[] {
   const operations: LiveStitchOperation[] = []
@@ -52,15 +55,20 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
           return { ...base, kind: work[2] ? (knit ? 'knitToLast' : 'purlToLast') : (knit ? 'knit' : 'purl'), quantity }
         }
       }
-      const named = /^([a-z\d]+)(?:\s*[×x]\s*(\d+))?$/i.exec(token.trim())
-      const technique = techniques.find(key => key.toLowerCase() === named?.[1]?.toLowerCase())
-      const quantity = Number(named?.[2] ?? 1)
+      const custom = legend.find(entry => !entry.builtIn && entry.abbreviation === token.trim().toUpperCase())
+      if (custom) return { ...base, kind: 'custom', abbreviation: custom.abbreviation, quantity: custom.consumes, delta: custom.delta }
+      const repeatCount = /[×x]\s*(\d+)$/i.exec(token.trim())
+      const name = token.trim().slice(0, repeatCount?.index).trimEnd().toLowerCase().replace(/[-\s]*(tbl|tfl)$/, ' $1')
+      const loopWork = /^([kp])(\d*) (tbl|tfl)$/.exec(name)
+      const technique = techniques.get(loopWork ? `${loopWork[1]} ${loopWork[3]}` : name.replace(/^([kp][23]tog) tfl$/, '$1'))
+      const quantity = Number(loopWork?.[2] || 1) * Number(repeatCount?.[1] ?? 1)
+      if (loopWork?.[3] === 'tfl' && quantity >= 1 && quantity <= MAX_LIVE_STITCHES) {
+        return { ...base, kind: loopWork[1] === 'k' ? 'knit' : 'purl', quantity }
+      }
       if (technique && quantity >= 1 && quantity <= MAX_LIVE_STITCHES) {
         const stitchRule = techniqueOverride(technique, legend)
         return { ...base, kind: LIVE_STITCH_TECHNIQUES[technique].kind, technique, quantity, ...(stitchRule && { stitchRule }) }
       }
-      const custom = legend.find(entry => !entry.builtIn && entry.abbreviation === token.trim().toUpperCase())
-      if (custom) return { ...base, kind: 'custom', abbreviation: custom.abbreviation, quantity: custom.consumes, delta: custom.delta }
       throw appError('liveProject.rowNotation', { token: token.trim().slice(0, 48) })
     })
     for (let index = 0; index < times; index++) operations.push(...steps)

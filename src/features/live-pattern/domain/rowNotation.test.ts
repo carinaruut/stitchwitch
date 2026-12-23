@@ -30,6 +30,17 @@ describe('live row notation', () => {
     expect(() => evaluateLiveStitchOperations(8, steps)).toThrowError(expect.objectContaining({ translationKey: 'errors.liveProject.rowStitchShortfall' }))
   })
 
+  it('counts loop modifiers, slips, markers, and double shaping within repeats', () => {
+    const steps = parseRowNotation('PM, [k2tog-tbl, p2 tbl, sl1p, KFBF, S2KP2] × 2, SM, k1 tfl, p2tog tfl, RM', 1)
+    const row = evaluateLiveStitchOperations(21, steps)
+    expect(row.map(step => step.cursor)).toEqual([0, 2, 4, 5, 6, 9, 11, 13, 14, 15, 18, 18, 19, 21, 21])
+    expect(row.at(-1)?.after.active).toBe(18)
+    const formatted = formatRowNotation(steps.map(step => rowNotationToken(step)!))
+    expect(formatted).toBe('PM, [k2tog tbl, p tbl × 2, sl1p, KFBF, CDD] × 2, SM, k1, P2tog, RM')
+    expect(parseRowNotation(formatted, 1)).toEqual(steps)
+    expect(() => parseRowNotation('DS, w&t', 1)).toThrow()
+  })
+
   it('rejects malformed instructions and oversized repeats', () => {
     expect(() => parseRowNotation('k2, [YO, k1', 1)).toThrow()
     expect(() => parseRowNotation('[k1, YO] x 1000000', 1)).toThrow()

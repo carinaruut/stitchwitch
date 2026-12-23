@@ -920,6 +920,40 @@ test('switches between flat and circular mirrors and remembers the knitting mode
   await expect(mirror).toContainText('k16, K2tog, SSK, k16 (34)')
 })
 
+test('looks up the default stitches and saves loop decreases in original and mirrored rows', async ({ page }) => {
+  await page.goto('/#/live')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Edit cast-on' }).click()
+  await dialog.getByRole('spinbutton', { name: 'Starting cast-on stitches' }).fill('8')
+  await dialog.getByRole('button', { name: 'Save cast-on' }).click()
+
+  await page.getByRole('button', { name: 'Write row 1', exact: true }).click()
+  await dialog.locator('summary').filter({ hasText: 'Stitch legend' }).click()
+  await expect(dialog.getByRole('heading', { name: 'Decreases', exact: true })).toBeVisible()
+  await expect(dialog.getByText('They count as one stitch.', { exact: false })).toBeVisible()
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill('[k2tog-tbl, k tbl] × 2, k2 tfl')
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+  const row = page.locator('li[value="1"]')
+  await expect(row).toContainText('[k2tog tbl, k tbl] × 2, k2 — 6')
+  await page.getByRole('button', { name: 'Create mirror' }).click()
+  await page.getByRole('button', { name: 'Show mirror' }).click()
+  await row.getByRole('button', { name: 'Edit mirror' }).click()
+  await dialog.getByRole('textbox', { name: 'Knitting instructions' }).fill('p2tog tbl, p6')
+  await dialog.getByRole('button', { name: 'Save mirror row' }).click()
+  await expect(row).toContainText('p2tog tbl, p6 (7)')
+
+  await expect(page.getByText('Saved in browser')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Show mirror' }).click()
+  await expect(row).toContainText('p2tog tbl, p6 (7)')
+  const pending = page.waitForEvent('download')
+  await exportLiveInstructions(page, 'text')
+  const text = await readFile(await (await pending).path(), 'utf8')
+  expect(text).toContain('k2tog tbl — Knit two stitches together through their back loops.')
+  expect(text).toContain('p2tog tbl, p6 (7)')
+  expect(text).not.toContain('DS —')
+})
+
 test('saves repeat formatting per row and uses it in mirrored and exported instructions', async ({ page }) => {
   await page.goto('/#/live')
   const grouped = '[k5, K2tog] × 3, k6, [K2tog, k5] × 3'

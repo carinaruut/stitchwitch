@@ -6,14 +6,17 @@ import { MAX_LIVE_STITCHES, type LiveLegendEntry, type LiveProject } from '../..
 import { localizedErrorMessage } from '../../../utils/appError'
 import { downloadLiveLegend, readLiveLegendFile } from '../composables/useLiveProjectFiles'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
-import { asLiveLegend, defaultLegendEntry, defaultLegendMeanings, isNamedTechnique, MAX_LEGEND_DESCRIPTION, MAX_LEGEND_ENTRIES } from '../domain/liveLegend'
+import { asLiveLegend, defaultLegendEntry, defaultLegendGroups, isNamedTechnique, isReferenceTerm, MAX_LEGEND_DESCRIPTION, MAX_LEGEND_ENTRIES } from '../domain/liveLegend'
 import { previewLegendTotals, withLiveLegend } from '../domain/legendPreview'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { t, n } = useI18n({ useScope: 'global' })
 const project = props.session.project
 const legend = computed(() => project.value.legend ?? [])
-const defaults = computed(() => defaultLegendMeanings(t, undefined, legend.value).map(entry => defaultLegendEntry(entry, legend.value)))
+const defaultGroups = computed(() => defaultLegendGroups(t, legend.value).map(group => ({
+  key: group.key,
+  entries: group.entries.map(entry => defaultLegendEntry(entry, legend.value)),
+})).filter(group => group.entries.length))
 const custom = computed(() => legend.value.filter(entry => !entry.builtIn))
 const hasOverrides = computed(() => legend.value.some(entry => entry.builtIn))
 const open = ref(false)
@@ -28,8 +31,8 @@ const fileInput = ref<HTMLInputElement>()
 const firstField = ref<HTMLElement>()
 const listHeading = ref<HTMLElement>()
 const conflicts = computed(() => (imported.value ?? []).flatMap(entry => {
-  const existing = legend.value.find(item => item.abbreviation === entry.abbreviation)
-    ?? defaults.value.find(item => item.abbreviation === entry.abbreviation)
+  const matches = (item: LiveLegendEntry) => item.abbreviation.toUpperCase() === entry.abbreviation.toUpperCase()
+  const existing = legend.value.find(matches) ?? defaultGroups.value.flatMap(group => group.entries).find(matches)
   return existing && !sameEntry(existing, entry) ? [{ entry, existing }] : []
 }))
 
@@ -88,7 +91,8 @@ async function saveEntry() {
   error.value = ''
   try {
     const [entry] = asLiveLegend([value])
-    if (!editing.value && entry?.builtIn) {
+    if (!editing.value && entry && (entry.builtIn || defaultGroups.value.some(group => group.entries.some(item =>
+      isNamedTechnique(item.abbreviation) && item.abbreviation.toUpperCase() === entry.abbreviation)))) {
       error.value = t('errors.liveProject.legendAbbreviation')
       return
     }
@@ -129,9 +133,10 @@ async function importFile(event: Event) {
 async function applyImport() {
   if (!imported.value) return
   error.value = ''
-  const entries = new Map(legend.value.map(entry => [entry.abbreviation, entry]))
+  const entries = new Map(legend.value.map(entry => [entry.abbreviation.toUpperCase(), entry]))
   for (const entry of imported.value) {
-    if ((!entry.builtIn && !entries.has(entry.abbreviation)) || replacements.value.includes(entry.abbreviation)) entries.set(entry.abbreviation, entry)
+    const key = entry.abbreviation.toUpperCase()
+    if ((!entry.builtIn && !entries.has(key) && !conflicts.value.some(conflict => conflict.entry === entry)) || replacements.value.includes(entry.abbreviation)) entries.set(key, entry)
   }
   if (entries.size === legend.value.length && !replacements.value.length) {
     imported.value = undefined
@@ -319,7 +324,7 @@ function total(value: number | undefined) {
           v-else
           class="text-sm"
         >
-          {{ t('livePattern.legend.fixedRule') }}
+          {{ t(isReferenceTerm(draft.abbreviation) ? 'livePattern.legend.referenceHint' : 'livePattern.legend.fixedRule') }}
         </p>
         <div class="flex flex-wrap gap-2">
           <button
@@ -419,9 +424,17 @@ function total(value: number | undefined) {
           <h3 class="font-bold">
             {{ t('livePattern.legend.builtIn') }}
           </h3>
+        </section>
+        <section
+          v-for="group in defaultGroups"
+          :key="group.key"
+        >
+          <h4 class="font-semibold">
+            {{ t(`livePattern.legend.groups.${group.key}`) }}
+          </h4>
           <dl class="mt-2 grid gap-2 sm:grid-cols-2">
             <div
-              v-for="entry in defaults"
+              v-for="entry in group.entries"
               :key="entry.abbreviation"
               class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-box bg-base-200 p-3"
             >

@@ -5,6 +5,7 @@ import { evaluateLiveStitchOperations, type EvaluatedLiveStitchOperation, type L
 
 const reflectedTechnique: Partial<Record<LiveStitchTechnique, LiveStitchTechnique>> = {
   M1L: 'M1R', M1R: 'M1L', SSK: 'K2tog', K2tog: 'SSK', YO: 'YO',
+  M1LP: 'M1RP', M1RP: 'M1LP', CDD: 'CDD', 'k tbl': 'k tbl', 'p tbl': 'p tbl',
 }
 
 export interface LiveMirrorRow {
@@ -55,7 +56,8 @@ function reflectRow(entries: EvaluatedLiveStitchOperation[], mode: LiveMirrorMod
   const reflectedSteps = steps.reverse().flatMap(({ operation, incoming, start, cursor: end }): ReflectedStep[] => {
     const { kind, quantity, technique } = operation
     const counterpart = technique && reflectedTechnique[technique]
-    const reflected = counterpart && !operation.stitchRule && !techniqueOverride(counterpart, legend) ? counterpart : undefined
+    const reflected = counterpart && !operation.stitchRule && !techniqueOverride(counterpart, legend)
+      && !legend?.some(entry => !entry.builtIn && entry.abbreviation === counterpart.toUpperCase()) ? counterpart : undefined
     if ((technique && !reflected) || kind === 'custom' || (!technique && (kind === 'increase' || kind === 'decrease')) || start === undefined) review = true
     const mirrored = reflected ? { ...operation, technique: reflected } : operation
     if (start === undefined) return [{ operation: mirrored }]

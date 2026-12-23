@@ -5,7 +5,8 @@ import type { EvaluatedLiveStitchOperation } from './stitchCounts'
 import { techniqueRule } from './liveLegend'
 
 export const MAX_SHAPING_CHANGES = 100
-export const shapingTechniques = Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]
+export const shapingTechniques = (Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[])
+  .filter(technique => LIVE_STITCH_TECHNIQUES[technique].kind !== 'work')
 export type ShapingMode = 'flat' | 'circular'
 
 export interface ShapingChange {
@@ -33,8 +34,8 @@ export function readShapingChanges(entries: readonly EvaluatedLiveStitchOperatio
   return changes
 }
 
-function isMakeOne(technique: LiveStitchTechnique) {
-  return technique === 'M1L' || technique === 'M1R'
+export function isMakeOne(technique: LiveStitchTechnique) {
+  return technique === 'M1L' || technique === 'M1R' || technique === 'M1LP' || technique === 'M1RP'
 }
 
 function checkCount(incoming: number, count: number) {

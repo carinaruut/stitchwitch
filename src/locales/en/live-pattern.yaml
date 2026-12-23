@@ -293,6 +293,13 @@ livePattern:
   legend:
     title: Stitch legend
     builtIn: Built-in abbreviations
+    groups:
+      custom: Custom stitches
+      stitches: Stitches
+      increases: Increases
+      decreases: Decreases
+      other: Cast-on, bind-off, transfers, and markers
+      reference: Pattern terms · reference only
     defaults:
       knit: Knit the specified number of stitches.
       purl: Purl the specified number of stitches.
@@ -310,8 +317,37 @@ livePattern:
       SKP: Slip one stitch knitwise, knit the next stitch, then pass the slipped stitch over the knitted stitch. This decreases by one stitch.
       K2tog: Knit two stitches together to decrease by one.
       P2tog: Purl two stitches together to decrease by one.
+      k_tbl: Knit through the back loop instead of the front loop. The stitch count stays the same.
+      p_tbl: Purl through the back loop instead of the front loop. The stitch count stays the same.
+      sl1k: Insert the right needle as if to knit and move one stitch to it without working the stitch.
+      sl1p: Insert the right needle as if to purl and move one stitch to it without working the stitch.
+      PFB: Purl through the front, then the back of the same stitch before dropping it from the left needle. Adds one stitch.
+      KFBF: Knit through the front, back, then front of the same stitch before dropping it from the left needle. Adds two stitches.
+      M1LP: Lift the strand between stitches from front to back and purl through its back loop. Adds one left-leaning stitch.
+      M1RP: Lift the strand between stitches from back to front and purl through its front loop. Adds one right-leaning stitch.
+      k2tog_tbl: Knit two stitches together through their back loops. Two stitches become one. Also written k2tog-tbl.
+      p2tog_tbl: Purl two stitches together through their back loops. Two stitches become one. Also written p2tog-tbl.
+      SSP: Slip two stitches knitwise, one at a time. Return them to the left needle and purl them together through the back loops. Removes one stitch.
+      k3tog: Knit three stitches together as one. Removes two stitches.
+      p3tog: Purl three stitches together as one. Removes two stitches.
+      CDD: Slip two stitches together knitwise, knit the next stitch, then pass both slipped stitches over it together. Removes two stitches and centers the decrease. Also written S2KP2.
+      PM: Place a stitch marker on the right needle. The stitch count stays the same.
+      SM: Move the marker from the left needle to the right needle. The stitch count stays the same.
+      RM: Take the marker off the needle. The stitch count stays the same.
+      tbl: Through the back loop or loops. Insert the working needle through the back leg of each stitch named in the instruction.
+      tfl: Through the front loop or loops. For conventionally mounted stitches this is the usual direction. You can also write it explicitly, as in k2tog tfl.
+      RS: Right side. The side intended to face out on the finished piece.
+      WS: Wrong side. The side intended to face in on the finished piece.
+      wyif: With yarn in front. Hold the working yarn on the side facing you while following the instruction.
+      wyib: With yarn in back. Hold the working yarn on the side facing away from you while following the instruction.
+      rep: Repeat the indicated instruction or sequence.
+      rnd: Round. One pass around the work when knitting in the round.
+      stockinette: Stockinette stitch. Knit right-side rows and purl wrong-side rows when working flat, or knit every round when working in the round.
+      wrapAndTurn: Wrap the next stitch with the working yarn, then turn the work before the end of the row. When you reach the wrap again, follow the pattern to work it together with its stitch.
+      DS: Double stitch for German short rows. After turning, hold the yarn in front and slip the first stitch purlwise. Pull the yarn up and over the right needle until two legs show. They count as one stitch. When you reach them again, knit or purl both legs together as one.
     intro: Edit a built-in abbreviation or add your own, then use it in row instructions and repeats.
     fixedRule: The number you type in a row controls how many stitches this instruction works. You can edit its description here.
+    referenceHint: This term is a reference for reading patterns. You can edit its description here.
     resetDefaults: Reset to default
     resetHint: Restore the built-in descriptions and stitch counts. Your custom abbreviations will be kept.
     abbreviation: Abbreviation

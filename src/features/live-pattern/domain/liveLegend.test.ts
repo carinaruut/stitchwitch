@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asLiveProject, createLiveProject, restartLiveProject, withActiveLivePart } from './liveProject'
-import { asLiveLegendFile } from './liveLegend'
+import { asLiveLegendFile, defaultLegendGroups } from './liveLegend'
 import { previewLegendTotals, withLiveLegend } from './legendPreview'
 import { parseRowNotation } from './rowNotation'
 
@@ -24,6 +24,20 @@ describe('Live Pattern stitch legends', () => {
     }] })
     expect(restored.legend?.[0]).toMatchObject({ abbreviation: 'SKP', builtIn: true })
     expect(restored.parts[0]?.stitchOperations[0]).toMatchObject({ technique: 'SKP', quantity: 1, stitchRule: { consumes: 3, delta: -2 } })
+  })
+
+  it('keeps an existing custom rule when its name becomes a default stitch', () => {
+    const custom = { ...sd, abbreviation: 'PFB' }
+    const project = createLiveProject({ name: 'Glove', castOnStitches: 10 })
+    const restored = asLiveProject({ ...project, version: 4, legend: [custom], parts: [{
+      ...project.parts[0], stitchOperations: [{ row: 1, kind: 'custom', abbreviation: 'PFB', quantity: 3, delta: -2, position: { from: 'sequence' } }],
+      mirror: { overrides: [{ row: 1, notation: 'k7, PFB' }] },
+    }] })
+    expect(restored.legend).toEqual([custom])
+    expect(restored.parts[0]?.stitchOperations[0]).toMatchObject({ kind: 'custom', abbreviation: 'PFB', quantity: 3, delta: -2 })
+    expect(parseRowNotation('pfb', 1, undefined, restored.legend)[0]).toMatchObject({ kind: 'custom', abbreviation: 'PFB', quantity: 3, delta: -2 })
+    expect(defaultLegendGroups(key => key, restored.legend).flatMap(group => group.entries)).not.toContainEqual(expect.objectContaining({ abbreviation: 'PFB' }))
+    expect(() => withLiveLegend(withActiveLivePart(restored, { stitchOperations: [] }), [])).toThrow()
   })
 
   it('applies custom repeats, recalculates downstream counts and retains the legend in a replayed backup', () => {

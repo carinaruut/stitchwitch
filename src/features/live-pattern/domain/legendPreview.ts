@@ -1,10 +1,26 @@
 import type { LiveLegendEntry, LiveProject } from '../../../types/livePattern'
+import { appError } from '../../../utils/appError'
+import { asLiveLegend } from './liveLegend'
 import { asLiveProject } from './liveProject'
 import { buildLiveMirror } from './mirror'
+import { parseRowNotation } from './rowNotation'
 import { evaluateLiveStitchOperations } from './stitchCounts'
 
 export function withLiveLegend(project: LiveProject, legend: LiveLegendEntry[]) {
-  return asLiveProject({ ...project, version: 4, legend })
+  const entries = asLiveLegend(legend)
+  const nextCustom = new Set(entries.filter(entry => !entry.builtIn).map(entry => entry.abbreviation))
+  const removed = new Set(project.legend?.filter(entry => !entry.builtIn && !nextCustom.has(entry.abbreviation)).map(entry => entry.abbreviation))
+  if (removed.size) {
+    // A mirror-only use could otherwise silently switch to a new built-in with the same spelling.
+    for (const part of project.parts) {
+      for (const { row, notation } of part.mirror?.overrides ?? []) {
+        if (parseRowNotation(notation, row, undefined, project.legend).some(step => step.abbreviation && removed.has(step.abbreviation))) {
+          throw appError('liveProject.legendUnknown')
+        }
+      }
+    }
+  }
+  return asLiveProject({ ...project, version: 4, legend: entries })
 }
 
 function totals(project: LiveProject) {

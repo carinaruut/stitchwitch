@@ -293,6 +293,13 @@ livePattern:
   legend:
     title: Silmuste legend
     builtIn: Sisseehitatud lühendid
+    groups:
+      custom: Sinu lühendid
+      stitches: Silmusevõtted
+      increases: Kasvatamised
+      decreases: Kahandamised
+      other: Loomine, mahakudumine, ootele tõstmine ja silmusemärkijad
+      reference: Mustrijuhendi mõisted · ainult selgitused
     defaults:
       knit: Koo märgitud arv silmuseid parempidi.
       purl: Koo märgitud arv silmuseid pahempidi.
@@ -310,8 +317,37 @@ livePattern:
       SKP: Tõsta üks silmus parempidise võttega kudumata üle, koo järgmine silmus parempidi ja tõsta kudumata silmus üle kootud silmuse. Nii kahandad ühe silmuse.
       K2tog: Koo kaks silmust parempidi kokku, et kahandada üks silmus.
       P2tog: Koo kaks silmust pahempidi kokku, et kahandada üks silmus.
+      k_tbl: Koo silmus parempidi läbi tagumise aasa, mitte läbi eesmise. Silmuste arv ei muutu.
+      p_tbl: Koo silmus pahempidi läbi tagumise aasa, mitte läbi eesmise. Silmuste arv ei muutu.
+      sl1k: Pista parem varras silmusesse nagu parempidi kududes ja tõsta silmus kudumata paremale vardale.
+      sl1p: Pista parem varras silmusesse nagu pahempidi kududes ja tõsta silmus kudumata paremale vardale.
+      PFB: Koo sama silmus pahempidi esmalt läbi eesmise ja siis läbi tagumise aasa. Alles siis lase silmus vasakult vardalt maha. Lisandub üks silmus.
+      KFBF: Koo sama silmus parempidi läbi eesmise, tagumise ja uuesti eesmise aasa. Alles siis lase silmus vasakult vardalt maha. Lisandub kaks silmust.
+      M1LP: Tõsta silmuste vaheline lõng eest taha vasakule vardale ja koo see tagumisest aasast pahempidi läbi. Lisandub üks vasakule kaldu silmus.
+      M1RP: Tõsta silmuste vaheline lõng tagant ette vasakule vardale ja koo see eesmisest aasast pahempidi läbi. Lisandub üks paremale kaldu silmus.
+      k2tog_tbl: Koo kaks silmust läbi tagumiste aasade parempidi kokku. Kahest silmusest saab üks. Kirjutatakse ka k2tog-tbl.
+      p2tog_tbl: Koo kaks silmust läbi tagumiste aasade pahempidi kokku. Kahest silmusest saab üks. Kirjutatakse ka p2tog-tbl.
+      SSP: Tõsta kaks silmust ükshaaval parempidise võttega kudumata üle. Tõsta need tagasi vasakule vardale ja koo läbi tagumiste aasade pahempidi kokku. Silmuste arv väheneb ühe võrra.
+      k3tog: Koo kolm silmust parempidi üheks silmuseks kokku. Silmuste arv väheneb kahe võrra.
+      p3tog: Koo kolm silmust pahempidi üheks silmuseks kokku. Silmuste arv väheneb kahe võrra.
+      CDD: Tõsta kaks silmust korraga kudumata üle, nagu kooksid need parempidi kokku. Koo järgmine silmus parempidi ja tõsta mõlemad kudumata silmused korraga üle kootud silmuse. Tekib keskele jääv kahekordne kahandus. Kirjutatakse ka S2KP2.
+      PM: Pane silmusemärkija paremale vardale. Silmuste arv ei muutu.
+      SM: Tõsta silmusemärkija vasakult vardalt paremale. Silmuste arv ei muutu.
+      RM: Eemalda silmusemärkija vardalt. Silmuste arv ei muutu.
+      tbl: Läbi tagumise aasa. Pista töövarras läbi iga juhises nimetatud silmuse tagumise aasa.
+      tfl: Läbi eesmise aasa. Tavapäraselt vardal asetsevaid silmuseid kootakse enamasti läbi eesmise aasa. Seda saab ka eraldi märkida, näiteks k2tog tfl.
+      RS: Töö parem pool ehk valmis kudumi väljapoole jääv külg.
+      WS: Töö pahem pool ehk valmis kudumi sissepoole jääv külg.
+      wyif: Lõng töö ees. Juhist järgides hoia töölõnga enda poole jääval küljel.
+      wyib: Lõng töö taga. Juhist järgides hoia töölõnga endast eemale jääval küljel.
+      rep: Korda märgitud juhist või võtete järjestust.
+      rnd: Ring. Ringis kududes üks täisring ümber töö.
+      stockinette: Parempidine kude. Edasi-tagasi kududes koo paremal pool parempidi ja pahemal pool pahempidi. Ringis koo kõik ringid parempidi.
+      wrapAndTurn: Vii töölõng ümber järgmise silmuse ja pööra töö enne rea lõppu. Kui jõuad mähitud silmuseni uuesti, koo mähis mustrijuhendi järgi koos silmusega läbi.
+      DS: Topeltsilmus saksa lühendatud ridade jaoks. Pärast töö pööramist hoia lõnga töö ees ja tõsta esimene silmus pahempidise võttega kudumata paremale vardale. Tõmba lõng üles ja üle parema varda, kuni silmuse kaks haru on näha. Need loetakse üheks silmuseks. Kui jõuad nendeni uuesti, koo mõlemad harud koos ühe silmusena, parempidi või pahempidi.
     intro: Muuda sisseehitatud lühendeid või lisa enda omi ning kasuta neid reajuhistes ja kordustes.
     fixedRule: Selle juhise silmuste arvu määrab reajuhises sisestatud arv. Siin saad muuta kirjeldust.
+    referenceHint: See mõiste aitab mustrijuhendit lugeda. Siin saad selle kirjeldust muuta.
     resetDefaults: Taasta vaikeseaded
     resetHint: Taasta sisseehitatud lühendite kirjeldused ja silmuste arvud. Sinu enda lühendid jäävad alles.
     abbreviation: Lühend

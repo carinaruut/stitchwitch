@@ -2,7 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveLegendEntry } from '../../../types/livePattern'
-import { defaultLegendMeanings } from '../domain/liveLegend'
+import { defaultLegendGroups } from '../domain/liveLegend'
 
 const props = defineProps<{ legend?: readonly LiveLegendEntry[] }>()
 const { t } = useI18n({ useScope: 'global' })
@@ -13,10 +13,10 @@ const focused = ref(false)
 const pinned = ref(false)
 const dismissed = ref(false)
 const showHint = computed(() => !dismissed.value && (hovered.value || focused.value || pinned.value))
-const entries = computed(() => [
-  ...defaultLegendMeanings(t, undefined, props.legend),
-  ...(props.legend?.filter(entry => !entry.builtIn) ?? []),
-])
+const groups = computed(() => [
+  { key: 'custom', entries: props.legend?.filter(entry => !entry.builtIn) ?? [] },
+  ...defaultLegendGroups(t, props.legend),
+].filter(group => group.entries.length))
 
 function hoverHint(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return
@@ -83,19 +83,28 @@ function escapeHint(event: KeyboardEvent) {
       <summary class="min-h-11 cursor-pointer rounded-box px-3 py-3 font-semibold">
         {{ t('livePattern.legend.title') }}
       </summary>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 border-t border-base-300 p-3 wrap-anywhere">
-        <template
-          v-for="entry in entries"
-          :key="entry.abbreviation"
-        >
-          <dt class="font-mono font-semibold">
-            {{ entry.abbreviation }}
-          </dt>
-          <dd class="whitespace-pre-wrap">
-            {{ entry.description }}
-          </dd>
-        </template>
-      </dl>
+      <section
+        v-for="group in groups"
+        :key="group.key"
+        class="space-y-2 border-t border-base-300 p-3"
+      >
+        <h3 class="font-semibold">
+          {{ t(`livePattern.legend.groups.${group.key}`) }}
+        </h3>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 wrap-anywhere">
+          <template
+            v-for="entry in group.entries"
+            :key="entry.abbreviation"
+          >
+            <dt class="font-mono font-semibold">
+              {{ entry.abbreviation }}
+            </dt>
+            <dd class="whitespace-pre-wrap">
+              {{ entry.description }}
+            </dd>
+          </template>
+        </dl>
+      </section>
     </details>
   </div>
 </template>

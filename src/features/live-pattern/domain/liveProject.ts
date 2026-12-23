@@ -122,10 +122,11 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
     ids.add(id)
     const clean: LiveStitchOperation = { id, row, kind, quantity }
     const rawTechnique = legacySkp ? 'SKP' : operation.technique
-    if (rawTechnique !== undefined) {
+    if (rawTechnique !== undefined || kind === 'work') {
       if (typeof rawTechnique !== 'string' || !Object.hasOwn(LIVE_STITCH_TECHNIQUES, rawTechnique)) throw appError('liveProject.stitchOperations')
       const technique = rawTechnique as LiveStitchTechnique
       if (LIVE_STITCH_TECHNIQUES[technique].kind !== kind) throw appError('liveProject.stitchOperations')
+      if (legend.some(entry => !entry.builtIn && entry.abbreviation === technique.toUpperCase())) throw appError('liveProject.legendDuplicate', { abbreviation: technique })
       clean.technique = technique
       const rule = techniqueOverride(technique, legend)
       if (rule) clean.stitchRule = rule
