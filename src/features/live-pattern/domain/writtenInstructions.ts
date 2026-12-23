@@ -78,7 +78,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
       return notation(entry)
     })
     const compact = ordinaryNotes && tokens.every(token => token !== undefined)
-    const shaped = steps.some(({ operation }) => ['increase', 'decrease', 'castOn', 'castOff'].includes(operation.kind)
+    const shaped = steps.some(({ operation }) => ['increase', 'decrease', 'castOn', 'castOff', 'instruction'].includes(operation.kind)
       || Boolean(operation.stitchRule?.delta)
       || (operation.kind === 'custom' && operation.delta !== 0))
     const transfers = steps.some(({ operation }) => operation.kind === 'hold' || operation.kind === 'resume')

@@ -62,7 +62,7 @@ export function isNamedTechnique(token: string): token is LiveStitchTechnique {
 }
 
 export function isReferenceTerm(abbreviation: string) {
-  return groups.reference.some(([, term]) => term === abbreviation)
+  return groups.reference.some(([, term]) => term.toLowerCase() === abbreviation.toLowerCase())
 }
 
 export function techniqueRule(technique: LiveStitchTechnique, legend?: readonly LiveLegendEntry[]) {

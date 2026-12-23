@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LiveLegendEntry } from '../../../types/livePattern'
+import { MAX_LIVE_STITCHES, type LiveLegendEntry } from '../../../types/livePattern'
 import { defaultLegendGroups } from '../domain/liveLegend'
 
-const props = defineProps<{ legend?: readonly LiveLegendEntry[] }>()
+const props = defineProps<{ legend?: readonly LiveLegendEntry[]; missing?: readonly string[]; manual?: boolean }>()
+const total = defineModel<number | string>('total', { required: true })
 const { t } = useI18n({ useScope: 'global' })
 const inputId = useId()
 const hintId = useId()
+const manualId = useId()
 const hovered = ref(false)
 const focused = ref(false)
 const pinned = ref(false)
@@ -79,6 +81,34 @@ function escapeHint(event: KeyboardEvent) {
       </span>
     </div>
     <slot :input-id="inputId" />
+    <div aria-live="polite">
+      <p
+        v-if="missing?.length"
+        class="text-sm wrap-anywhere"
+      >
+        {{ t('livePattern.stitches.missingLegend', { terms: missing.join(', ') }) }}
+      </p>
+    </div>
+    <label
+      v-if="manual"
+      class="app-field mt-2"
+    >
+      <span class="app-field-label">{{ t('livePattern.stitches.manualTotal') }}</span>
+      <input
+        v-model.number="total"
+        class="input w-full"
+        type="number"
+        min="0"
+        :max="MAX_LIVE_STITCHES"
+        step="1"
+        required
+        :aria-describedby="manualId"
+      >
+      <span
+        :id="manualId"
+        class="text-sm text-base-content/70"
+      >{{ t('livePattern.stitches.manualTotalHint') }}</span>
+    </label>
     <details class="mt-2 rounded-box border border-base-300 bg-base-200/50 text-sm">
       <summary class="min-h-11 cursor-pointer rounded-box px-3 py-3 font-semibold">
         {{ t('livePattern.legend.title') }}

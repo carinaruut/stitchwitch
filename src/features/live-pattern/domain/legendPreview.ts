@@ -13,8 +13,8 @@ export function withLiveLegend(project: LiveProject, legend: LiveLegendEntry[]) 
   if (removed.size) {
     // A mirror-only use could otherwise silently switch to a new built-in with the same spelling.
     for (const part of project.parts) {
-      for (const { row, notation } of part.mirror?.overrides ?? []) {
-        if (parseRowNotation(notation, row, undefined, project.legend).some(step => step.abbreviation && removed.has(step.abbreviation))) {
+      for (const { row, notation, manualTotal } of part.mirror?.overrides ?? []) {
+        if (manualTotal === undefined && parseRowNotation(notation, row, undefined, project.legend).some(step => step.abbreviation && removed.has(step.abbreviation))) {
           throw appError('liveProject.legendUnknown')
         }
       }

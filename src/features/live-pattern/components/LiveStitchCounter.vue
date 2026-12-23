@@ -2,12 +2,12 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppModal from '../../../shared/ui/AppModal.vue'
-import { MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
+import { MAX_LIVE_MIRROR_NOTATION_LENGTH, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, type LiveStitchOperation } from '../../../types/livePattern'
 import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLiveStitches } from '../composables/useLiveStitches'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
-import { formatRowNotation, parseRowNotation, reformatRowNotation, rowNotationToken, updateExpandedRows } from '../domain/rowNotation'
+import { formatRowNotation, manualRowInstruction, readRowInstructions, reformatRowNotation, rowNotationToken, updateExpandedRows, validManualTotal } from '../domain/rowNotation'
 import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
@@ -53,6 +53,7 @@ const castOn = ref(0)
 const castOnNote = ref('')
 const form = reactive({ number: 1, text: '', note: '', groupRepeats: true })
 const initialNotation = ref('')
+const manualTotal = ref<number | string>('')
 
 function isRowNote(operation: LiveStitchOperation) {
   return operation.kind === 'note' && (!operation.position || operation.position.from === 'sequence')
@@ -68,25 +69,29 @@ function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>, ex
   }
   return Array.from(groups, ([number, entries]) => {
     const steps = entries.map(entry => entry.operation).filter(operation => operation.kind !== 'note')
+    const manual = steps.find(operation => operation.kind === 'instruction')
     const tokens = steps.map(rowNotationToken)
     const knitAll = steps.length === 1 && steps[0]?.kind === 'knitToLast' && steps[0].quantity === 0 && tokens[0] !== undefined
     const editable = entries.every(({ operation }) => isRowNote(operation) || (rowNotationToken(operation) !== undefined && !operation.note))
     const remaining = entries[0]!.incoming - entries.reduce((worked, entry) => worked + (entry.cursor - (entry.start ?? entry.cursor)), 0)
     return {
-      number, entries, steps, editable, remaining,
+      number, entries, steps, editable, remaining, manual,
       notation: knitAll && entries[0]!.incoming > 0 ? `k${entries[0]!.incoming}`
         : tokens.every(token => token !== undefined) ? formatRowNotation(tokens as string[], !expanded.has(number)) : '',
       knitAll,
       after: entries.at(-1)!.after.active,
       held: entries.at(-1)!.after.held,
       transfers: steps.some(operation => operation.kind === 'hold' || operation.kind === 'resume'),
-      partial: remaining > 0 && entries.some(entry => entry.operation.position?.from === 'sequence'),
+      partial: !manual && remaining > 0 && entries.some(entry => entry.operation.position?.from === 'sequence'),
     }
   })
 }
 
 const rows = computed(() => groupRows(stitches.timeline.value).reverse())
 const editingRow = computed(() => rows.value.find(row => row.number === form.number))
+const draftInstructions = computed(() => form.text.trim() ? readRowInstructions(form.text, form.number, undefined, project.value.legend) : undefined)
+const useManualTotal = computed(() => !!draftInstructions.value && (draftInstructions.value.manual
+  || (!!editingRow.value?.manual && form.text.trim() === initialNotation.value)))
 const incoming = computed(() => {
   const entries = stitches.timeline.value
   return entries.find(entry => entry.operation.row >= form.number)?.before.active
@@ -101,13 +106,18 @@ const rowDraft = computed(() => {
   if (!rowEditorOpen.value) return undefined
   try {
     const old = editingRow.value
-    if (!old && !form.text.trim() && !form.note.trim()) return undefined
-    const replaceSteps = old?.editable !== false && form.text.trim() !== initialNotation.value
+    if (!old && !draftInstructions.value?.operations.length && !useManualTotal.value && !form.note.trim()) return undefined
+    const total = manualTotal.value
+    if (useManualTotal.value && !validManualTotal(total)) return undefined
+    const replaceSteps = old?.editable !== false && (form.text.trim() !== initialNotation.value
+      || (useManualTotal.value && old?.manual?.quantity !== total))
     const replaceNote = form.note !== existingNote()
     const operations = part.value.stitchOperations.filter(operation => operation.row !== form.number
       || (isRowNote(operation) ? !replaceNote : !replaceSteps))
     if (replaceSteps && form.text.trim()) {
-      operations.push(...parseRowNotation(form.text, form.number, undefined, project.value.legend).map((step, index) => ({
+      const steps = useManualTotal.value && validManualTotal(total) ? [manualRowInstruction(form.text, form.number, total)]
+        : draftInstructions.value?.operations ?? []
+      operations.push(...steps.map((step, index) => ({
         ...step, id: old?.steps[index]?.id ?? crypto.randomUUID(),
       })))
     }
@@ -128,6 +138,7 @@ function openRow(number: number) {
   form.groupRepeats = !part.value.expandedRows?.includes(number)
   form.text = editingRow.value?.notation ?? ''
   initialNotation.value = form.text
+  manualTotal.value = editingRow.value?.manual?.quantity ?? ''
   form.note = existingNote()
   saveError.value = ''
   shapingOpen.value = false
@@ -136,6 +147,7 @@ function openRow(number: number) {
 
 function toggleRepeats(event: Event) {
   form.groupRepeats = (event.target as HTMLInputElement).checked
+  if (useManualTotal.value) return
   const reformat = (text: string) => reformatRowNotation(text, form.number, form.groupRepeats, project.value.legend)
   form.text = reformat(form.text)
   initialNotation.value = reformat(initialNotation.value)
@@ -285,7 +297,7 @@ function instruction(operation: LiveStitchOperation) {
           <div class="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
             <p
               v-if="row.steps.length"
-              class="break-words"
+              class="whitespace-pre-wrap break-words"
             >
               {{ row.knitAll && row.after === 0 ? '' : `${row.notation || row.steps.map(instruction).join(', ')} — ` }}{{ row.transfers
                 ? t('livePattern.written.transferTotal', { active: n(row.after, 'integer'), held: n(row.held, 'integer') })
@@ -418,7 +430,10 @@ function instruction(operation: LiveStitchOperation) {
       <LiveRowInstructionsField
         v-if="editingRow?.editable !== false"
         v-slot="{ inputId }"
+        v-model:total="manualTotal"
         :legend="project.legend"
+        :missing="draftInstructions?.missing"
+        :manual="useManualTotal"
       >
         <textarea
           :id="inputId"
@@ -426,6 +441,7 @@ function instruction(operation: LiveStitchOperation) {
           v-model="form.text"
           class="textarea textarea-bordered w-full"
           rows="3"
+          :maxlength="MAX_LIVE_MIRROR_NOTATION_LENGTH"
           autofocus
           placeholder="k3, M1L, k3, M1R, k5, YO"
         />
@@ -447,7 +463,7 @@ function instruction(operation: LiveStitchOperation) {
         {{ t('livePattern.stitches.groupRepeats') }}
       </label>
       <button
-        v-if="editingRow?.editable !== false && incoming > 0"
+        v-if="editingRow?.editable !== false && incoming > 0 && !useManualTotal"
         ref="shapingButton"
         type="button"
         class="btn btn-outline min-h-11 self-start"

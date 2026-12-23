@@ -8,7 +8,7 @@ import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { buildLiveMirror, type LiveMirrorRow } from '../domain/mirror'
-import { formatRowNotation, parseRowNotation, reformatRowNotation, rowNotationToken, updateExpandedRows } from '../domain/rowNotation'
+import { formatRowNotation, parseRowNotation, readRowInstructions, reformatRowNotation, rowNotationToken, updateExpandedRows, validManualTotal } from '../domain/rowNotation'
 import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { liveInstructionFormatter } from '../domain/writtenInstructions'
@@ -27,6 +27,7 @@ const rows = computed(() => shown.value ? buildLiveMirror(part.value, project.va
 const editing = ref<number>()
 const notation = ref('')
 const initialNotation = ref('')
+const manualTotal = ref<number | string>('')
 const groupRepeats = ref(true)
 const notationInput = ref<HTMLTextAreaElement | null>(null)
 const shapingButton = ref<HTMLButtonElement | null>(null)
@@ -36,6 +37,10 @@ const editorError = ref('')
 const actionError = ref('')
 const removing = ref(false)
 const editingRow = computed(() => rows.value.find(row => row.number === editing.value))
+const draftInstructions = computed(() => editing.value !== undefined && notation.value.trim()
+  ? readRowInstructions(notation.value, editing.value, undefined, project.value.legend) : undefined)
+const useManualTotal = computed(() => !!draftInstructions.value && (draftInstructions.value.manual || !editingRow.value?.before
+  || (editingRow.value.manualTotal !== undefined && notation.value.trim() === initialNotation.value)))
 const formatter = liveInstructionFormatter(t, count => n(count, 'integer'))
 const expandedRows = computed(() => new Set(part.value.expandedRows))
 
@@ -79,6 +84,7 @@ function mirrorNotation(row: LiveMirrorRow) {
 function edit(row: LiveMirrorRow) {
   notation.value = mirrorNotation(row)
   initialNotation.value = notation.value
+  manualTotal.value = row.manualTotal ?? ''
   groupRepeats.value = !expandedRows.value.has(row.number)
   editorError.value = ''
   shapingOpen.value = false
@@ -87,7 +93,7 @@ function edit(row: LiveMirrorRow) {
 
 function toggleRepeats(event: Event) {
   groupRepeats.value = (event.target as HTMLInputElement).checked
-  if (editing.value === undefined) return
+  if (editing.value === undefined || useManualTotal.value) return
   const row = editing.value
   const reformat = (text: string) => reformatRowNotation(text, row, groupRepeats.value, project.value.legend)
   notation.value = reformat(notation.value)
@@ -130,9 +136,13 @@ function save(reset = false) {
   try {
     const mirror = part.value.mirror
     const overrides = mirror.overrides.filter(override => override.row !== row.number)
-    if (!reset && notation.value.trim() !== initialNotation.value) {
+    if (!reset && useManualTotal.value) {
+      if (!validManualTotal(manualTotal.value)) return
+      overrides.push({ row: row.number, notation: notation.value.trim(), manualTotal: manualTotal.value })
+    } else if (!reset && notation.value.trim() !== initialNotation.value) {
       const text = notation.value.trim()
       const operations = parseRowNotation(text, row.number, undefined, project.value.legend)
+      if (!operations.length) return
       if (row.before) evaluateLiveStitchOperations(row.before, operations)
       overrides.push({ row: row.number, notation: text })
     } else if (!reset && row.override !== undefined) {
@@ -341,7 +351,10 @@ function save(reset = false) {
     >
       <LiveRowInstructionsField
         v-slot="{ inputId }"
+        v-model:total="manualTotal"
         :legend="project.legend"
+        :manual="useManualTotal"
+        :missing="draftInstructions?.missing"
       >
         <textarea
           :id="inputId"
@@ -365,7 +378,7 @@ function save(reset = false) {
         {{ t('livePattern.stitches.groupRepeats') }}
       </label>
       <button
-        v-if="editingRow?.before && editingRow.before.active > 0"
+        v-if="editingRow?.before && editingRow.before.active > 0 && !useManualTotal"
         ref="shapingButton"
         class="btn btn-outline min-h-11 self-start"
         type="button"
@@ -403,6 +416,7 @@ function save(reset = false) {
         class="btn btn-secondary"
         type="submit"
         form="live-mirror-form"
+        :disabled="draftInstructions && !draftInstructions.operations.length && !useManualTotal"
       >
         {{ t('livePattern.mirror.save') }}
       </button>

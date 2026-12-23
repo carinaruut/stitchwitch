@@ -1,6 +1,6 @@
 import { LIVE_STITCH_TECHNIQUES, MAX_LIVE_STITCH_OPERATIONS, MAX_LIVE_STITCHES, type LiveLegendEntry, type LiveStitchOperation, type LiveStitchTechnique } from '../../../types/livePattern'
-import { appError } from '../../../utils/appError'
-import { techniqueOverride } from './liveLegend'
+import { AppError, appError } from '../../../utils/appError'
+import { isReferenceTerm, techniqueOverride } from './liveLegend'
 
 const techniques = new Map<string, LiveStitchTechnique>(
   (Object.keys(LIVE_STITCH_TECHNIQUES) as LiveStitchTechnique[]).map(key => [key.toLowerCase(), key]),
@@ -8,6 +8,38 @@ const techniques = new Map<string, LiveStitchTechnique>(
 techniques.set('s2kp2', 'CDD')
 
 export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STITCH_OPERATIONS, legend: readonly LiveLegendEntry[] = []): LiveStitchOperation[] {
+  return readNotation(text, row, limit, legend)
+}
+
+export function readRowInstructions(text: string, row: number, limit = MAX_LIVE_STITCH_OPERATIONS, legend: readonly LiveLegendEntry[] = []) {
+  const missing = new Map<string, string>()
+  let manual = false
+  const operations = readNotation(text, row, limit, legend, token => {
+    manual = true
+    const term = token.replace(/\s+/g, ' ')
+    if (!term || isReferenceTerm(term)) return
+    const modifier = /^(.*?)\s+(wyif|wyib)$/i.exec(term)
+    if (modifier) {
+      try {
+        parseRowNotation(modifier[1]!, row, 1, legend)
+        return
+      } catch { /* The instruction before the modifier is also unrecognized. */ }
+    }
+    const label = term.length > 64 ? `${term.slice(0, 63)}…` : term
+    missing.set(label.toLowerCase(), missing.get(label.toLowerCase()) ?? label)
+  })
+  return { operations, manual, missing: [...missing.values()] }
+}
+
+export function manualRowInstruction(text: string, row: number, total: number): LiveStitchOperation {
+  return { row, kind: 'instruction', quantity: total, text: text.trim(), position: { from: 'sequence' } }
+}
+
+export function validManualTotal(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= MAX_LIVE_STITCHES
+}
+
+function readNotation(text: string, row: number, limit: number, legend: readonly LiveLegendEntry[], onUnknown?: (token: string) => void): LiveStitchOperation[] {
   const operations: LiveStitchOperation[] = []
   const groups: string[] = []
   let bracket = false
@@ -22,13 +54,18 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
   }
   groups.push(text.slice(start).trim())
   for (const group of groups) {
+    if (!group) continue
     const repeat = /^\[([^\]]+)\]\s*[x×]\s*(\d+)$/i.exec(group)
     const times = repeat ? Number(repeat[2]) : 1
-    const tokens = repeat ? repeat[1]!.split(/\s*,\s*/) : [group]
-    if (!Number.isSafeInteger(times) || times < 1 || operations.length + times * tokens.length > limit) {
-      throw appError('liveProject.stitchOperations')
+    const tokens = repeat ? repeat[1]!.split(',').map(token => token.trim()).filter(Boolean) : [group]
+    if (!tokens.length) continue
+    const tooMany = !Number.isSafeInteger(times) || times < 1 || operations.length + times * tokens.length > limit
+    if (tooMany) {
+      if (!onUnknown) throw appError('liveProject.stitchOperations')
+      onUnknown(group)
+      continue
     }
-    const steps = tokens.map((token): LiveStitchOperation => {
+    const parseToken = (token: string): LiveStitchOperation => {
       const base = { row, position: { from: 'sequence' } as const }
       const castOn = /^(?:CO|cast\s+on)\s*(\d+)(?:\s+sts)?$/i.exec(token.trim())
       if (castOn) {
@@ -70,8 +107,17 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
         return { ...base, kind: LIVE_STITCH_TECHNIQUES[technique].kind, technique, quantity, ...(stitchRule && { stitchRule }) }
       }
       throw appError('liveProject.rowNotation', { token: token.trim().slice(0, 48) })
+    }
+    const steps = tokens.map(token => {
+      try {
+        return parseToken(token)
+      } catch (error) {
+        if (!onUnknown || !(error instanceof AppError) || error.translationKey !== 'errors.liveProject.rowNotation') throw error
+        onUnknown(token)
+      }
     })
-    for (let index = 0; index < times; index++) operations.push(...steps)
+    if (steps.some(step => !step)) continue
+    for (let index = 0; index < times; index++) operations.push(...steps as LiveStitchOperation[])
   }
   return operations
 }
@@ -79,6 +125,7 @@ export function parseRowNotation(text: string, row: number, limit = MAX_LIVE_STI
 export function rowNotationToken(operation: LiveStitchOperation): string | undefined {
   if (operation.position && operation.position.from !== 'sequence') return undefined
   const { kind, quantity, technique } = operation
+  if (kind === 'instruction') return operation.text
   if (kind === 'custom' && operation.abbreviation && operation.position) return operation.abbreviation
   if (kind === 'castOn' && operation.position) return `CO ${quantity}`
   if (kind === 'castOff' && operation.position) return `BO ${quantity}`

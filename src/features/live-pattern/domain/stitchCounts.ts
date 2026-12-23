@@ -21,7 +21,8 @@ function copyCounts(counts: LiveStitchCounts): LiveStitchCounts {
 
 export function applyLiveStitchOperation(counts: LiveStitchCounts, operation: LiveStitchOperation): LiveStitchCounts {
   const next = copyCounts(counts)
-  if (operation.stitchRule) next.active += operation.stitchRule.delta * operation.quantity
+  if (operation.kind === 'instruction') next.active = operation.quantity
+  else if (operation.stitchRule) next.active += operation.stitchRule.delta * operation.quantity
   else if (operation.technique) next.active += LIVE_STITCH_TECHNIQUES[operation.technique].delta * operation.quantity
   else if (operation.kind === 'increase' || operation.kind === 'castOn') next.active += operation.quantity
   else if (operation.kind === 'decrease' || operation.kind === 'castOff') next.active -= operation.quantity

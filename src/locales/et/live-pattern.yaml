@@ -193,6 +193,9 @@ livePattern:
     saveCastOn: Salvesta rida 0
     notation: Kudumisjuhis
     notationHelp: Kudumisjuhise abi
+    missingLegend: 'Legendist puudub: {terms}'
+    manualTotal: Aktiivseid silmuseid pärast seda rida
+    manualTotalHint: Sisesta rea lõpus aktiivsete silmuste arv. Järgmine rida algab selle arvuga.
     notationHint: 'Eralda sammud komadega. k30 tähendab 30 parempidist silmust, p5 viit pahempidist silmust ja [k1, YO] × 8 kordust. CO 8 loob vardale 8 uut silmust ja BO 8 koob 8 silmust maha. Kasuta hold 8, et tõsta 8 silmust abilõngale, ja resume 8, et need uuesti töösse võtta.'
     stitchTotal: '{count} s'
     rowStartsWith: 'Silmuseid rea alguses: {count}'

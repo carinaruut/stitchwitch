@@ -9,7 +9,7 @@ export const MAX_LIVE_STITCH_OPERATIONS = 10_000
 export const MAX_LIVE_MIRROR_NOTATION_LENGTH = 120_000
 export const MAX_LIVE_PROJECT_FILE_SIZE = 1_000_000
 
-export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'work', 'custom', 'note'] as const
+export const LIVE_STITCH_KINDS = ['increase', 'decrease', 'castOn', 'castOff', 'hold', 'resume', 'knit', 'purl', 'knitToLast', 'purlToLast', 'work', 'custom', 'note', 'instruction'] as const
 
 export const ADDITIONAL_LIVE_STITCH_TECHNIQUES = {
   'k tbl': { kind: 'work', consumes: 1, delta: 0 },
@@ -55,6 +55,7 @@ export interface LiveStitchOperation {
   technique?: LiveStitchTechnique
   position?: LiveStitchPosition
   note?: string
+  text?: string
   delta?: number
   abbreviation?: string
   stitchRule?: { consumes: number; delta: number }
@@ -85,6 +86,7 @@ export type LiveMirrorMode = 'flat' | 'circular'
 export interface LiveMirrorOverride {
   row: number
   notation: string
+  manualTotal?: number
 }
 
 export interface LiveProject {

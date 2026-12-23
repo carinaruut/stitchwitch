@@ -1,5 +1,5 @@
 import type { LiveLegendEntry, LiveMirrorMode, LivePart, LiveStitchOperation, LiveStitchTechnique } from '../../../types/livePattern'
-import { parseRowNotation } from './rowNotation'
+import { manualRowInstruction, parseRowNotation } from './rowNotation'
 import { techniqueOverride } from './liveLegend'
 import { evaluateLiveStitchOperations, type EvaluatedLiveStitchOperation, type LiveStitchCounts } from './stitchCounts'
 
@@ -15,6 +15,7 @@ export interface LiveMirrorRow {
   entries?: EvaluatedLiveStitchOperation[]
   before?: LiveStitchCounts
   override?: string
+  manualTotal?: number
   review: boolean
 }
 
@@ -93,21 +94,29 @@ export function buildLiveMirror(part: LivePart, legend?: readonly LiveLegendEntr
     if (entries) entries.push(entry)
     else originals.set(row, [entry])
   }
-  const overrides = new Map(mirror.overrides.map(({ row, notation }) => [row, notation]))
+  const overrides = new Map(mirror.overrides.map(override => [override.row, override]))
   const rows = [...new Set([...originals.keys(), ...overrides.keys()])].sort((a, b) => a - b)
   let counts: LiveStitchCounts | undefined = { active: part.castOnStitches, held: 0 }
+  let held = 0
   return rows.map(number => {
     const original = originals.get(number) ?? []
-    const override = overrides.get(number)
+    const correction = overrides.get(number)
+    const override = correction?.notation
+    const manualTotal = correction?.manualTotal
     const before = counts
     let operations: LiveStitchOperation[]
     let review = false
     if (override !== undefined) {
-      operations = parseRowNotation(override, number, undefined, legend)
+      operations = manualTotal === undefined ? parseRowNotation(override, number, undefined, legend)
+        : [manualRowInstruction(override, number, manualTotal)]
       // Corrections replace the stitch instructions, not the original's notes.
       for (const { operation } of original) {
         if (operation.note) operations.push({ row: number, kind: 'note', quantity: 1, note: operation.note })
       }
+    } else if (original.some(entry => entry.operation.kind === 'instruction')) {
+      // The original's text is useful as a starting point, but its total isn't a mirror calculation.
+      counts = undefined
+      return { number, original, operations: original.map(entry => entry.operation), before, review: true }
     } else {
       let geometry = original
       if (before && original.length && before.active !== original[0]!.incoming) {
@@ -122,14 +131,18 @@ export function buildLiveMirror(part: LivePart, legend?: readonly LiveLegendEntr
       review ||= reflected.review
     }
     let entries: EvaluatedLiveStitchOperation[] | undefined
-    if (before) {
+    const incoming = before ?? (manualTotal !== undefined ? { active: 0, held } : undefined)
+    if (incoming) {
       try {
-        entries = evaluateLiveStitchOperations(before, operations)
+        entries = evaluateLiveStitchOperations(incoming, operations)
       } catch {
         counts = undefined
       }
-      if (entries?.length) counts = entries.at(-1)!.after
+      if (entries?.length) {
+        counts = entries.at(-1)!.after
+        held = counts.held
+      }
     }
-    return { number, original, override, operations, entries, before, review: review || !entries }
+    return { number, original, override, manualTotal, operations, entries, before, review: review || !entries }
   })
 }

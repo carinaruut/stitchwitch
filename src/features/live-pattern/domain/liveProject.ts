@@ -1,6 +1,6 @@
 import { LIVE_STITCH_KINDS, LIVE_STITCH_TECHNIQUES, MAX_LIVE_MIRROR_NOTATION_LENGTH, MAX_LIVE_PART_NOTE_LENGTH, MAX_LIVE_PARTS, MAX_LIVE_PROJECT_COMPLETED_ROWS, MAX_LIVE_PROJECT_FILE_SIZE, MAX_LIVE_PROJECT_NAME_LENGTH, MAX_LIVE_ROW_NOTE_LENGTH, MAX_LIVE_STITCHES, MAX_LIVE_STITCH_OPERATIONS, type LivePart, type LiveProject, type LiveStitchOperation, type LiveStitchOperationKind, type LiveStitchTechnique, type NewLiveProject } from '../../../types/livePattern'
 import { appError } from '../../../utils/appError'
-import { parseRowNotation } from './rowNotation'
+import { parseRowNotation, validManualTotal } from './rowNotation'
 import { evaluateLiveStitchOperations } from './stitchCounts'
 import { asLiveLegend, techniqueOverride } from './liveLegend'
 import type { LiveLegendEntry } from '../../../types/livePattern'
@@ -69,12 +69,15 @@ function asMirror(value: unknown, legend: LiveLegendEntry[]): LivePart['mirror']
   const overrides = value.overrides.map((item: unknown) => {
     if (!item || typeof item !== 'object' || !('row' in item) || !('notation' in item)) throw appError('liveProject.mirror')
     const { row, notation } = item
+    const manualTotal = 'manualTotal' in item ? item.manualTotal : undefined
     if (typeof row !== 'number' || !Number.isSafeInteger(row) || row < 1 || row > MAX_LIVE_PROJECT_COMPLETED_ROWS || seen.has(row)
       || typeof notation !== 'string' || notation.length > MAX_LIVE_MIRROR_NOTATION_LENGTH || !notation.trim()) throw appError('liveProject.mirror')
     seen.add(row)
     // Only validate syntax here. A correction can become incompatible with a later source edit.
-    remaining -= parseRowNotation(notation, row, remaining, legend).length
-    return { row, notation: notation.trim() }
+    if (manualTotal !== undefined && !validManualTotal(manualTotal)) throw appError('liveProject.mirror')
+    remaining -= manualTotal === undefined ? parseRowNotation(notation, row, remaining, legend).length : 1
+    if (remaining < 0) throw appError('liveProject.stitchOperations')
+    return { row, notation: notation.trim(), ...(manualTotal !== undefined && { manualTotal }) }
   })
   return { ...(mode !== undefined ? { mode } : {}), overrides: overrides.sort((a, b) => a.row - b.row) }
 }
@@ -101,6 +104,8 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
   const rawOperations = source.stitchOperations ?? []
   if (!Array.isArray(rawOperations) || rawOperations.length > MAX_LIVE_STITCH_OPERATIONS) throw appError('liveProject.stitchOperations')
   const ids = new Set<string>()
+  const manualRows = new Set<number>()
+  const countedRows = new Set<number>()
   const stitchOperations = rawOperations.map((value, index): LiveStitchOperation => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw appError('liveProject.stitchOperations')
     const operation = value as Record<string, unknown>
@@ -116,7 +121,7 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
       || (operation.row as number) < 1
       || (operation.row as number) > MAX_LIVE_PROJECT_COMPLETED_ROWS
        || !Number.isSafeInteger(quantity)
-      || quantity < (kind === 'custom' || kind === 'knitToLast' || kind === 'purlToLast' ? 0 : 1)
+       || quantity < (kind === 'custom' || kind === 'knitToLast' || kind === 'purlToLast' || kind === 'instruction' ? 0 : 1)
        || quantity > MAX_LIVE_STITCHES
       || !LIVE_STITCH_KINDS.includes(kind)) throw appError('liveProject.stitchOperations')
     ids.add(id)
@@ -144,6 +149,15 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
       if (operation.note.trim()) clean.note = operation.note.trim()
     }
     if (kind === 'note' && !clean.note) throw appError('liveProject.stitchOperations')
+    if (kind === 'instruction') {
+      if (typeof operation.text !== 'string' || !operation.text.trim() || operation.text.length > MAX_LIVE_MIRROR_NOTATION_LENGTH
+        || clean.position?.from !== 'sequence' || manualRows.has(row) || countedRows.has(row)) throw appError('liveProject.stitchOperations')
+      clean.text = operation.text.trim()
+      manualRows.add(row)
+    } else if (kind !== 'note') {
+      if (manualRows.has(row)) throw appError('liveProject.stitchOperations')
+      countedRows.add(row)
+    }
     if (kind === 'custom') {
       if (definition && !clean.position) throw appError('liveProject.stitchOperations')
       const delta = definition?.delta ?? operation.delta as number
