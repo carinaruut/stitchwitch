@@ -421,9 +421,9 @@ test('previews and copies individually positioned shaping changes into a row dra
   await dialog.getByRole('textbox', { name: 'Row note (optional)' }).fill('Keep this note.')
   await openHelper.click()
   await dialog.getByRole('spinbutton', { name: 'Number of changes' }).fill('4')
-  await expect(dialog.getByText('k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('[k4, M1L] × 4, k4', { exact: true })).toBeVisible()
   await dialog.getByRole('combobox', { name: 'Knitting mode' }).selectOption('circular')
-  await expect(dialog.getByText('k2, M1L, k5, M1L, k5, M1L, k5, M1L, k3', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('k2, [M1L, k5] × 3, M1L, k3', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('checkbox', { name: 'Keep first and last stitches plain' })).toBeHidden()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(instructions).toHaveValue('k20')
@@ -435,7 +435,7 @@ test('previews and copies individually positioned shaping changes into a row dra
   await expect(copy).toBeDisabled()
   await dialog.getByRole('combobox', { name: 'Change 1 technique' }).selectOption('YO')
   await dialog.getByRole('combobox', { name: 'Change 2 technique' }).selectOption('K2tog')
-  const notation = 'YO, k8, K2tog, k2, M1L, k4, M1L, k4'
+  const notation = 'YO, k8, K2tog, k2, [M1L, k4] × 2'
   await expect(dialog.getByText(notation, { exact: true })).toBeVisible()
   await copy.click()
   await expect(instructions).toHaveValue(notation)
@@ -456,7 +456,7 @@ test('previews and copies individually positioned shaping changes into a row dra
   await expect(dialog.getByText(notation, { exact: true })).toBeVisible()
   await dialog.getByRole('spinbutton', { name: 'Change 2 position' }).fill('6')
   await copy.click()
-  await expect(instructions).toHaveValue('YO, k6, K2tog, k4, M1L, k4, M1L, k4')
+  await expect(instructions).toHaveValue('YO, k6, K2tog, [k4, M1L] × 2, k4')
   await expect(dialog.getByRole('textbox', { name: 'Row note (optional)' })).toHaveValue('Keep this note.')
 })
 
@@ -918,6 +918,58 @@ test('switches between flat and circular mirrors and remembers the knitting mode
   await page.getByRole('button', { name: 'Show mirror' }).click()
   await expect(mode).toHaveValue('circular')
   await expect(mirror).toContainText('k16, K2tog, SSK, k16 (34)')
+})
+
+test('saves repeat formatting per row and uses it in mirrored and exported instructions', async ({ page }) => {
+  await page.goto('/#/live')
+  const grouped = '[k5, K2tog] × 3, k6, [K2tog, k5] × 3'
+  const expanded = 'k5, K2tog, k5, K2tog, k5, K2tog, k6, K2tog, k5, K2tog, k5, K2tog, k5'
+  await page.locator('input[accept=".stitch-live,application/json"]').setInputFiles({
+    name: 'repeats.stitch-live', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      format: 'stitch-live', version: 3, name: 'Repeats', activePartId: 'main', parts: [{
+        id: 'main', title: 'Main', note: '', completedRows: 1, castOnStitches: 48, mirror: { overrides: [] },
+        stitchOperations: [
+          ...Array.from({ length: 6 }, (_, index) => [
+            { row: 1, kind: 'knit', quantity: index === 3 ? 6 : 5, position: { from: 'sequence' } },
+            { row: 1, kind: 'decrease', quantity: 1, technique: 'K2tog', position: { from: 'sequence' } },
+          ]).flat(),
+          { row: 1, kind: 'knit', quantity: 5, position: { from: 'sequence' } },
+          ...Array.from({ length: 2 }, () => ['knit', 'purl'].map(kind => ({ row: 2, kind, quantity: 1, position: { from: 'sequence' } }))).flat(),
+        ],
+      }],
+    })),
+  })
+  const row = page.locator('li[value="1"]')
+  const dialog = page.getByRole('dialog')
+  const toggle = dialog.getByRole('switch', { name: 'Group repeated stitches' })
+  await expect(row).toContainText(`${grouped} — 42`)
+  await row.getByRole('button', { name: 'Edit row', exact: true }).click()
+  await expect(toggle).toBeChecked()
+  await toggle.uncheck()
+  const instructions = dialog.getByRole('textbox', { name: 'Knitting instructions' })
+  await expect(instructions).toHaveValue(expanded)
+  await toggle.check()
+  await expect(instructions).toHaveValue(grouped)
+  await toggle.uncheck()
+  await dialog.getByRole('button', { name: 'Save row instructions' }).click()
+  await expect(row).toContainText(`${expanded} — 42`)
+  await expect(page.locator('li[value="2"]')).toContainText('[k1, p1] × 2')
+  await expect(page.getByText('Saved in browser')).toBeVisible()
+  await page.reload()
+  await expect(row).toContainText(`${expanded} — 42`)
+
+  const pending = page.waitForEvent('download')
+  await exportLiveInstructions(page, 'text')
+  expect(await readFile(await (await pending).path(), 'utf8')).toContain(`${expanded} (42)`)
+
+  await page.getByRole('button', { name: 'Show mirror' }).click()
+  await row.getByRole('button', { name: 'Edit mirror' }).click()
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await dialog.getByRole('button', { name: 'Save mirror row' }).click()
+  await expect(row).toContainText(`${grouped} (42)`)
+  await expect(row.getByText('Custom mirror')).toHaveCount(0)
 })
 
 test('exports imported live instructions in cast-on-first order for text and print', async ({ page }) => {

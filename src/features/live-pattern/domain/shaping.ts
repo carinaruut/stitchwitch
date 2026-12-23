@@ -75,7 +75,7 @@ export function distributeShaping(incoming: number, count: number, technique: Li
   })
 }
 
-export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean, mode: ShapingMode = 'flat', legend?: readonly LiveLegendEntry[]) {
+export function formatShapingRow(incoming: number, changes: ShapingChange[], keepEdges: boolean, mode: ShapingMode = 'flat', legend?: readonly LiveLegendEntry[], groupRepeats = true) {
   checkCount(incoming, changes.length)
   const tokens: string[] = []
   const makeOnePositions = new Set<number>()
@@ -104,5 +104,5 @@ export function formatShapingRow(incoming: number, changes: ShapingChange[], kee
   }
   if (result > MAX_LIVE_STITCHES) throw appError('liveProject.shapingFit')
   if (cursor < incoming) tokens.push(`k${incoming - cursor}`)
-  return { notation: formatRowNotation(tokens), result }
+  return { notation: formatRowNotation(tokens, groupRepeats), result }
 }

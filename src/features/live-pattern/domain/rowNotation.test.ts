@@ -16,6 +16,14 @@ describe('live row notation', () => {
     expect(formatRowNotation(steps.map(step => rowNotationToken(step)!))).toBe('[k1, YO] × 8')
   })
 
+  it('groups the repeats on either side of an uneven divider gap', () => {
+    const steps = parseRowNotation('[k5, K2tog] × 3, k6, [K2tog, k5] × 3', 1)
+    const formatted = formatRowNotation(steps.map(step => rowNotationToken(step)!))
+    expect(formatted).toBe('[k5, K2tog] × 3, k6, [K2tog, k5] × 3')
+    expect(parseRowNotation(formatted, 1)).toEqual(steps)
+    expect(evaluateLiveStitchOperations(48, steps).at(-1)?.after.active).toBe(42)
+  })
+
   it('keeps knit-only rows at the same total and reports an exact shortfall', () => {
     const steps = parseRowNotation('knit 30 sts', 1)
     expect(evaluateLiveStitchOperations(30, steps).at(-1)?.after.active).toBe(30)

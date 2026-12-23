@@ -8,7 +8,7 @@ import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
 import { buildLiveMirror, type LiveMirrorRow } from '../domain/mirror'
-import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { formatRowNotation, parseRowNotation, reformatRowNotation, rowNotationToken, updateExpandedRows } from '../domain/rowNotation'
 import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { liveInstructionFormatter } from '../domain/writtenInstructions'
@@ -25,6 +25,8 @@ const part = computed(() => activeLivePart(project.value))
 const rows = computed(() => shown.value ? buildLiveMirror(part.value, project.value.legend).reverse() : [])
 const editing = ref<number>()
 const notation = ref('')
+const initialNotation = ref('')
+const groupRepeats = ref(true)
 const notationInput = ref<HTMLTextAreaElement | null>(null)
 const shapingButton = ref<HTMLButtonElement | null>(null)
 const shapingOpen = ref(false)
@@ -34,6 +36,8 @@ const actionError = ref('')
 const removing = ref(false)
 const editingRow = computed(() => rows.value.find(row => row.number === editing.value))
 const formatter = liveInstructionFormatter(t, count => n(count, 'integer'))
+const expandedRows = computed(() => new Set(part.value.expandedRows))
+
 
 function setMirror(mirror: LivePart['mirror']) {
   project.value = withActiveLivePart(project.value, { mirror })
@@ -67,14 +71,26 @@ function changeMirror(enable: boolean) {
 
 function mirrorNotation(row: LiveMirrorRow) {
   const tokens = row.operations.filter(operation => operation.kind !== 'note').map(rowNotationToken)
+  if (expandedRows.value.has(row.number) && tokens.every(token => token !== undefined)) return formatRowNotation(tokens, false)
   return row.override ?? (tokens.every(token => token !== undefined) ? formatRowNotation(tokens) : '')
 }
 
 function edit(row: LiveMirrorRow) {
   notation.value = mirrorNotation(row)
+  initialNotation.value = notation.value
+  groupRepeats.value = !expandedRows.value.has(row.number)
   editorError.value = ''
   shapingOpen.value = false
   editing.value = row.number
+}
+
+function toggleRepeats(event: Event) {
+  groupRepeats.value = (event.target as HTMLInputElement).checked
+  if (editing.value === undefined) return
+  const row = editing.value
+  const reformat = (text: string) => reformatRowNotation(text, row, groupRepeats.value, project.value.legend)
+  notation.value = reformat(notation.value)
+  initialNotation.value = reformat(initialNotation.value)
 }
 
 function openShaping() {
@@ -84,11 +100,11 @@ function openShaping() {
   existingDivision.value = undefined
   try {
     // Use the evaluated mirror when the draft still matches it, including positioned steps without shorthand.
-    const entries = text === mirrorNotation(row) ? row.entries
+    const entries = text === initialNotation.value ? row.entries
       : text ? evaluateLiveStitchOperations(row.before, parseRowNotation(text, row.number, undefined, project.value.legend)) : undefined
     const result = entries?.at(-1)?.after.active
     const changes = entries ? readShapingChanges(entries) : []
-    if (changes.length && result !== undefined) existingDivision.value = { changes, notation: text, result }
+    if (changes.length && result !== undefined) existingDivision.value = { changes, notation: reformatRowNotation(text, row.number, groupRepeats.value, project.value.legend), result }
   } catch {
     // An invalid draft can still be replaced with instructions from the helper.
   }
@@ -111,14 +127,20 @@ function save(reset = false) {
   if (!row || !part.value.mirror) return
   editorError.value = ''
   try {
-    const overrides = part.value.mirror.overrides.filter(override => override.row !== row.number)
-    if (!reset) {
+    const mirror = part.value.mirror
+    const overrides = mirror.overrides.filter(override => override.row !== row.number)
+    if (!reset && notation.value.trim() !== initialNotation.value) {
       const text = notation.value.trim()
       const operations = parseRowNotation(text, row.number, undefined, project.value.legend)
       if (row.before) evaluateLiveStitchOperations(row.before, operations)
       overrides.push({ row: row.number, notation: text })
+    } else if (!reset && row.override !== undefined) {
+      overrides.push({ row: row.number, notation: row.override })
     }
-    setMirror({ ...part.value.mirror, overrides })
+    project.value = withActiveLivePart(project.value, {
+      mirror: { ...mirror, overrides },
+      expandedRows: updateExpandedRows(part.value.expandedRows, row.number, groupRepeats.value),
+    })
     editing.value = undefined
   } catch (error) {
     editorError.value = localizedErrorMessage(error, t) ?? t('livePattern.mirror.error')
@@ -220,7 +242,7 @@ function save(reset = false) {
             </button>
           </div>
           <p
-            v-for="(line, index) in row.original.length ? formatter.formatRow(row.original).lines : [formatter.label('unrecorded')]"
+            v-for="(line, index) in row.original.length ? formatter.formatRow(row.original, true, false, !expandedRows.has(row.number)).lines : [formatter.label('unrecorded')]"
             :key="index"
             class="whitespace-pre-wrap break-words"
           >
@@ -254,7 +276,7 @@ function save(reset = false) {
             </div>
           </div>
           <p
-            v-for="(line, index) in formatter.formatMirrorRow(row).lines"
+            v-for="(line, index) in formatter.formatMirrorRow(row, !expandedRows.has(row.number)).lines"
             :key="index"
             class="whitespace-pre-wrap break-words"
             :class="{ 'font-semibold text-warning-content bg-warning rounded px-1': index === 0 && row.review }"
@@ -306,6 +328,7 @@ function save(reset = false) {
       :legend="project.legend"
       :initial-mode="mode"
       :existing-division="existingDivision"
+      :group-repeats="groupRepeats"
       @cancel="closeShaping()"
       @copy="closeShaping"
     />
@@ -330,6 +353,16 @@ function save(reset = false) {
       <p class="text-sm">
         {{ t('livePattern.stitches.notationHint') }}
       </p>
+      <label class="flex items-center gap-2">
+        <input
+          :checked="groupRepeats"
+          class="toggle toggle-sm"
+          type="checkbox"
+          role="switch"
+          @change="toggleRepeats"
+        >
+        {{ t('livePattern.stitches.groupRepeats') }}
+      </label>
       <button
         v-if="editingRow?.before && editingRow.before.active > 0"
         ref="shapingButton"

@@ -17,8 +17,8 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     return { active: part.value.castOnStitches, held: 0 }
   })
 
-  function commit(operations: LiveStitchOperation[]) {
-    project.value = withActiveLivePart(project.value, { stitchOperations: operations })
+  function commit(operations: LiveStitchOperation[], expandedRows = part.value.expandedRows) {
+    project.value = withActiveLivePart(project.value, { stitchOperations: operations, expandedRows })
   }
 
   function setCastOn(castOnStitches: number, castOnNote = part.value.castOnNote) {
@@ -30,6 +30,7 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     if (row < 1 || !currentPart.stitchOperations.some(operation => operation.row === row)) return
     project.value = withActiveLivePart(project.value, {
       completedRows: currentPart.completedRows - Number(row <= currentPart.completedRows),
+      expandedRows: currentPart.expandedRows?.filter(number => number !== row).map(number => number - Number(number > row)),
       stitchOperations: currentPart.stitchOperations.flatMap(operation =>
         operation.row === row ? [] : [operation.row > row ? { ...operation, row: operation.row - 1 } : operation],
       ),

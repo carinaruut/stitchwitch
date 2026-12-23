@@ -64,7 +64,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     return token
   }
 
-  function formatRow(entries: EvaluatedLiveStitchOperation[], showTotal = true, mirrored = false): WrittenRow {
+  function formatRow(entries: EvaluatedLiveStitchOperation[], showTotal = true, mirrored = false, groupRepeats = true): WrittenRow {
     const first = entries[0]!
     const last = entries.at(-1)!
     const steps = entries.filter(({ operation }) => operation.kind !== 'note')
@@ -87,7 +87,7 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     if (!steps.length) lines.push(label('unrecorded'))
     if (compact) {
       if (steps.length) {
-        const text = `${formatRowNotation(tokens as string[], { compactBlocks: mirrored })}${total}`
+        const text = `${formatRowNotation(tokens as string[], groupRepeats)}${total}`
         lines.push(offset === undefined ? text : label('startAfter', { count: number(offset), text }))
       }
       lines.push(...notes.flatMap(entry => operationLines(entry)))
@@ -105,8 +105,8 @@ export function liveInstructionFormatter(t: Translate, number: (value: number) =
     }
   }
 
-  function formatMirrorRow(row: LiveMirrorRow): WrittenRow {
-    const formatted = row.entries?.length ? formatRow(row.entries, !row.review, true) : undefined
+  function formatMirrorRow(row: LiveMirrorRow, groupRepeats = true): WrittenRow {
+    const formatted = row.entries?.length ? formatRow(row.entries, !row.review, true, groupRepeats) : undefined
     const lines = formatted?.lines ?? (row.operations.length ? row.operations.flatMap(operation => operationLines({ operation, cursor: 0 }))
       : [label('unrecorded')])
     if (row.review) lines.unshift(t('livePattern.mirror.review', {}))
@@ -154,7 +154,9 @@ export function buildLiveWrittenInstructions(project: LiveProject, t: Translate,
       const first = rows.at(-1)!.last + 1
       if (first <= last) rows.push({ first, last, lines: [label('unrecorded')] })
     }
-    const formatted = mirrored ? (mirrors.get(part.id) ?? []).map(formatMirrorRow) : [...groups.values()].map(entries => formatRow(entries))
+    const expandedRows = new Set(part.expandedRows)
+    const formatted = mirrored ? (mirrors.get(part.id) ?? []).map(row => formatMirrorRow(row, !expandedRows.has(row.number)))
+      : [...groups].map(([row, entries]) => formatRow(entries, true, false, !expandedRows.has(row)))
     for (const next of formatted) {
       addGap(next.first - 1)
       const previous = rows.at(-1)!

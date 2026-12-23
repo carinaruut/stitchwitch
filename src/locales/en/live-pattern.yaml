@@ -172,6 +172,7 @@ livePattern:
     copyHint: Copying replaces the knitting instructions in the row draft. Save the row to apply them.
     copy: Copy to row
   stitches:
+    groupRepeats: Group repeated stitches
     title: Stitch count
     active: active
     held: held

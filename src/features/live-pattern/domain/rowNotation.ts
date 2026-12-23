@@ -81,7 +81,8 @@ export function rowNotationToken(operation: LiveStitchOperation): string | undef
   return undefined
 }
 
-export function formatRowNotation(tokens: string[], { compactBlocks = false } = {}): string {
+export function formatRowNotation(tokens: string[], groupRepeats = true): string {
+  if (!groupRepeats) return tokens.join(', ')
   // Find the smallest exact repeating unit without repeatedly scanning a long row.
   const prefix = [0]
   for (let index = 1; index < tokens.length; index++) {
@@ -93,27 +94,38 @@ export function formatRowNotation(tokens: string[], { compactBlocks = false } = 
   if (unit && unit < tokens.length && tokens.length % unit === 0) {
     return `[${tokens.slice(0, unit).join(', ')}] × ${tokens.length / unit}`
   }
-  if (compactBlocks) {
-    const blocks: string[] = []
-    for (let start = 0; start < tokens.length;) {
-      let best = { text: tokens[start]!, length: 1, saved: 0 }
-      // Bound the search for local motifs; whole-row repeats above have no width limit.
-      const maxWidth = Math.min(32, Math.floor((tokens.length - start) / 2))
-      for (let width = 1; width <= maxWidth; width++) {
-        if (tokens[start] !== tokens[start + width]) continue
-        let end = start + width + 1
-        while (end < tokens.length && tokens[end] === tokens[end - width]) end++
-        const times = Math.floor((end - start) / width)
-        if (times < 2) continue
-        const motif = tokens.slice(start, start + width).join(', ')
-        const text = `[${motif}] × ${times}`
-        const saved = times * (motif.length + 2) - 2 - text.length
-        if (saved > best.saved) best = { text, length: width * times, saved }
-      }
-      blocks.push(best.text)
-      start += best.length
+  const blocks: string[] = []
+  for (let start = 0; start < tokens.length;) {
+    let best = { text: tokens[start]!, length: 1, saved: 0 }
+    // Bound the search for local motifs; whole-row repeats above have no width limit.
+    const maxWidth = Math.min(32, Math.floor((tokens.length - start) / 2))
+    for (let width = 1; width <= maxWidth; width++) {
+      if (tokens[start] !== tokens[start + width]) continue
+      let end = start + width + 1
+      while (end < tokens.length && tokens[end] === tokens[end - width]) end++
+      const times = Math.floor((end - start) / width)
+      if (times < 2) continue
+      const motif = tokens.slice(start, start + width).join(', ')
+      const text = `[${motif}] × ${times}`
+      const saved = times * (motif.length + 2) - 2 - text.length
+      if (saved > best.saved) best = { text, length: width * times, saved }
     }
-    return blocks.join(', ')
+    blocks.push(best.text)
+    start += best.length
   }
-  return tokens.join(', ')
+  return blocks.join(', ')
+}
+
+export function reformatRowNotation(text: string, row: number, groupRepeats: boolean, legend?: readonly LiveLegendEntry[]): string {
+  try {
+    const tokens = parseRowNotation(text, row, undefined, legend).map(rowNotationToken)
+    return tokens.every(token => token !== undefined) ? formatRowNotation(tokens, groupRepeats) : text
+  } catch {
+    // Keep an incomplete draft intact so it can still be edited.
+    return text
+  }
+}
+
+export function updateExpandedRows(rows: number[] | undefined, row: number, groupRepeats: boolean): number[] {
+  return groupRepeats ? (rows ?? []).filter(number => number !== row) : [...(rows ?? []), row]
 }

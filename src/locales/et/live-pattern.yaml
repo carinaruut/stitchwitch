@@ -172,6 +172,7 @@ livePattern:
     copyHint: Kopeerimine asendab rea mustandis kudumisjuhise. Muudatuste rakendamiseks salvesta rida.
     copy: Kopeeri reale
   stitches:
+    groupRepeats: Rühmita korduvad silmused
     title: Silmuste arv
     active: aktiivset
     held: ootel

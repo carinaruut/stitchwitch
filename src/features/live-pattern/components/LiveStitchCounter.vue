@@ -7,7 +7,7 @@ import { localizedErrorMessage } from '../../../utils/appError'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLiveStitches } from '../composables/useLiveStitches'
 import { activeLivePart, withActiveLivePart } from '../domain/liveProject'
-import { formatRowNotation, parseRowNotation, rowNotationToken } from '../domain/rowNotation'
+import { formatRowNotation, parseRowNotation, reformatRowNotation, rowNotationToken, updateExpandedRows } from '../domain/rowNotation'
 import { readShapingChanges, type ShapingDivision } from '../domain/shaping'
 import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
@@ -50,13 +50,15 @@ const setupError = ref('')
 const saveError = ref('')
 const castOn = ref(0)
 const castOnNote = ref('')
-const form = reactive({ number: 1, text: '', note: '' })
+const form = reactive({ number: 1, text: '', note: '', groupRepeats: true })
+const initialNotation = ref('')
 
 function isRowNote(operation: LiveStitchOperation) {
   return operation.kind === 'note' && (!operation.position || operation.position.from === 'sequence')
 }
 
-function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>) {
+function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>, expandedRows = part.value.expandedRows) {
+  const expanded = new Set(expandedRows)
   const groups = new Map<number, typeof timeline>()
   for (const entry of timeline) {
     const group = groups.get(entry.operation.row)
@@ -72,7 +74,7 @@ function groupRows(timeline: ReturnType<typeof evaluateLiveStitchOperations>) {
     return {
       number, entries, steps, editable, remaining,
       notation: knitAll && entries[0]!.incoming > 0 ? `k${entries[0]!.incoming}`
-        : tokens.every(token => token !== undefined) ? formatRowNotation(tokens as string[]) : '',
+        : tokens.every(token => token !== undefined) ? formatRowNotation(tokens as string[], !expanded.has(number)) : '',
       knitAll,
       after: entries.at(-1)!.after.active,
       held: entries.at(-1)!.after.held,
@@ -99,7 +101,7 @@ const rowDraft = computed(() => {
   try {
     const old = editingRow.value
     if (!old && !form.text.trim() && !form.note.trim()) return undefined
-    const replaceSteps = old?.editable !== false && form.text.trim() !== (old?.notation ?? '')
+    const replaceSteps = old?.editable !== false && form.text.trim() !== initialNotation.value
     const replaceNote = form.note !== existingNote()
     const operations = part.value.stitchOperations.filter(operation => operation.row !== form.number
       || (isRowNote(operation) ? !replaceNote : !replaceSteps))
@@ -112,7 +114,8 @@ const rowDraft = computed(() => {
       operations.push({ id: crypto.randomUUID(), row: form.number, kind: 'note', quantity: 1, note: form.note })
     }
     const validated = activeLivePart(withActiveLivePart(project.value, { stitchOperations: operations }))
-    const row = groupRows(evaluateLiveStitchOperations(validated.castOnStitches, validated.stitchOperations)).find(row => row.number === form.number)
+    const expandedRows = updateExpandedRows(part.value.expandedRows, form.number, form.groupRepeats)
+    const row = groupRows(evaluateLiveStitchOperations(validated.castOnStitches, validated.stitchOperations), expandedRows).find(row => row.number === form.number)
     return { operations: validated.stitchOperations, row, error: '' }
   } catch (error) {
     return { error: localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange') }
@@ -121,17 +124,26 @@ const rowDraft = computed(() => {
 
 function openRow(number: number) {
   form.number = number
+  form.groupRepeats = !part.value.expandedRows?.includes(number)
   form.text = editingRow.value?.notation ?? ''
+  initialNotation.value = form.text
   form.note = existingNote()
   saveError.value = ''
   shapingOpen.value = false
   rowEditorOpen.value = true
 }
 
+function toggleRepeats(event: Event) {
+  form.groupRepeats = (event.target as HTMLInputElement).checked
+  const reformat = (text: string) => reformatRowNotation(text, form.number, form.groupRepeats, project.value.legend)
+  form.text = reformat(form.text)
+  initialNotation.value = reformat(initialNotation.value)
+}
+
 function openShaping() {
   const row = rowDraft.value?.row
   const changes = row ? readShapingChanges(row.entries) : []
-  existingDivision.value = row && changes.length ? { changes, notation: form.text, result: row.after } : undefined
+  existingDivision.value = row && changes.length ? { changes, notation: row.notation || form.text, result: row.after } : undefined
   shapingOpen.value = true
 }
 
@@ -150,7 +162,7 @@ function saveRow() {
   const operations = rowDraft.value?.operations
   if (!operations) return
   try {
-    stitches.commit(operations)
+    stitches.commit(operations, updateExpandedRows(part.value.expandedRows, form.number, form.groupRepeats))
     rowEditorOpen.value = false
   } catch (error) {
     saveError.value = localizedErrorMessage(error, t) ?? t('livePattern.stitches.invalidChange')
@@ -383,6 +395,7 @@ function instruction(operation: LiveStitchOperation) {
       :legend="project.legend"
       :initial-mode="part.mirror?.mode"
       :existing-division="existingDivision"
+      :group-repeats="form.groupRepeats"
       @cancel="closeShaping()"
       @copy="closeShaping"
     />
@@ -426,6 +439,16 @@ function instruction(operation: LiveStitchOperation) {
       >
         {{ t('livePattern.stitches.savedSteps') }}
       </p>
+      <label class="flex items-center gap-2">
+        <input
+          :checked="form.groupRepeats"
+          class="toggle toggle-sm"
+          type="checkbox"
+          role="switch"
+          @change="toggleRepeats"
+        >
+        {{ t('livePattern.stitches.groupRepeats') }}
+      </label>
       <button
         v-if="editingRow?.editable !== false && incoming > 0"
         ref="shapingButton"

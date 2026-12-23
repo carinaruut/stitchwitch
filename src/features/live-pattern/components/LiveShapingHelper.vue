@@ -10,6 +10,7 @@ const props = defineProps<{
   legend?: LiveLegendEntry[]
   initialMode?: ShapingMode
   existingDivision?: ShapingDivision
+  groupRepeats?: boolean
 }>()
 const emit = defineEmits<{ cancel: []; copy: [notation: string] }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -47,7 +48,7 @@ const preview = computed<
     return { notation: existing.notation, result: existing.result }
   }
   try {
-    return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value, props.legend)
+    return formatShapingRow(props.incoming, changes.value, keepEdges.value, mode.value, props.legend, props.groupRepeats)
   } catch (error) {
     return { error: localizedErrorMessage(error, t) ?? t('errors.liveProject.shapingFit') }
   }

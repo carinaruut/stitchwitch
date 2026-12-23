@@ -54,6 +54,7 @@ export interface LivePart {
   castOnStitches: number
   castOnNote?: string
   stitchOperations: LiveStitchOperation[]
+  expandedRows?: number[]
   mirror?: { mode?: LiveMirrorMode; overrides: LiveMirrorOverride[] }
 }
 

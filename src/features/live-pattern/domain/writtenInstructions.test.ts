@@ -42,7 +42,7 @@ describe('live written instructions', () => {
       'K2tog — Knit two stitches together to decrease by one.',
       '', 'Part: Body', 'Work flat.', 'Use a marker.', '',
       'Row 0:', '  Cast on 20 stitches', '',
-      'Row 1:', '  k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4 (24)', '',
+      'Row 1:', '  [k4, M1L] × 4, k4 (24)', '',
       'Row 2:', '  k7, SSK, k6, K2tog, k7 (22)', '  Note: Check fit.', '  Measure again.',
       '', 'Part: Sleeve', 'Row 0:', '  Cast on 8 stitches', '',
     ].join('\n'))

@@ -153,6 +153,11 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
     return clean
   })
   const evaluated = evaluateLiveStitchOperations(castOnStitches as number, stitchOperations)
+  const mirror = acceptsMirror && source.mirror !== undefined ? asMirror(source.mirror, legend) : undefined
+  const recordedRows = new Set([...stitchOperations.map(step => step.row), ...(mirror?.overrides.map(row => row.row) ?? [])])
+  const expandedRows = Array.isArray(source.expandedRows)
+    ? [...new Set(source.expandedRows.filter((row): row is number => recordedRows.has(row)))].sort((a, b) => a - b)
+    : []
 
   return {
     id,
@@ -162,6 +167,7 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
     castOnStitches: castOnStitches as number,
     ...(castOnNote.trim() && { castOnNote: castOnNote.trim() }),
     stitchOperations: evaluated.map(entry => entry.operation),
-    ...(acceptsMirror && source.mirror !== undefined ? { mirror: asMirror(source.mirror, legend) } : {}),
+    ...(expandedRows.length && { expandedRows }),
+    ...(mirror && { mirror }),
   }
 }

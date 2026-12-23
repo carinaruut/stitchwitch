@@ -6,7 +6,7 @@ import { evaluateLiveStitchOperations } from './stitchCounts'
 
 describe('live shaping helper', () => {
   it.each([
-    [20, 4, 'M1L', 'k2, M1L, k5, M1L, k5, M1L, k5, M1L, k3', 24],
+    [20, 4, 'M1L', 'k2, [M1L, k5] × 3, M1L, k3', 24],
     [24, 2, 'K2tog', 'k5, K2tog, k10, K2tog, k5', 22],
   ] as const)('balances shaping gaps across the marker in a %i-stitch round', (incoming, count, technique, notation, result) => {
     const changes = distributeShaping(incoming, count, technique, false, 'circular')
@@ -22,9 +22,9 @@ describe('live shaping helper', () => {
   })
 
   it.each([
-    [20, 4, 'M1L', 24, 'k4, M1L, k4, M1L, k4, M1L, k4, M1L, k4'],
+    [20, 4, 'M1L', 24, '[k4, M1L] × 4, k4'],
     [24, 2, 'K2tog', 22, 'k7, K2tog, k6, K2tog, k7'],
-    [11, 3, 'KFB', 14, 'k2, KFB, k2, KFB, k2, KFB, k2'],
+    [11, 3, 'KFB', 14, '[k2, KFB] × 3, k2'],
     [12, 3, 'SSK', 9, 'k2, SSK, k1, SSK, k2, SSK, k1'],
   ] as const)('works the entire %i-stitch row with %i %s changes', (incoming, count, technique, result, notation) => {
     const layout = distributeShaping(incoming, count, technique, false)
@@ -33,7 +33,7 @@ describe('live shaping helper', () => {
   })
 
   it('reserves both plain edge stitches when requested', () => {
-    expect(formatShapingRow(5, distributeShaping(5, 2, 'KFB', true), true).notation).toBe('k1, KFB, k1, KFB, k1')
+    expect(formatShapingRow(5, distributeShaping(5, 2, 'KFB', true), true).notation).toBe('[k1, KFB] × 2, k1')
     expect(distributeShaping(3, 2, 'KFB', false).map(change => change.after)).toEqual([0, 2])
     expect(() => distributeShaping(3, 2, 'KFB', true)).toThrow()
   })
