@@ -13,6 +13,7 @@ import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import LiveShapingHelper from './LiveShapingHelper.vue'
 import LiveMirrorComparison from './LiveMirrorComparison.vue'
 import LiveRowLegend from './LiveRowLegend.vue'
+import LiveRowInstructionsField from './LiveRowInstructionsField.vue'
 import { legendEntriesUsed } from '../domain/liveLegend'
 
 const props = defineProps<{ session: LiveProjectSession }>()
@@ -414,25 +415,21 @@ function instruction(operation: LiveStitchOperation) {
       >
         {{ t('livePattern.stitches.zeroIncoming') }}
       </p>
-      <label
+      <LiveRowInstructionsField
         v-if="editingRow?.editable !== false"
-        class="app-field"
+        v-slot="{ inputId }"
+        :legend="project.legend"
       >
-        <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
         <textarea
+          :id="inputId"
           ref="rowInstructions"
           v-model="form.text"
           class="textarea textarea-bordered w-full"
           rows="3"
           autofocus
           placeholder="k3, M1L, k3, M1R, k5, YO"
-          aria-describedby="live-row-notation-hint"
         />
-        <span
-          id="live-row-notation-hint"
-          class="text-sm text-base-content/70"
-        >{{ t('livePattern.stitches.notationHint') }}</span>
-      </label>
+      </LiveRowInstructionsField>
       <p
         v-else
         class="text-sm"

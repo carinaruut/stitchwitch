@@ -14,6 +14,7 @@ import { evaluateLiveStitchOperations } from '../domain/stitchCounts'
 import { liveInstructionFormatter } from '../domain/writtenInstructions'
 import LiveShapingHelper from './LiveShapingHelper.vue'
 import LiveRowLegend from './LiveRowLegend.vue'
+import LiveRowInstructionsField from './LiveRowInstructionsField.vue'
 import { legendEntriesUsed } from '../domain/liveLegend'
 
 const props = defineProps<{ session: LiveProjectSession }>()
@@ -338,9 +339,12 @@ function save(reset = false) {
       class="app-page-stack"
       @submit.prevent="save()"
     >
-      <label class="app-field">
-        <span class="app-field-label">{{ t('livePattern.stitches.notation') }}</span>
+      <LiveRowInstructionsField
+        v-slot="{ inputId }"
+        :legend="project.legend"
+      >
         <textarea
+          :id="inputId"
           ref="notationInput"
           v-model="notation"
           class="textarea textarea-bordered w-full"
@@ -349,10 +353,7 @@ function save(reset = false) {
           autofocus
           required
         />
-      </label>
-      <p class="text-sm">
-        {{ t('livePattern.stitches.notationHint') }}
-      </p>
+      </LiveRowInstructionsField>
       <label class="flex items-center gap-2">
         <input
           :checked="groupRepeats"
