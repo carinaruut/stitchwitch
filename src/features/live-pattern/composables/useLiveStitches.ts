@@ -30,6 +30,10 @@ export function useLiveStitches(project: Ref<LiveProject>) {
     if (row < 1 || !currentPart.stitchOperations.some(operation => operation.row === row)) return
     project.value = withActiveLivePart(project.value, {
       completedRows: currentPart.completedRows - Number(row <= currentPart.completedRows),
+      rowCompletionTimes: currentPart.rowCompletionTimes && Object.fromEntries(Object.entries(currentPart.rowCompletionTimes).flatMap(([key, time]) => {
+        const number = Number(key)
+        return number === row ? [] : [[number - Number(number > row), time]]
+      })),
       expandedRows: currentPart.expandedRows?.filter(number => number !== row).map(number => number - Number(number > row)),
       stitchOperations: currentPart.stitchOperations.flatMap(operation =>
         operation.row === row ? [] : [operation.row > row ? { ...operation, row: operation.row - 1 } : operation],
@@ -43,7 +47,7 @@ export function useLiveStitches(project: Ref<LiveProject>) {
   function resetRows() {
     if (!canResetRows.value) return
     project.value = withActiveLivePart(project.value, {
-      completedRows: 0, stitchOperations: [], ...(part.value.mirror && { mirror: { ...part.value.mirror, overrides: [] } }),
+      completedRows: 0, rowCompletionTimes: undefined, stitchOperations: [], ...(part.value.mirror && { mirror: { ...part.value.mirror, overrides: [] } }),
     })
   }
 

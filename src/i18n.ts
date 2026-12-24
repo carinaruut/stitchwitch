@@ -46,8 +46,14 @@ export const i18n = createI18n({
     et: { ...etCore, ...etControls, ...etEditor, ...etGuidePrint, ...etTracker, ...etMaterials, ...etLivePattern, errors: etErrors },
   },
   datetimeFormats: {
-    en: { short: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } },
-    et: { short: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } },
+    en: {
+      short: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      completionTime: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+    },
+    et: {
+      short: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      completionTime: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+    },
   },
   numberFormats: {
     en: { integer: { maximumFractionDigits: 0 }, percent: { style: 'percent', maximumFractionDigits: 0 } },

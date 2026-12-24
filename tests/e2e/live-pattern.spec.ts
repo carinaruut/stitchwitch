@@ -112,6 +112,25 @@ test('standalone live counter persists and creates no drawn project', async ({ p
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('stitch-project-')))).toEqual([])
 })
 
+test('shows only the last two row completion times and saves the full history', async ({ page }) => {
+  await page.goto('/#/live')
+  const counter = page.getByRole('region', { name: 'Row counter' })
+  const recent = counter.getByRole('list', { name: 'Recent row completion times' }).getByRole('listitem')
+  const complete = counter.getByRole('button', { name: 'Complete next row' })
+  for (let row = 1; row <= 3; row++) await complete.click()
+  await expect(recent).toHaveText([/^Row 3 ·/, /^Row 2 ·/])
+  await expect(page.getByRole('list', { name: 'Row instructions' }).locator('time')).toHaveCount(0)
+  const pending = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  const backup = JSON.parse(await readFile(await (await pending).path(), 'utf8'))
+  expect(backup.parts[0].rowCompletionTimes).toEqual({ 1: expect.any(Number), 2: expect.any(Number), 3: expect.any(Number) })
+
+  await page.reload()
+  await expect(recent).toHaveText([/^Row 3 ·/, /^Row 2 ·/])
+  await counter.getByRole('button', { name: 'Mark one fewer completed row' }).click()
+  await expect(recent).toHaveText([/^Row 2 ·/, /^Row 1 ·/])
+})
+
 test('edits the completed row count without rewriting the pattern', async ({ page }) => {
   await page.goto('/#/live')
   await writeRow(page, 1, 'CO 8')

@@ -74,6 +74,7 @@ export interface LivePart {
   title: string
   note: string
   completedRows: number
+  rowCompletionTimes?: Partial<Record<number, number>>
   castOnStitches: number
   castOnNote?: string
   stitchOperations: LiveStitchOperation[]

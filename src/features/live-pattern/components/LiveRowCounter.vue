@@ -7,6 +7,7 @@ import { MAX_LIVE_PROJECT_COMPLETED_ROWS } from '../../../types/livePattern'
 import type { LiveProjectSession } from '../composables/useLiveProjects'
 import { useLivePattern } from '../composables/useLivePattern'
 import { liveRowShortcut } from '../domain/shortcuts'
+import LiveRecentCompletions from './LiveRecentCompletions.vue'
 
 const props = defineProps<{ session: LiveProjectSession }>()
 const { n, t } = useI18n({ useScope: 'global' })
@@ -183,6 +184,7 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
             />
           </button>
         </div>
+        <LiveRecentCompletions :rows="live.recentCompletions.value" />
         <p class="hidden text-xs text-base-content/70 sm:block">
           {{ t('livePattern.counter.keyboardHint') }}
         </p>
@@ -243,6 +245,10 @@ async function finishCountEdit(action: 'enter' | 'blur' | 'cancel') {
         />
       </button>
     </div>
+    <LiveRecentCompletions
+      :rows="live.recentCompletions.value"
+      class="mt-1 text-center"
+    />
     <p
       v-if="completeError"
       class="mt-2 max-w-xs text-sm text-error"

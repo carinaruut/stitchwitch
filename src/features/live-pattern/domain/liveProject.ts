@@ -22,7 +22,7 @@ export function restartLiveProject(source: LiveProject, name: string): LiveProje
     ...source,
     name,
     activePartId: source.parts[0]?.id,
-    parts: source.parts.map(part => ({ ...part, completedRows: 0 })),
+    parts: source.parts.map(part => ({ ...part, completedRows: 0, rowCompletionTimes: undefined })),
   })
 }
 
@@ -173,12 +173,19 @@ function asLivePart(value: unknown, acceptsMirror: boolean, legend: LiveLegendEn
   const expandedRows = Array.isArray(source.expandedRows)
     ? [...new Set(source.expandedRows.filter((row): row is number => recordedRows.has(row)))].sort((a, b) => a - b)
     : []
+  const completedRows = source.completedRows as number
+  const times = source.rowCompletionTimes
+  const rowCompletionTimes = times && typeof times === 'object' && !Array.isArray(times)
+    ? Object.entries(times).filter(([row, time]) => /^[1-9]\d*$/.test(row) && Number(row) <= completedRows
+      && typeof time === 'number' && Number.isSafeInteger(time) && time >= 0 && time <= 8.64e15)
+    : []
 
   return {
     id,
     title,
     note: note.trim(),
-    completedRows: source.completedRows as number,
+    completedRows,
+    ...(rowCompletionTimes.length && { rowCompletionTimes: Object.fromEntries(rowCompletionTimes) }),
     castOnStitches: castOnStitches as number,
     ...(castOnNote.trim() && { castOnNote: castOnNote.trim() }),
     stitchOperations: evaluated.map(entry => entry.operation),

@@ -142,6 +142,7 @@ livePattern:
     nextCompact: 'Next: {count}'
     completeRow: Complete row {count}
     undoRow: Mark row {count} incomplete
+    recentCompletions: Recent row completion times
     rowNumber: Row {count}
     decrementRow: Mark one fewer completed row
     incrementRow: Complete next row

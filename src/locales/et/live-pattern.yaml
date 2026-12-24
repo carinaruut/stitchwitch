@@ -142,6 +142,7 @@ livePattern:
     nextCompact: 'Järgmine: {count}'
     completeRow: Lõpeta rida {count}
     undoRow: Märgi rida {count} lõpetamata
+    recentCompletions: Viimaste ridade lõpetamise ajad
     rowNumber: Rida {count}
     decrementRow: Vähenda tehtud ridade arvu ühe võrra
     incrementRow: Lõpeta järgmine rida
