@@ -1023,8 +1023,8 @@ test('saves repeat formatting per row and uses it in mirrored and exported instr
   await page.goto('/#/live')
   const grouped = '[k5, K2tog] × 3, k6, [K2tog, k5] × 3'
   const expanded = 'k5, K2tog, k5, K2tog, k5, K2tog, k6, K2tog, k5, K2tog, k5, K2tog, k5'
-  await page.locator('input[accept=".stitch-live,application/json"]').setInputFiles({
-    name: 'repeats.stitch-live', mimeType: 'application/json',
+  await page.locator('#live-project-file-input').setInputFiles({
+    name: 'repeats.stitch-live', mimeType: 'application/octet-stream',
     buffer: Buffer.from(JSON.stringify({
       format: 'stitch-live', version: 3, name: 'Repeats', activePartId: 'main', parts: [{
         id: 'main', title: 'Main', note: '', completedRows: 1, castOnStitches: 48, mirror: { overrides: [] },

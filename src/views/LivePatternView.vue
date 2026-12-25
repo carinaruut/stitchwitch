@@ -249,11 +249,12 @@ onBeforeUnmount(() => {
     <div class="flex min-h-[calc(100vh-3.5rem)]">
       <WorkspaceNavigation current="live" />
       <div class="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <!-- iOS Files can disable .stitch-live backups when the picker filters by type. Validate the contents after selection. -->
         <input
+          id="live-project-file-input"
           ref="fileInput"
           class="sr-only"
           type="file"
-          accept=".stitch-live,application/json"
           tabindex="-1"
           :aria-label="t('livePattern.nav.open')"
           @change="selectFile"
